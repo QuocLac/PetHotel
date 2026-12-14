@@ -1,0 +1,10 @@
+@model PetHotel.Web.Areas.Admin.Models.Inventory.InventoryScreen
+@if(Model.Type is {} type)
+{
+<nav class="inv-breadcrumb" aria-label="Đường dẫn"><a class="ws-button" href="/Admin/Inventory/Types"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-left"/></svg> Danh mục loại phòng</a><span>@type.Value.Code</span></nav>
+<div class="inv-context-heading"><div><h1>@type.Value.Name</h1><p>@PetHotel.Web.Areas.Admin.Models.Inventory.InventoryWorkspaceModels.SpeciesName(type.Value.TargetSpecies) <span class="inv-state">@PetHotel.Web.Areas.Admin.Models.Inventory.InventoryWorkspaceModels.PublicationName(type,Model.Workspace.Publication)</span></p></div><a class="ws-button" href="/Admin/Inventory/Types/@type.Id/Edit">Sửa thông tin</a></div>
+<nav class="inv-context-navigation" aria-label="Quản lý @type.Value.Name">
+@foreach(var item in new[]{("overview","Tổng quan","/Admin/Inventory/Types/"+type.Id),("rooms","Phòng","/Admin/Inventory/Rooms?typeId="+type.Id),("media","Ảnh & tiện nghi","/Admin/Inventory/Types/"+type.Id+"/Photos"),("pricing","Bảng giá","/Admin/Pricing?typeId="+type.Id),("publication","Công bố","/Admin/Inventory/Types/"+type.Id+"/Publication")})
+{<a href="@item.Item3" aria-current="@(Model.Workspace.TypeSection==item.Item1?"page":null)">@item.Item2</a>}
+</nav>
+}

@@ -1,0 +1,78 @@
+@inject Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider ProfileSchemes
+@inject Microsoft.Extensions.Configuration.IConfiguration ProfileConfiguration
+@model PetHotel.Web.Models.Profile.PersonalProfilePage
+@using PetHotel.Web.Models.Profile
+@{
+    ViewData["Title"] = "Hồ sơ của tôi";
+    var p = Model.Profile;
+    var vietnam = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+    string LocalTime(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), vietnam).ToString("dd/MM/yyyy HH:mm");
+}
+<section class="profile-page mp-workspace" aria-labelledby="profile-title" data-testid="avatar-profile">
+    <header class="mp-heading profile-heading"><div><h1 id="profile-title">Hồ sơ của tôi</h1><p>Quản lý thông tin liên hệ, ảnh đại diện và bảo mật tài khoản.</p></div><a class="ws-button" href="@PetHotel.Web.Security.Auth.RoleLanding.For(User)">Về không gian của tôi</a></header>
+    <partial name="~/Views/Shared/Components/MyPet/_ProfileHeader.cshtml" model="Model.Header" />
+    @if (TempData["ProfileSuccess"] is string saved) { <p class="mp-feedback mp-feedback-success" role="status" tabindex="-1" data-profile-feedback>@saved</p> }
+    @if (TempData["AvatarSuccess"] is string avatarSaved) { <p class="mp-feedback mp-feedback-success" role="status" tabindex="-1" data-profile-feedback>@avatarSaved</p> }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="mp-feedback mp-feedback-error" role="alert" tabindex="-1" data-profile-feedback><h2>Kiểm tra lại thông tin</h2><div asp-validation-summary="All"></div></div>
+    }
+    <nav class="profile-section-nav" aria-label="Nội dung hồ sơ"><a class="ws-button" href="#personal-info">Thông tin cá nhân</a><a class="ws-button" href="#avatar-title">Ảnh hồ sơ</a><a class="ws-button" href="#account-info">Tài khoản &amp; bảo mật</a></nav>
+    <div class="profile-columns">
+        <div class="profile-stack">
+            <section class="profile-section mp-surface" aria-labelledby="personal-info">
+                <h2 id="personal-info">Thông tin cá nhân</h2>
+                <partial name="~/Views/Shared/Components/MyPet/_ProfileInformation.cshtml" model="@(new ProfileInformationItem[] { new("Email đăng nhập", p.Email) })" />
+                @if (Model.CanEdit)
+                {
+                    <form method="post" action="/Account/Profile/Personal" class="profile-personal-form" data-personal-form>
+                        @Html.AntiForgeryToken()<input type="hidden" name="Version" id="personal-version" value="@Model.Personal.Version" />
+                        <div class="field"><label for="FullName">Họ và tên</label><input class="ph-input" id="FullName" name="FullName" value="@Model.Personal.FullName" required maxlength="150" autocomplete="name" aria-describedby="name-help FullName-error" aria-invalid="@(ViewData.ModelState["FullName"]?.Errors.Count > 0 ? "true" : "false")" /><p class="profile-help" id="name-help">Tên MyPet dùng để liên hệ với bạn.</p><span class="field-error" id="FullName-error">@(string.Join(" ", ViewData.ModelState["FullName"]?.Errors.Select(e => e.ErrorMessage) ?? Array.Empty<string>()))</span></div>
+                        <div class="field"><label for="PhoneNumber">Số điện thoại liên hệ</label><input class="ph-input" id="PhoneNumber" name="PhoneNumber" value="@Model.Personal.PhoneNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" aria-describedby="phone-help PhoneNumber-error" aria-invalid="@(ViewData.ModelState["PhoneNumber"]?.Errors.Count > 0 ? "true" : "false")" /><p class="profile-help" id="phone-help">Không bắt buộc.</p><span class="field-error" id="PhoneNumber-error">@(string.Join(" ", ViewData.ModelState["PhoneNumber"]?.Errors.Select(e => e.ErrorMessage) ?? Array.Empty<string>()))</span></div>
+                        @if (Model.PersonalReloadRequired) { <p class="profile-help">Bản nhập của bạn vẫn ở đây. Hãy tải lại và đối chiếu thông tin hiện tại trước khi nhập lại.</p><a class="ph-button ph-button-secondary" href="/Account/Profile">Tải lại hồ sơ</a> }
+                        <button type="submit" class="ph-button" disabled="@Model.PersonalReloadRequired">Lưu thông tin cá nhân</button>
+                    </form>
+                }
+                else
+                {
+                    <partial name="~/Views/Shared/Components/MyPet/_ProfileInformation.cshtml" model="@(new ProfileInformationItem[] { new("Họ và tên", p.FullName), new("Số điện thoại liên hệ", p.PhoneNumber) })" />
+                }
+            </section>
+            @if (Model.CanEdit)
+            {
+                <section class="profile-section mp-surface" aria-labelledby="employment-info" data-employment-readonly>
+                    <h2 id="employment-info">Thông tin công tác</h2><p class="profile-help">Thông tin chính thức do quản trị viên quản lý.</p>
+                    @if (p.Employment is { } e)
+                    {
+                        <partial name="~/Views/Shared/Components/MyPet/_ProfileInformation.cshtml" model="@(new ProfileInformationItem[] { new("Mã nhân viên", e.StaffCode), new("Chức danh", e.JobTitle), new("Ngày bắt đầu", e.HiredDate?.ToString("dd/MM/yyyy")), new("Đang nhận việc", e.IsActiveDuty ? "Có" : "Không") })" />
+                    }
+                    else { <p data-employment-empty>Chưa có thông tin công tác. Liên hệ quản trị viên để bổ sung.</p> }
+                </section>
+            }
+            <section class="profile-section mp-surface" aria-labelledby="account-info"><h2 id="account-info">Tài khoản &amp; bảo mật</h2>
+                <partial name="~/Views/Shared/Components/MyPet/_ProfileInformation.cshtml" model="@(new ProfileInformationItem[] { new("Ngày tạo tài khoản", LocalTime(p.CreatedAtUtc)), new("Đăng nhập gần nhất", p.LastLoginAtUtc is DateTime lastLogin ? LocalTime(lastLogin) : null) })" />
+                @if (User.IsInRole("CUSTOMER"))
+                {
+                    @if (await ProfileSchemes.GetSchemeAsync("Google") is not null)
+                    {
+                        <p><a class="ws-button" href="/Account/Google/Connections">Liên kết tài khoản Google</a></p>
+                    }
+                    @if (string.Equals(ProfileConfiguration["Email:Mailtrap:Environment"], "Sandbox", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <form action="/Account/ResendConfirmation" method="post">
+                            @Html.AntiForgeryToken()
+                            <button class="ph-button ph-button-secondary" type="submit">Gửi email xác thực</button>
+                        </form>
+                    }
+                }
+                <a class="ws-button" href="/Account/ForgotPassword">Đặt lại mật khẩu</a>
+            </section>
+        </div>
+        <section class="profile-section mp-surface" aria-labelledby="avatar-title"><h2 id="avatar-title">Ảnh hồ sơ</h2><partial name="~/Views/Shared/Components/MyPet/_AvatarEditor.cshtml" model="Model" /></section>
+    </div>
+    
+</section>
+@section Scripts {
+    <script src="~/js/avatar.js" asp-append-version="true" defer></script>
+    <script src="~/js/profile.js" asp-append-version="true" defer></script>
+}

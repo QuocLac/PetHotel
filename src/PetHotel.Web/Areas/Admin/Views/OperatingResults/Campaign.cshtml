@@ -1,0 +1,40 @@
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@model CampaignOrderPage
+@{
+    ViewData["Title"] = Model.Name;
+    const string path = "/Admin/OperatingResults";
+    var filter = $"from={BusinessDisplay.Date(Model.Period.From)}&to={BusinessDisplay.Date(Model.Period.To)}&service={Model.Service}";
+    var campaign = $"{path}/Campaign/{Model.Id}?{filter}&promotion={Model.Promotion.ToString().ToLowerInvariant()}";
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero">
+        <div><h1>@Model.Name</h1><p>Các đơn đã bàn giao trong kỳ @Model.Period.From.ToString("dd/MM/yyyy") – @Model.Period.To.ToString("dd/MM/yyyy")</p></div>
+        <div class="m7-hero-actions"><a class="m7-secondary" href="@path/Trends?@filter">Về báo cáo giá và khách hàng</a></div>
+    </header>
+    <section class="m7-panel">
+        @if (Model.Orders.Count == 0) { <p>Chưa có đơn phù hợp trong kỳ này.</p> }
+        else
+        {
+            <div class="m7-table" tabindex="0" role="region" aria-label="Đơn áp dụng chương trình">
+                <table>
+                    <thead><tr><th scope="col">Dịch vụ</th><th scope="col">Giờ bàn giao</th><th scope="col">@(Model.Promotion ? "Ưu đãi" : "Chênh lệch đơn giá")</th>@if (Model.Promotion) { <th scope="col">Doanh thu thuần</th> }<th scope="col">Đơn</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.Orders)
+                    {
+                        var area = row.Service == "spa" ? "/Admin/Grooming" : "/Admin/Bookings";
+                        <tr><th scope="row">@AnalyticsDisplay.Service(row.Service)</th><td>@BusinessDisplay.LocalDate(row.At)</td><td>@AnalyticsDisplay.Cash(row.Effect)</td>
+                            @if (Model.Promotion) { <td>@AnalyticsDisplay.Cash(row.Revenue)</td> }
+                            <td><a class="business-link" href="@area/@row.Id">Mở chi tiết</a></td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <nav class="business-tabs" aria-label="Trang giao dịch">
+            @if (Model.Page > 1) { <a href="@campaign&amp;page=@(Model.Page - 1)">Trang trước</a> }
+            @if (Model.More && Model.Page < 500) { <a href="@campaign&amp;page=@(Model.Page + 1)">Trang tiếp theo</a> }
+        </nav>
+    </section>
+</section>

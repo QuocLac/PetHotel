@@ -1,0 +1,37 @@
+@model PetHotel.Web.Areas.Admin.Models.UserListPage
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+    var vietnam = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+    string LocalTime(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), vietnam).ToString("dd/MM/yyyy HH:mm");
+}
+<section class="adm-page mp-workspace" data-testid="admin-users" aria-labelledby="users-title">
+<partial name="~/Areas/Admin/Views/Shared/_Nav.cshtml" />
+<header class="adm-heading mp-heading"><div><h1 id="users-title">Tài khoản &amp; nhân sự</h1><p>Tra cứu tài khoản, cập nhật hồ sơ nhân viên và quản lý quyền truy cập.</p></div><a class="ws-button ws-button-dark" href="/Admin/Users/CreateStaff">Tạo tài khoản nhân viên</a></header>
+<form method="get" class="adm-filter-panel mp-surface" aria-label="Bộ lọc tài khoản"><div class="adm-filter adm-user-filters">
+<label>Tìm tài khoản<input class="ph-input" name="Q" value="@Model.Search.Q" maxlength="254" placeholder="Email, họ tên hoặc mã nhân viên" type="search" /></label>
+<label>Vai trò<select class="ph-input" name="Role"><option value="">Tất cả vai trò</option>@foreach(var r in new[]{"CUSTOMER","STAFF","ADMIN"}){<option value="@r" selected="@(Model.Search.Role==r)">@(r=="CUSTOMER"?"Khách hàng":r=="STAFF"?"Nhân viên":"Quản trị viên")</option>}</select></label>
+<label>Trạng thái<select class="ph-input" name="Status"><option value="">Tất cả trạng thái</option>@foreach(var s in new[]{"ACTIVE","LOCKED","DEACTIVATED"}){<option value="@s" selected="@(Model.Search.Status==s)">@(s=="ACTIVE"?"Đang hoạt động":s=="LOCKED"?"Đang khóa":"Đã vô hiệu hóa")</option>}</select></label>
+</div><div class="adm-filter-footer"><label class="adm-page-size">Số dòng<select class="ph-input" name="PageSize">@foreach(var size in new[]{25,50,100}){<option selected="@(Model.Data.PageSize==size)">@size</option>}</select></label><button type="submit" class="ws-button ws-button-dark">Tìm tài khoản</button><a href="/Admin/Users" class="adm-reset ws-button">Đặt lại bộ lọc</a></div></form>
+<div class="adm-chips" aria-label="Bộ lọc đang áp dụng">
+@foreach (var filter in Filters().Where(x => !string.IsNullOrEmpty(x.Value)))
+{
+    var label = filter.Key switch { "Role" => "vai trò", "Status" => "trạng thái", _ => "từ khóa" };
+    <a class="adm-chip mp-chip" href="@PageUrl(1, filter.Key)" aria-label="Bỏ bộ lọc @label">
+        @if (filter.Key == "Role") { <partial name="~/Areas/Admin/Views/Shared/_RoleBadge.cshtml" model="filter.Value" /> }
+        else if (filter.Key == "Status") { <partial name="~/Areas/Admin/Views/Shared/_StatusBadge.cshtml" model="filter.Value" /> }
+        else { <span>@filter.Value</span> }
+        <span aria-hidden="true">×</span>
+    </a>
+}
+</div>
+<div class="adm-results"><p role="status"><strong>@Model.Data.Total</strong> tài khoản <span>· Trang @Model.Data.Page</span></p><p class="adm-scroll-hint" id="users-scroll-help">Cuộn ngang để xem đầy đủ các cột.</p></div>
+@if(Model.Data.Items.Count==0){<div class="adm-empty mp-surface"><h2>Không có tài khoản phù hợp</h2><p>Thử thay đổi từ khóa hoặc bỏ bớt bộ lọc.</p><a href="/Admin/Users" class="ws-button">Xem tất cả tài khoản</a></div>}
+else {<div class="adm-table adm-users-table mp-surface" role="region" aria-label="Danh sách tài khoản" aria-describedby="users-scroll-help" tabindex="0"><table><caption class="visually-hidden">Danh sách tài khoản và trạng thái truy cập</caption><thead><tr><th scope="col">Tài khoản</th><th scope="col">Vai trò</th><th scope="col">Mã nhân viên</th><th scope="col">Trạng thái</th><th scope="col">Đăng nhập gần nhất (giờ VN)</th><th scope="col">Thao tác</th></tr></thead><tbody>
+@foreach(var u in Model.Data.Items){<tr data-user-id="@u.Id"><td><div class="adm-identity">@if(u.HasAvatar){<a class="mp-list-thumbnail mp-list-thumbnail-avatar" href="/Admin/Users/@u.Id" aria-label="Xem tài khoản @u.FullName"><span class="mp-list-thumbnail-fallback" aria-hidden="true">@(string.IsNullOrWhiteSpace(u.FullName)?"—":System.Globalization.StringInfo.GetNextTextElement(u.FullName.Trim()).ToUpperInvariant())</span><img class="mp-user-avatar" src="/Account/Avatar/@u.Id" alt="" width="36" height="36" loading="lazy" decoding="async" data-list-thumbnail /></a>}else{<span class="adm-avatar mp-avatar" aria-hidden="true">@(string.IsNullOrWhiteSpace(u.FullName)?"—":System.Globalization.StringInfo.GetNextTextElement(u.FullName.Trim()).ToUpperInvariant())</span>}<div><strong>@u.FullName</strong><small>@u.Email</small></div></div></td><td><partial name="~/Areas/Admin/Views/Shared/_RoleBadge.cshtml" model="u.Role" /></td><td><span class="adm-staff-code">@(u.StaffCode??"—")</span></td><td><partial name="~/Areas/Admin/Views/Shared/_StatusBadge.cshtml" model="u.Status" />@if(u.LockoutEnd.HasValue){<small class="adm-subline">Tạm khóa đến @LocalTime(u.LockoutEnd.Value.UtcDateTime)</small>}</td><td>@(u.LastLoginAtUtc is DateTime lastLogin ? LocalTime(lastLogin) : "Chưa đăng nhập")</td><td><a class="adm-row-link ws-button" href="/Admin/Users/@u.Id" aria-label="Xem chi tiết @u.FullName">Xem chi tiết</a></td></tr>}
+</tbody></table></div>}
+<nav class="adm-paging" aria-label="Phân trang"><span>Trang @Model.Data.Page / @Math.Max(1, (long)Math.Ceiling((decimal)Model.Data.Total / Model.Data.PageSize))</span><div>@if(Model.Data.Page>1){<a href="@PageUrl(Model.Data.Page-1)">Trang trước</a>}@if((long)Model.Data.Page*Model.Data.PageSize<Model.Data.Total){<a href="@PageUrl(Model.Data.Page+1)">Trang sau</a>}</div></nav>
+</section>
+@functions {
+Dictionary<string,string?> Filters()=>new(){{"Q",Model.Search.Q},{"Role",Model.Search.Role},{"Status",Model.Search.Status}};
+string PageUrl(int p,string? remove=null){var d=Filters();if(remove is not null)d.Remove(remove);d["PageSize"]=Model.Data.PageSize.ToString();d["Page"]=p.ToString();return "/Admin/Users?"+string.Join("&",d.Where(x=>!string.IsNullOrEmpty(x.Value)).Select(x=>x.Key+"="+Uri.EscapeDataString(x.Value!)));}
+}

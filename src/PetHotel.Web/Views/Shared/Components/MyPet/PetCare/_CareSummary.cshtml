@@ -1,0 +1,19 @@
+@model PetHotel.Infrastructure.Domain.PetHealthProfile
+@if (Model is null)
+{
+    <p class="care-muted">Chưa có khai báo chăm sóc hằng ngày.</p>
+}
+else
+{
+    <dl class="care-facts">
+        @foreach (var field in new[] { ("Lịch ăn và khẩu phần", Model.FeedingScheduleNote), ("Dị ứng", Model.Allergies), ("Bệnh nền", Model.MedicalConditions),
+            ("Thói quen", Model.BehavioralNotes), ("Dặn dò chăm sóc", Model.SpecialCareInstructions), ("Phòng khám", Model.VetClinicName) })
+        {
+            <div><dt>@field.Item1</dt><dd class="care-note">@(string.IsNullOrWhiteSpace(field.Item2) ? "Chưa khai báo" : field.Item2)</dd></div>
+        }
+        @if (Model.VetPhone is { Length: > 0 } phone)
+        {
+            <div><dt>Điện thoại phòng khám</dt><dd><a href="tel:@phone">@phone</a></dd></div>
+        }
+    </dl>
+}

@@ -1,0 +1,81 @@
+@using PetHotel.Web.Security.Auth
+@{
+    var footerSignedIn = User.Identity?.IsAuthenticated == true;
+    var footerWorkspaceHref = footerSignedIn ? RoleLanding.For(User) : "/Account/Register";
+}
+<footer class="hotel-footer">
+    <div class="hotel-footer-inner mp-container">
+        <div class="hotel-footer-invitation">
+            <div class="hotel-footer-invitation-copy">
+                <h2>Đặt lịch chăm sóc<br />cho thú cưng.</h2>
+                <p>Xem dịch vụ, kiểm tra lịch phù hợp và theo dõi quá trình chăm sóc tại MyPet.</p>
+            </div>
+            <a class="hotel-footer-cta" href="@footerWorkspaceHref">
+                <span>@(footerSignedIn ? "Về không gian của bạn" : "Bắt đầu cùng MyPet")</span>
+                <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right" /></svg>
+            </a>
+        </div>
+
+        <div class="hotel-footer-grid">
+            <div class="hotel-footer-brand">
+                <a class="hotel-footer-logo" href="/" aria-label="MyPet — trang chủ">
+                    <svg class="hotel-footer-brand-symbol" viewBox="0 0 36 40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="M4 35V19a14 14 0 0 1 28 0v16M11 35V19a7 7 0 0 1 14 0v16M4 35h28" />
+                        <path d="M18 6V2M3 13 0 11m33 2 3-2" />
+                    </svg>
+                    <span>MyPet</span>
+                </a>
+                <p>Khách sạn &amp; Spa thú cưng.<br />Lưu trú, chăm sóc và quản lý lịch hẹn.</p>
+                <a class="hotel-footer-contact" href="/Contact">
+                    Kết nối với MyPet
+                    <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right" /></svg>
+                </a>
+            </div>
+
+            <nav class="hotel-footer-links" aria-label="Khám phá MyPet">
+                <h3>Khám phá</h3>
+                <a href="/Stay/Search">Đặt kỳ lưu trú</a>
+                <a href="/About">Dịch vụ &amp; chăm sóc</a>
+                <a href="/Pricing">Chi phí lưu trú</a>
+                <a href="/Grooming">Spa &amp; Grooming</a><a href="/Reviews">Đánh giá khách hàng</a>
+            </nav>
+
+            <nav class="hotel-footer-links" aria-label="Đồng hành cùng MyPet">
+                <h3>Cùng MyPet</h3>
+                @if (footerSignedIn)
+                {
+                    <a href="@footerWorkspaceHref">Không gian của bạn</a>
+                    <a href="/Account/Profile">Hồ sơ cá nhân</a>
+                    <a href="/Account/Profile#account-info">Tài khoản &amp; bảo mật</a>
+                }
+                else
+                {
+                    <a href="/Account/Register">Tạo tài khoản</a>
+                    <a href="/Account/Login">Đăng nhập</a>
+                    <a href="/Account/ForgotPassword">Hỗ trợ đăng nhập</a>
+                }
+            </nav>
+
+            <nav class="hotel-footer-links" aria-label="Thông tin và quyền riêng tư">
+                <h3>Thông tin</h3>
+                <a href="/About">Tìm hiểu về MyPet</a>
+                <a href="/Contact">Liên hệ &amp; chỉ đường</a>
+                @if (User.Identity?.IsAuthenticated != true || PetHotel.Web.Navigation.WorkspaceNavigation.Role(User) == "CUSTOMER")
+                {
+                    <a href="/Assistant">Hỏi trợ lý MyPet</a>
+                }
+                <a href="/Help">Trung tâm trợ giúp</a><a href="/Policies">Thông tin &amp; chính sách</a>
+                <a href="/Policies/PRIVACY_POLICY">Quyền riêng tư</a>
+            </nav>
+        </div>
+
+        @if (ViewContext.RouteData.Values["area"]?.ToString() is not ("Admin" or "Staff"))
+        {
+            <p class="hotel-footer-media-note" id="media-source-note">Ảnh truyền thông sử dụng tư liệu bên ngoài, không phải hình ảnh ghi lại tại cơ sở MyPet. Nguồn ảnh phòng được phân biệt trong danh mục lưu trú.</p>
+        }
+        <div class="hotel-footer-bottom">
+            <p>© @DateTime.UtcNow.Year MyPet.</p>
+            <a href="#main-content">Về đầu trang <svg class="ph-icon hotel-footer-up-icon" aria-hidden="true"><use href="#ph-arrow-right" /></svg></a>
+        </div>
+    </div>
+</footer>

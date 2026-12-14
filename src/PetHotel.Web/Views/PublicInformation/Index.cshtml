@@ -1,0 +1,20 @@
+@model PetHotel.Infrastructure.Application.PublicInformation.PublicInformationSnapshot
+@{ ViewData["Title"] = "Dịch vụ & chăm sóc thú cưng"; var overview = Model.Policies.FirstOrDefault(x => x.Code == "G02_LODGING_OVERVIEW"); }
+<div class="pi-page">
+    <section class="pi-welcome" aria-labelledby="about-title">
+        <div class="pi-welcome-copy"><h1 id="about-title">Dịch vụ lưu trú và<br /><em>chăm sóc thú cưng.</em></h1><p>Không gian riêng cho chó và mèo, cùng sự chuẩn bị chu đáo cho từng kỳ lưu trú.</p><a class="ws-button ws-button-dark" href="/Rooms">Tìm hiểu không gian lưu trú <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right" /></svg></a><a class="pi-secondary" href="/Pricing">Xem chi phí lưu trú</a></div>
+        <figure class="pi-welcome-photo"><img src="/images/design-demo/pet-lounge.jpg" alt="Chú chó thư giãn trong ánh sáng dịu" width="1440" height="1920" fetchpriority="high" /></figure>
+    </section>
+    <section class="pi-editorial" aria-labelledby="stay-title"><h2 id="stay-title">Dịch vụ lưu trú</h2><div>
+        @if (overview is not null) { @foreach (var paragraph in overview.Body.Split('\n', StringSplitOptions.RemoveEmptyEntries)) { <p>@paragraph</p> } }
+        else { <p>Thông tin lưu trú đang được cập nhật. Bạn có thể xem các không gian hoặc gửi câu hỏi cho MyPet.</p> }
+        <a class="pi-text-link" href="/Contact?context=ABOUT">Trao đổi về kỳ nghỉ của bé <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right" /></svg></a>
+    </div></section>
+    <section class="pi-questions" aria-labelledby="prepare-title"><header><h2 id="prepare-title">Chuẩn bị trước khi đưa bé đến</h2><p>Các câu hỏi thường gặp về hồ sơ và điều kiện tiếp nhận.</p></header><div>
+        @foreach (var item in Model.Policies.Where(x => x.ContentType == "FAQ_ITEM")) {
+            <details><summary>@item.Title<svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron" /></svg></summary><div class="pi-prose">@foreach (var p in item.Body.Split('\n', StringSplitOptions.RemoveEmptyEntries)) { <p>@p</p> }</div></details>
+        }
+        @if (!Model.Policies.Any(x => x.ContentType == "FAQ_ITEM")) { <p>Chưa có câu hỏi thường gặp. MyPet sẵn sàng tiếp nhận thắc mắc của bạn.</p> }
+    </div></section>
+    <aside class="pi-next"><div><h2>Bạn cần tư vấn thêm?</h2><p>Gửi lời nhắn, MyPet sẽ tiếp nhận và liên hệ qua kênh bạn chọn.</p></div><a class="ws-button ws-button-dark" href="/Contact?context=ABOUT">Liên hệ MyPet</a><a href="/Help">Hướng dẫn sử dụng</a><a href="/Policies">Đọc chính sách lưu trú</a></aside>
+</div>

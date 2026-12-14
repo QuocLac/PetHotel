@@ -1,0 +1,101 @@
+/* Staff workspace outer geometry selected by MVC Area metadata; shared persona components remain MyPet.
+ * Extracted without changing rule values; source order is retained within each owner. */
+:where(body[data-area="Staff"]) .persona-shell {
+padding:60px 0 75px;
+}
+
+@media (max-width:980px) {
+:where(body[data-area="Staff"]) .persona-shell {
+padding-block:30px;
+}
+}
+
+:where(body[data-area="Staff"]) .persona-shell {
+padding:2.5rem 0 3rem
+}
+
+@media(max-width:700px) {
+:where(body[data-area="Staff"]) .persona-shell {
+padding-top:2rem
+}
+}
+
+/* Daily work is grouped by existing, authorized assignments. */
+body[data-area="Staff"] :is(.staff-page-links,.staff-empty-actions){display:flex;align-items:center;flex-wrap:wrap;gap:1rem}
+body[data-area="Staff"] .staff-work-group{margin-top:1.75rem}
+body[data-area="Staff"] .staff-work-group>header{display:flex;justify-content:space-between;align-items:start;gap:1rem;margin-bottom:.75rem}
+body[data-area="Staff"] .staff-work-group h3{font:650 1.05rem/1.4 var(--mp-font-sans);margin:0;color:var(--mp-ink)}
+body[data-area="Staff"] .staff-work-group>header>span{font-size:.78rem;color:var(--mp-ink-secondary);white-space:nowrap;padding-top:.2rem}
+body[data-area="Staff"] .staff-work-list {
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(min(15.5rem,100%),1fr));
+ grid-auto-rows:1fr;
+ gap:.8rem;
+}
+body[data-area="Staff"] .staff-work-row {
+ display:grid;
+ grid-template-columns:3.8rem minmax(0,1fr);
+ grid-template-rows:auto 1fr;
+ gap:.75rem;
+ min-width:0;
+ padding:.9rem;
+ border:1px solid var(--mp-surface-line);
+ border-radius:16px;
+ background:var(--mp-surface-bg);
+}
+body[data-area="Staff"] .staff-work-portrait {
+ width:3.8rem;
+ aspect-ratio:1;
+ border-radius:13px;
+}
+body[data-area="Staff"] .staff-quick-view .staff-work-portrait{width:4.5rem}
+body[data-area="Staff"] .staff-work-identity{min-width:0;align-self:center}
+body[data-area="Staff"] .staff-work-identity h4 {
+ font:750 1rem/1.4 var(--mp-font-sans);
+ margin:0;
+ color:var(--mp-ink);
+ overflow:hidden;
+ white-space:nowrap;
+ text-overflow:ellipsis;
+}
+body[data-area="Staff"] .staff-work-identity p{font-size:.82rem;color:var(--mp-ink-secondary);margin:.15rem 0}
+body[data-area="Staff"] .staff-work-identity small{display:block;font-size:.75rem;color:var(--mp-ink-secondary);line-height:1.45}
+body[data-area="Staff"] .staff-work-identity time{white-space:nowrap}
+body[data-area="Staff"] .staff-work-row>form{grid-column:1/-1;align-self:end;margin:0}
+body[data-area="Staff"] .staff-work-row .ws-button{width:100%;min-height:44px;justify-content:space-between}
+body[data-area="Staff"] .staff-room-guidance{display:flex;align-items:start;gap:.65rem;max-width:78ch;font-size:.85rem;line-height:1.7;color:var(--mp-ink-secondary);margin:1rem 0 1.5rem}
+body[data-area="Staff"] .staff-room-guidance>.ph-icon{flex:none;margin-top:.15rem}
+body[data-area="Staff"] .staff-room-filters{display:flex;align-items:end;flex-wrap:wrap;gap:1rem;padding:1.2rem;background:var(--mp-surface-bg);border-radius:16px}
+body[data-area="Staff"] .staff-room-filters>.field{flex:1 1 200px;margin:0;min-width:0}
+body[data-area="Staff"] .staff-room-filters label{display:block;font-size:.82rem;font-weight:600;margin-bottom:.5rem}
+body[data-area="Staff"] .staff-room-filters .ph-input{width:100%;min-width:0;min-height:44px}
+body[data-area="Staff"] .staff-room-filters>.ws-subtle-link{display:inline-flex;align-items:center;min-height:44px}
+body[data-area="Staff"] .staff-list-summary{font-size:.85rem;color:var(--mp-ink-secondary);margin:1.5rem 0 1rem}
+body[data-area="Staff"] .staff-room-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+body[data-area="Staff"] .staff-room-card{padding:1.25rem;background:var(--mp-surface-bg);border-radius:16px;min-width:0}
+body[data-area="Staff"] .staff-room-card>header{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem}
+body[data-area="Staff"] .staff-room-card>header>div{flex:1;min-width:100px;overflow-wrap:anywhere}
+body[data-area="Staff"] .staff-room-card h2{font:650 1rem/1.5 var(--mp-font-sans);margin:0;color:var(--mp-ink)}
+body[data-area="Staff"] .staff-room-card>header p{margin:.2rem 0 0;font-size:.8rem;color:var(--mp-ink-secondary)}
+body[data-area="Staff"] .staff-room-placeholder{width:56px;height:42px;flex:none;display:grid;place-items:center;border-radius:10px;background:var(--mp-sky-base);color:var(--mp-sapphire)}
+body[data-area="Staff"] .staff-room-status{padding:.4rem .6rem;font-size:.72rem;font-weight:650;line-height:1.4;border-radius:7px;color:var(--mp-sapphire);background:var(--mp-sky-base)}
+body[data-area="Staff"] .staff-room-status:is([data-status="MAINTENANCE"],[data-status="CLEANING"]){background:var(--mp-sky-warm);outline:1px solid var(--mp-peach-glow)}
+body[data-area="Staff"] .staff-room-status[data-status="OUT_OF_SERVICE"]{color:var(--mp-danger);background:var(--mp-danger-surface)}
+body[data-area="Staff"] .staff-room-card dl{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.25rem 0;padding-bottom:1rem;border-bottom:1px solid var(--mp-surface-line)}
+body[data-area="Staff"] .staff-room-card dt{font-size:.75rem;color:var(--mp-ink-secondary);margin-bottom:.25rem}
+body[data-area="Staff"] .staff-room-card dd{font-size:.85rem;font-weight:600;margin:0;overflow-wrap:anywhere}
+body[data-area="Staff"] .staff-room-maintenance>summary{display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer;font-size:.85rem;font-weight:600;list-style:none}
+body[data-area="Staff"] .staff-room-maintenance>summary::-webkit-details-marker{display:none}
+body[data-area="Staff"] .staff-room-maintenance>summary>.ph-icon{margin-left:auto;transition:transform var(--mp-motion-fast)}
+body[data-area="Staff"] .staff-room-maintenance[open]>summary>.ph-icon{transform:rotate(180deg)}
+body[data-area="Staff"] :is(.staff-room-maintenance>p,.staff-room-no-maintenance){font-size:.78rem;line-height:1.6;color:var(--mp-ink-secondary);margin:.4rem 0}
+body[data-area="Staff"] .staff-room-maintenance ul{list-style:none;padding:0;margin:.75rem 0 0}
+body[data-area="Staff"] .staff-room-maintenance li{display:grid;gap:.35rem;font-size:.82rem;padding:.75rem 0;overflow-wrap:anywhere}
+body[data-area="Staff"] .staff-room-maintenance li+li{border-top:1px solid var(--mp-surface-line)}
+body[data-area="Staff"] .staff-room-maintenance small{color:var(--mp-ink-secondary)}
+@media(max-width:760px){
+ body[data-area="Staff"] .staff-room-list{grid-template-columns:minmax(0,1fr)}
+ body[data-area="Staff"] .staff-work-group>header{flex-wrap:wrap;gap:.4rem}
+ body[data-area="Staff"] .staff-room-filters>.field{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){body[data-area="Staff"] .staff-room-maintenance>summary>.ph-icon{transition:none}}

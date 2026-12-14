@@ -1,0 +1,135 @@
+@model GroomingBookingPage
+@{
+    ViewData["Title"] = "Đặt lịch Spa cho bé";
+    ViewData["AssistantContext"] = "spa-booking";
+    var form = Model.Form;
+    var quote = Model.Quote;
+    var today = ViewData["GroomingToday"] is DateOnly localDay ? localDay : DateOnly.FromDateTime(GroomingRules.InVietnam(DateTime.UtcNow));
+    var bookingUrl = form.Services.Length == 1 ? $"/Customer/Grooming/New?serviceId={form.Services[0]:D}" : "/Customer/Grooming/New";
+    var addPetUrl = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("/Customer/Pets/New", "returnUrl", bookingUrl);
+}
+<section class="groom-page groom-book">
+    <header class="groom-page-head mp-spa-heading">
+        <a class="groom-back" href="/Grooming">Spa &amp; Grooming</a>
+        <h1>Đặt lịch cho bé</h1>
+        <p>Chọn một bé cho mỗi lịch. MyPet sẽ xác nhận giờ trước khi bạn đưa bé đến.</p>
+        <ol class="groom-book-steps" aria-label="Các bước đặt lịch">
+            <li aria-current="@(quote is null ? "step" : null)"><span>1</span> Chọn bé và dịch vụ</li>
+            <li aria-current="@(quote is not null ? "step" : null)"><span>2</span> Xem giá, chọn giờ</li>
+            <li><span>3</span> Chờ MyPet xác nhận</li>
+        </ol>
+    </header>
+    @if (Model.Error is not null) { <p class="groom-alert" role="alert">@Model.Error</p> }
+    @if (TempData["BookingPetAdded"] is string saved) { <p class="groom-notice" role="status">@saved</p> }
+    @if (Model.Pets.Length == 0)
+    {
+        <div class="groom-panel"><h2>Thêm hồ sơ của bé</h2><p>MyPet dùng loài và cân nặng của bé để báo giá.</p><a class="groom-button" href="@addPetUrl">Thêm bé để tiếp tục</a></div>
+    }
+    else if (Model.Offers.Length == 0)
+    {
+        <p class="groom-empty">Chưa có dịch vụ mở đặt lịch. <a href="/Contact">Liên hệ MyPet</a> để được hỗ trợ.</p>
+    }
+    else
+    {
+        <div class="groom-book-grid">
+            <form method="post" action="/Customer/Grooming/Quote" class="groom-panel groom-form" aria-labelledby="groom-selections" data-groom-quote-form>
+                @Html.AntiForgeryToken()
+                <h2 id="groom-selections">Bé và dịch vụ</h2>
+                <div class="groom-fields">
+                    <label>Bé cần chăm sóc
+                        <select name="PetId" required>
+                            <option value="">Chọn thú cưng</option>
+                            @foreach (var pet in Model.Pets)
+                            {
+                                <option value="@pet.Id" selected="@(form.PetId == pet.Id)" data-species="@pet.Species" data-weight="@pet.WeightKg.ToString(System.Globalization.CultureInfo.InvariantCulture)">@pet.Name · @GroomingDisplay.Species(pet.Species) · @pet.WeightKg kg</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Loại lông
+                        <select name="Coat" required>
+                            <option value="SHORT" selected="@(form.Coat == "SHORT")">Lông ngắn</option>
+                            <option value="LONG" selected="@(form.Coat == "LONG")">Lông dài</option>
+                        </select>
+                    </label>
+                </div>
+                <fieldset class="groom-choices">
+                    <legend>Dịch vụ</legend>
+                    <p>Chọn tối đa 6 dịch vụ, gồm tối đa một gói. Các dịch vụ trong gói đã được tính trong báo giá.</p>
+                    <p class="groom-selection-feedback" data-groom-selection-feedback role="status" hidden></p>
+                    @foreach (var category in Model.Offers.GroupBy(s => s.Category.Name))
+                    {
+                        <h3 class="groom-book-category">@category.Key</h3>
+                        <div class="groom-service-grid groom-book-cards">
+                            @foreach (var service in category)
+                            {
+                                <partial name="~/Views/Shared/Grooming/_ServiceCard.cshtml" model="@(new GroomingServiceCard(service, Selected: form.Services.Contains(service.Id)))" />
+                            }
+                        </div>
+                    }
+                    <p class="groom-selected-count" data-groom-selected-count role="status"></p>
+                </fieldset>
+                <label>Ngày dự kiến
+                    <input type="date" name="Date" min="@GroomingDisplay.Day(today)" max="@GroomingDisplay.Day(today.AddDays(GroomingRules.ScheduleHorizonDays))" value="@(form.Date is DateOnly day ? GroomingDisplay.Day(day) : "")" required>
+                </label>
+                <label>Yêu cầu riêng
+                    <textarea name="Note" maxlength="600" rows="3" placeholder="Kiểu cắt mong muốn hoặc lưu ý mới về dị ứng, hành vi">@form.Note</textarea>
+                </label>
+                <button type="submit" class="groom-button" data-groom-quote-submit>Xem báo giá và giờ trống</button>
+            </form>
+            <section class="groom-panel groom-review" aria-labelledby="groom-review-title" id="groom-quote" data-assistant-step="spa-quote">
+                <h2 id="groom-review-title">Báo giá và giờ hẹn</h2>
+                <p class="groom-notice" data-groom-stale-quote role="status" hidden>Thông tin đã thay đổi. Xem lại báo giá và giờ trống trước khi gửi yêu cầu.</p>
+                @if (quote is null)
+                {
+                    <p>Chọn bé, dịch vụ và ngày để xem giá và giờ trống.</p>
+                    <p class="groom-note">Bạn chưa cần thanh toán khi gửi yêu cầu đặt Spa. MyPet sẽ xác nhận giờ hẹn trước khi bạn đến.</p>
+                    <div class="groom-book-summary" data-groom-book-summary hidden>
+                        <h3>Dịch vụ bạn đã chọn</h3>
+                        <ul data-groom-book-summary-list></ul>
+                        <p class="groom-note">Giá chính xác hiển thị sau khi xem báo giá.</p>
+                    </div>
+                }
+                else
+                {
+                    <p><strong>@quote.Pet.Name</strong> · @GroomingDisplay.Coat(form.Coat)</p>
+                    <ul class="groom-lines">
+                    @foreach (var line in quote.Lines)
+                    {
+                        var rate = PetHotel.Infrastructure.Application.Pricing.AgreedUnitPrice.Read(line.PriceSnapshot);
+                        <li><span>@line.Name <small>@line.Minutes phút</small>
+                            @if (rate is { Programs.Count: > 0 }) { <small>@string.Join(" · ", rate.Programs.Select(p => p.Name))</small> }
+                        </span><strong>@GroomingDisplay.Money(line.Price)</strong></li>
+                    }
+                    </ul>
+                    <div class="groom-total"><span>Tổng dự kiến</span><strong>@GroomingDisplay.Money(quote.Price)</strong></div>
+                    <p>@quote.WorkMinutes phút chăm sóc dự kiến. Thanh toán khi đón bé. MyPet sẽ hỏi bạn trước khi thay đổi dịch vụ hoặc giá.</p>
+                    @if (Model.Slots.Length == 0)
+                    { <p class="groom-empty" role="status">Chưa có giờ phù hợp trong ngày này. Thử ngày khác hoặc chọn ít dịch vụ hơn.</p><a class="groom-text-action" href="#groom-selections">Đổi ngày hoặc dịch vụ</a> }
+                    else
+                    {
+                        <form method="post" action="/Customer/Grooming" class="groom-form" data-groom-confirm-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="QuoteProof" value="@form.QuoteProof">
+                            <fieldset>
+                                <legend>Giờ bắt đầu · giờ Việt Nam</legend>
+                                <div class="groom-slots">
+                                    @foreach (var slot in Model.Slots)
+                                    {
+                                        <label><input type="radio" name="LocalStart" required value="@GroomingDisplay.LocalInput(slot.LocalStart)" checked="@(form.LocalStart == slot.LocalStart)"><span>@slot.LocalStart.ToString("HH:mm")</span></label>
+                                    }
+                                </div>
+                            </fieldset>
+                            <p class="groom-note">Giờ bạn chọn là giờ đề nghị, chưa phải lịch đã xác nhận. Báo giá có hiệu lực 20 phút.</p>
+                            <label class="groom-check"><input type="checkbox" name="Accepted" value="true" required> Tôi đồng ý với báo giá và điều kiện đặt lịch.</label>
+                            <button class="groom-button" type="submit">Gửi yêu cầu đặt lịch</button>
+                        </form>
+                    }
+                }
+            </section>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script type="module" src="~/js/mypet/grooming-catalog.js" asp-append-version="true"></script>
+}

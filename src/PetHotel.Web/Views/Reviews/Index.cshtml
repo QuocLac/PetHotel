@@ -1,0 +1,11 @@
+@model PetHotel.Web.Models.Reviews.PublicReviewScreen
+@{ ViewData["Title"] = "Đánh giá từ khách hàng"; }
+<section class="rv-page">
+    <header class="rv-hero">
+        <span class="rv-eyebrow">MY PET · TRẢI NGHIỆM THẬT</span>
+        <h1>Những câu chuyện<br />từ các chủ nuôi</h1>
+        <p>Đánh giá mới gắn với dịch vụ đã sử dụng; đánh giá lịch sử được phân biệt rõ. Trải nghiệm tốt và chưa tốt được áp dụng cùng tiêu chuẩn công khai.</p>
+        @if (User.IsInRole("CUSTOMER")) { <a class="ws-button ws-button-dark" href="/Customer/Reviews">Viết đánh giá của tôi</a> }
+    </header>
+    <partial name="~/Views/Shared/Reviews/_PublicSummary.cshtml" model="Model" />
+</section>

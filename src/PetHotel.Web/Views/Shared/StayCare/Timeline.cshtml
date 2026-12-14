@@ -1,0 +1,252 @@
+@model PetHotel.Infrastructure.Application.Pets.StayCarePage
+@using PetHotel.Infrastructure.Application.Pets
+@using PetHotel.Web.Models.Pets
+@using PetHotel.Web.Models.Payments
+@{
+    ViewData["Title"] = "Chăm sóc " + Model.PetName;
+    var area = User.IsInRole("ADMIN") ? "Admin" : User.IsInRole("STAFF") ? "Staff" : "Customer";
+    var booking = $"/{area}/Bookings/{Model.BookingId}";
+    var path = $"{booking}/Care/{Model.ItemId}";
+    var reason = ViewData["CareReason"] as string;
+    var care = ViewData["CareDraft"] as StayCareInput;
+    var report = ViewData["IncidentDraft"] as IncidentInput;
+}
+<section class="booking-page stay-care-page" aria-labelledby="stay-care-title">
+    <header class="booking-page-head">
+        <a class="booking-back" href="@booking">← Về chi tiết kỳ lưu trú</a>
+        <h1 id="stay-care-title">Chăm sóc @Model.PetName</h1>
+        <p>@Model.BookingCode @if (Model.AssignedStaff is { } staff) { <span>· Phụ trách @staff</span> }</p>
+    </header>
+    @if (ViewData["CareError"] is string error) { <p class="booking-alert" role="alert">@error</p> }
+    @if ((ViewData["CareMessage"] as string ?? TempData["StayCareMessage"] as string) is { } message)
+    { <p class="booking-alert" role="status">@message</p> }
+    <nav class="booking-queue-nav" aria-label="Nội dung ca lưu trú">
+        <a href="#care-timeline">Nhật ký</a>
+        <a href="#stay-photos">Ảnh của bé</a>
+        @if (Model.CanFollowIncident) { <a href="#stay-incidents">Sự cố sức khỏe</a> }
+    </nav>
+    <section class="booking-surface booking-form" id="care-timeline" aria-labelledby="care-timeline-title">
+        <h2 id="care-timeline-title">Nhật ký chăm sóc</h2>
+        @if (Model.CanRecord)
+        {
+            <details open="@(care is not null)">
+                <summary>Ghi một lần chăm sóc</summary>
+                <form class="booking-form stay-care-form" method="post" action="@(path + "/Entry")">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="RequestId" value="@(care is { RequestId: var id } && id != Guid.Empty ? id : Guid.NewGuid())" />
+                    <div class="booking-filter-fields">
+                        <label>Loại chăm sóc
+                            <select name="Type" required>
+                                <option value="">Chọn loại</option>
+                                @foreach (var type in StayCareRules.CareTypes)
+                                {
+                                    <option value="@type" selected="@(care?.Type == type)" disabled="@(type == "MEDICATION" && Model.Medications.Count == 0)">@StayCareDisplay.Care(type)</option>
+                                }
+                            </select>
+                        </label>
+                        <label>Giờ thực hiện (giờ Việt Nam)
+                            <input type="datetime-local" name="LocalTime" value="@care?.LocalTime?.ToString("yyyy-MM-ddTHH:mm")" aria-describedby="care-time-hint" />
+                        </label>
+                        <label>Quan sát ăn uống hoặc tâm trạng
+                            <select name="Mood"><option value="">Không ghi</option>
+                                @foreach (var mood in StayCareRules.Moods)
+                                { <option value="@mood" selected="@(care?.Mood == mood)">@StayCareDisplay.Mood(mood)</option> }
+                            </select>
+                        </label>
+                    </div>
+                    <p class="payment-note" id="care-time-hint">Để trống giờ thực hiện để dùng thời điểm lưu.</p>
+                    @if (Model.Medications.Count > 0)
+                    {
+                        <details open="@(care?.Type == "MEDICATION")">
+                            <summary>Hướng dẫn thuốc đã tiếp nhận</summary>
+                            <label>Chọn hướng dẫn khi ghi thực hiện thuốc
+                                <select name="MedicationId"><option value="">Chọn thuốc</option>
+                                    @foreach (var item in Model.Medications)
+                                    { <option value="@item.Id" selected="@(care?.MedicationId == item.Id)">@item.MedicationName · @item.Dosage · @item.FrequencyAndTiming · @item.AdministrationRoute</option> }
+                                </select>
+                            </label>
+                            <label class="stay-care-check"><input type="checkbox" name="MedicationGiven" value="true" checked="@(care?.MedicationGiven == true)" /> Tôi đã thực hiện đúng hướng dẫn đã tiếp nhận</label>
+                        </details>
+                    }
+                    <label>Ghi chú thực tế<textarea name="Note" rows="3" maxlength="1000" required>@care?.Note</textarea></label>
+                    <label class="stay-care-check"><input type="checkbox" name="Shared" value="true" checked="@(care?.Shared == true)" /> Chia sẻ ghi chú này với chủ nuôi</label>
+                    <button class="ws-button ws-button-dark booking-button" type="submit">Lưu nhật ký</button>
+                </form>
+            </details>
+        }
+        @if (Model.Entries.Count == 0)
+        {
+            <p class="payment-note">@(area == "Customer" ? "Chưa có ghi chú chăm sóc được chia sẻ." : "Chưa có lần chăm sóc được ghi nhận.")</p>
+        }
+        else
+        {
+            <ol class="stay-care-timeline">
+                @foreach (var entry in Model.Entries)
+                {
+                    <li>
+                        <h3>@StayCareDisplay.Care(entry.Type)</h3>
+                        <p class="payment-note">@PaymentDisplay.Time(entry.Time) @if (entry.StaffName is { } author) { <span>· @author</span> }</p>
+                        @if (entry.Mood is { } mood) { <p>Quan sát: @StayCareDisplay.Mood(mood)</p> }
+                        @if (entry.Medication is { } medication) { <p>Thuốc: @medication</p> }
+                        <p class="stay-care-note">@entry.Note</p>
+                        @if (area != "Customer") { <small>@(entry.Shared ? "Đã chia sẻ với chủ nuôi" : "Nội bộ")</small> }
+                    </li>
+                }
+            </ol>
+        }
+        @if (Model.Pages > 1)
+        {
+            <nav class="booking-pagination" aria-label="Các trang nhật ký">
+                @foreach (var next in new[] { Model.Page - 1, Model.Page, Model.Page + 1 })
+                {
+                    if (next < 1 || next > Model.Pages) { continue; }
+                    if (next == Model.Page) { <span aria-current="page">Trang @Model.Page / @Model.Pages</span> }
+                    else if (reason is not null)
+                    {
+                        <form method="post" action="@(path + "#care-timeline")">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="reason" value="@reason" /><input type="hidden" name="page" value="@next" />
+                            <button class="ws-button booking-button" type="submit">@(next < Model.Page ? "Trang trước" : "Trang sau")</button>
+                        </form>
+                    }
+                    else { <a href="@($"{path}?page={next}#care-timeline")">@(next < Model.Page ? "Trang trước" : "Trang sau")</a> }
+                }
+            </nav>
+        }
+    </section>
+    @if (Model.CanFollowIncident)
+    {
+        <section class="booking-surface booking-form" id="stay-incidents" aria-labelledby="stay-incidents-title">
+            <h2 id="stay-incidents-title">Sự cố sức khỏe</h2>
+            <a class="booking-back" href="@($"{booking}/Intake/{Model.ItemId}")">Xem biên nhận và thông tin người giao</a>
+            @if (Model.Contacts.Count > 0)
+            {
+                <details>
+                    <summary>Liên hệ khi xử lý sự cố</summary>
+                    <ul class="booking-name-list">
+                        @foreach (var contact in Model.Contacts)
+                        {
+                            <li>@contact.Kind · @contact.Name <a class="booking-text-link" href="tel:@contact.Phone">@contact.Phone</a></li>
+                        }
+                    </ul>
+                </details>
+            }
+            @if (Model.CanRecord)
+            {
+                <details open="@(report is not null)">
+                    <summary>Ghi nhận sự cố</summary>
+                    <form class="booking-form stay-care-form" method="post" action="@(path + "/Incident")">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="RequestId" value="@(report is { RequestId: var reportId } && reportId != Guid.Empty ? reportId : Guid.NewGuid())" />
+                        <div class="booking-filter-fields">
+                            <label>Mức độ
+                                <select name="Severity" required><option value="">Chọn mức độ</option>
+                                    @foreach (var severity in StayCareRules.Severities)
+                                    { <option value="@severity" selected="@(report?.Severity == severity)">@StayCareDisplay.Severity(severity)</option> }
+                                </select>
+                            </label>
+                            <label>Giờ phát hiện (giờ Việt Nam)<input type="datetime-local" name="LocalTime" value="@report?.LocalTime?.ToString("yyyy-MM-ddTHH:mm")" /></label>
+                        </div>
+                        <label>Biểu hiện quan sát được<textarea name="Symptoms" rows="3" maxlength="1500" required>@report?.Symptoms</textarea></label>
+                        <label>Biện pháp ban đầu đã thực hiện<textarea name="FirstAid" rows="2" maxlength="1000">@report?.FirstAid</textarea></label>
+                        <button class="ws-button ws-button-dark booking-button" type="submit">Tạo hồ sơ sự cố</button>
+                    </form>
+                </details>
+            }
+            @if (Model.Incidents.Count == 0) { <p class="payment-note">Chưa ghi nhận sự cố trong kỳ lưu trú.</p> }
+            @foreach (var incident in Model.Incidents)
+            {
+                <article class="stay-incident" id="incident-@incident.Id.ToString("N")">
+                    <h3>@incident.Code · @StayCareDisplay.Severity(incident.Severity)</h3>
+                    @if (StayCareRules.IsUrgent(incident.Severity) && StayCareRules.IsOpen(incident.Status))
+                    { <p class="booking-alert" role="status">Ưu tiên xử lý</p> }
+                    <p class="payment-note">@StayCareDisplay.Incident(incident.Status) · @PaymentDisplay.Time(incident.Time) · @incident.Reporter</p>
+                    <p class="stay-care-note">@incident.Symptoms</p>
+                    @if (incident.FirstAid is { } firstAid) { <p class="stay-care-note">Ban đầu: @firstAid</p> }
+                    @if (incident.Resolution is { } resolution) { <p class="stay-care-note">Kết quả: @resolution</p> }
+                    @if (incident.Actions.Count > 0)
+                    {
+                        <ol class="stay-care-timeline" aria-label="Diễn biến sự cố">
+                            @foreach (var action in incident.Actions)
+                            {
+                                <li><strong>@StayCareDisplay.Action(action.Kind)</strong>
+                                    <p class="payment-note">@PaymentDisplay.Time(action.Time) · @action.StaffName</p>
+                                    @if (action.Target is { } target && action.Outcome is { } outcome)
+                                    { <p>@target · @StayCareDisplay.Outcome(outcome)</p> }
+                                    <p class="stay-care-note">@action.Detail</p>
+                                </li>
+                            }
+                        </ol>
+                    }
+                    @if (StayCareRules.IsOpen(incident.Status))
+                    {
+                        var draft = ViewData["FollowUpId"] is Guid selected && selected == incident.Id ? ViewData["FollowUpDraft"] as IncidentActionInput : null;
+                        <details open="@(draft is not null)">
+                            <summary>Ghi diễn biến hoặc kết quả</summary>
+                            <form class="booking-form stay-care-form" method="post" action="@($"{path}/Incident/{incident.Id}")">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="RequestId" value="@(draft is { RequestId: var actionId } && actionId != Guid.Empty ? actionId : Guid.NewGuid())" />
+                                @if (reason is not null) { <input type="hidden" name="reason" value="@reason" /> }
+                                <div class="booking-filter-fields">
+                                    <label>Hành động<select name="Kind" required><option value="">Chọn hành động</option>
+                                        @foreach (var kind in StayCareRules.Actions)
+                                        { <option value="@kind" selected="@(draft?.Kind == kind)">@StayCareDisplay.Action(kind)</option> }
+                                    </select></label>
+                                    <label>Người được gọi<input name="Target" maxlength="150" value="@draft?.Target" /></label>
+                                    <label>Kết quả liên hệ<select name="Outcome"><option value="">Chọn khi đã gọi</option>
+                                        @foreach (var outcome in StayCareRules.Outcomes)
+                                        { <option value="@outcome" selected="@(draft?.Outcome == outcome)">@StayCareDisplay.Outcome(outcome)</option> }
+                                    </select></label>
+                                </div>
+                                <label>Nội dung thực tế<textarea name="Detail" rows="3" maxlength="1000" required>@draft?.Detail</textarea></label>
+                                <button class="ws-button ws-button-dark booking-button" type="submit">Lưu diễn biến</button>
+                            </form>
+                        </details>
+                    }
+                </article>
+            }
+        </section>
+    }
+    <section class="booking-surface booking-form" id="stay-photos" aria-labelledby="stay-photos-title">
+        <h2 id="stay-photos-title">Ảnh của bé trong kỳ lưu trú</h2>
+        @if (Model.CanRecord)
+        {
+            <details open="@(ViewData["PhotoRequest"] is Guid)">
+                <summary>Thêm ảnh</summary>
+                <form class="booking-form stay-care-form" method="post" enctype="multipart/form-data" action="@(path + "/Photo")">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="requestId" value="@(ViewData["PhotoRequest"] is Guid photoRequest && photoRequest != Guid.Empty ? photoRequest : Guid.NewGuid())" />
+                    <label>Ảnh JPEG hoặc PNG, tối đa 2 MB<input type="file" name="image" accept="image/jpeg,image/png" required /></label>
+                    <label>Chú thích<textarea name="caption" rows="2" maxlength="300">@ViewData["PhotoCaption"]</textarea></label>
+                    <label class="stay-care-check"><input type="checkbox" name="shared" value="true" checked="@(ViewData["PhotoShared"] is true)" /> Chia sẻ ảnh với chủ nuôi</label>
+                    <button class="ws-button ws-button-dark booking-button" type="submit">Lưu ảnh</button>
+                </form>
+            </details>
+        }
+        @if (Model.Photos.Count == 0) { <p class="payment-note">Chưa có ảnh @if (area == "Customer") { <span>được chia sẻ</span> } trong kỳ này.</p> }
+        else
+        {
+            <div class="stay-care-photos">
+                @foreach (var photo in Model.Photos)
+                {
+                    var address = $"{path}/Photo/{photo.Id}";
+                    <figure>
+                        @if (reason is not null)
+                        {
+                            <form method="post" action="@address" target="_blank">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="reason" value="@reason" />
+                                <button class="ws-button booking-button" type="submit">Mở ảnh @PaymentDisplay.Time(photo.Time)</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a href="@address"><img src="@(address + "?thumb=true")" alt="@(photo.Caption ?? $"Ảnh của {Model.PetName}")" loading="lazy" width="256" height="256" /></a>
+                        }
+                        <figcaption>@photo.Caption @if (area != "Customer") { <small>@(photo.Shared ? "Đã chia sẻ" : "Nội bộ")</small> }</figcaption>
+                    </figure>
+                }
+            </div>
+        }
+    </section>
+</section>

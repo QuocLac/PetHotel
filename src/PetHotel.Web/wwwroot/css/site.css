@@ -1,0 +1,7 @@
+/* Compatibility URL only. Normal Razor pages load versioned modules directly. */
+@import url("./mypet/tokens.css");
+@import url("./mypet/foundation.css");
+@import url("./mypet/components.css");
+@import url("./mypet/layout.css");
+@import url("./mypet/motion.css");
+@import url("./auth/auth.css");

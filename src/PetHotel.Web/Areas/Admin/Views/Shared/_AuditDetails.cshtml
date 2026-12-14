@@ -1,0 +1,17 @@
+@model PetHotel.Infrastructure.Application.Admin.AdminAudit
+<button type="button" class="text-link" data-audit-open hidden>Xem chi tiết<span class="visually-hidden"> bản ghi @Model.Id</span></button>
+<details class="adm-event-detail">
+    <summary>Xem chi tiết<span class="visually-hidden"> bản ghi @Model.Id</span></summary>
+    <div class="adm-event-body">
+        <dl class="adm-event-meta"><div><dt>Thời điểm (UTC)</dt><dd><time datetime="@DateTime.SpecifyKind(Model.OccurredAtUtc,DateTimeKind.Utc).ToString("O")">@Model.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss.fff") UTC</time></dd></div><div><dt>Mã hành động</dt><dd>@Model.ActionCode</dd></div><div><dt>Người thao tác</dt><dd>@(Model.ActorUserId?.ToString() ?? "Không có định danh")</dd></div><div><dt>Vai trò tại thời điểm ghi</dt><dd>@(Model.ActorRoleSnapshot ?? "Không có")</dd></div><div><dt>Loại đối tượng</dt><dd>@Model.EntityType</dd></div><div><dt>ID đối tượng</dt><dd>@Model.EntityId</dd></div><div><dt>Mã đối chiếu</dt><dd>@(string.IsNullOrWhiteSpace(Model.CorrelationId) ? "Không có" : Model.CorrelationId)</dd></div></dl>
+        @if(Model.ActorUserId.HasValue){<a href="/Admin/Users/@Model.ActorUserId.Value" class="adm-row-link text-link">Xem tài khoản người thao tác hiện tại</a>}
+        <label for="audit-summary-@Model.Id">Nội dung đầy đủ</label><textarea class="ph-input" id="audit-summary-@Model.Id" readonly rows="3" data-copy-source>@Model.Summary</textarea>
+        <button type="button" class="adm-copy ph-button ph-button-secondary" data-copy-target="audit-summary-@Model.Id" hidden>Sao chép nội dung</button>
+        @if (!string.IsNullOrEmpty(Model.Reason)) {
+            <label for="audit-reason-@Model.Id">Lý do đầy đủ</label><textarea class="ph-input" id="audit-reason-@Model.Id" readonly rows="5" data-copy-source>@Model.Reason</textarea>
+            <button type="button" class="adm-copy ph-button ph-button-secondary" data-copy-target="audit-reason-@Model.Id" hidden>Sao chép lý do</button>
+        }
+        <p class="adm-copy-status" role="status" aria-live="polite"></p>
+        <p class="adm-help">Có thể chọn văn bản và dùng Ctrl+C hoặc ⌘C để sao chép.</p>
+    </div>
+</details>

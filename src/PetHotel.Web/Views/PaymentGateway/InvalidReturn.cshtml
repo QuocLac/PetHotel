@@ -1,0 +1,10 @@
+@{ ViewData["Title"] = "Kết quả thanh toán"; }
+<div class="mp-journey">
+<section class="mp-journey-content" aria-labelledby="payment-return-title">
+    <h1 id="payment-return-title">Chưa hiển thị được kết quả thanh toán</h1>
+    <p>Hãy mở đơn vừa thanh toán để xem trạng thái trước khi thực hiện giao dịch khác.</p>
+    <a class="ph-button" href="/Customer/Bookings">Mở kỳ lưu trú của tôi</a>
+    <a class="ph-button ph-button-secondary" href="/Customer/Grooming">Mở lịch Spa của tôi</a>
+</section>
+<partial name="~/Views/Shared/Components/MyPet/_JourneyArtwork.cshtml" model='"stay"' />
+</div>

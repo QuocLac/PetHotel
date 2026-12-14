@@ -1,0 +1,28 @@
+@model PetHotel.Infrastructure.Application.Inventory.InventoryPage
+@using PetHotel.Infrastructure.Application.Inventory
+@{ViewData["Title"]="Phòng & khu vực";var zone=Context.Request.Query["zone"].ToString();var status=Context.Request.Query["status"].ToString();var typeId=Context.Request.Query["typeId"].ToString();}
+<section class="inv-page staff-room-workspace">
+<header class="inv-heading"><div><h1>Phòng &amp; khu vực</h1><p>Tìm phòng, kiểm tra trạng thái vận hành và lịch bảo trì trước khi phối hợp công việc.</p></div><a class="ws-button" href="/Staff/Bookings">Ca lưu trú được giao<svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a></header>
+<p class="staff-room-guidance"><svg class="ph-icon" aria-hidden="true"><use href="#ph-info"/></svg>Trạng thái vận hành không thể hiện phòng trống theo ngày. Việc phân phòng được thực hiện qua quy trình đặt phòng.</p>
+<form method="get" class="staff-room-filters" aria-label="Lọc danh sách phòng">
+<input type="hidden" name="size" value="@Model.Size"/>@if(typeId.Length>0){<input type="hidden" name="typeId" value="@typeId"/>}
+<div class="field"><label for="staff-room-zone">Khu vực</label><input id="staff-room-zone" class="ph-input" name="zone" maxlength="50" value="@zone" placeholder="Nhập đúng tên khu vực"/></div>
+<div class="field"><label for="staff-room-status">Trạng thái vận hành</label><select id="staff-room-status" class="ph-input" name="status"><option value="">Tất cả trạng thái</option>@foreach(var item in new[]{"AVAILABLE","CLEANING","MAINTENANCE","OUT_OF_SERVICE"}){<option value="@item" selected="@(status==item)">@InventoryRules.RoomStatus(item)</option>}</select></div>
+<button class="ws-button ws-button-dark" type="submit">Lọc phòng</button>@if(zone.Length>0||status.Length>0||typeId.Length>0){<a class="ws-subtle-link" href="/Staff/Rooms">Bỏ bộ lọc</a>}
+</form>
+<p class="staff-list-summary" role="status">@Model.Total phòng phù hợp · Hiển thị @Model.Rooms.Count phòng trên trang @Model.Page</p>
+@if(Model.Rooms.Count==0){<div class="inv-empty"><h2>Không tìm thấy phòng phù hợp</h2><p>Thử bỏ bộ lọc để xem các phòng đang được sử dụng trong khách sạn.</p><a class="ws-button" href="/Staff/Rooms">Xem tất cả phòng</a></div>}
+else{
+<div class="staff-room-list">
+@foreach(var room in Model.Rooms){
+ <article class="staff-room-card">
+ <header>@if(room.ThumbnailId is {} photo){<span class="mp-list-thumbnail inv-room-thumbnail" tabindex="0" role="img" aria-label="Ảnh loại phòng @room.TypeName"><span class="mp-list-thumbnail-fallback" aria-hidden="true"><svg class="ph-icon"><use href="#ph-home"/></svg></span><img src="/RoomPhotos/@photo/thumb" alt="" width="56" height="42" loading="lazy" decoding="async" data-list-thumbnail/></span>}else{<span class="staff-room-placeholder" aria-hidden="true"><svg class="ph-icon"><use href="#ph-home"/></svg></span>}<div><h2>@room.Code</h2><p>@room.TypeName</p></div><span class="staff-room-status" data-status="@room.Status">@InventoryRules.RoomStatus(room.Status)</span></header>
+ <dl><div><dt>Khu vực</dt><dd>@(room.Zone??"Chưa có thông tin khu")</dd></div><div><dt>Sức chứa cấu hình</dt><dd>Tối đa @room.Capacity bé</dd></div></dl>
+ @if(room.Blocks.Count>0){<details class="staff-room-maintenance"><summary>Lịch bảo trì <span>@room.Blocks.Count</span><svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron"/></svg></summary><p>Khoảng ngày không bao gồm ngày kết thúc.</p><ul>@foreach(var block in room.Blocks){<li><strong>@InventoryRules.BlockKind(block.Type)</strong><span>@block.Start.ToString("dd/MM/yyyy") – @block.End.ToString("dd/MM/yyyy")</span><small>@InventoryRules.BlockState(block.Status)</small></li>}</ul></details>}
+ else{<p class="staff-room-no-maintenance">Chưa có lịch bảo trì.</p>}
+ </article>
+}
+</div>
+}
+<nav class="inv-pagination" aria-label="Phân trang phòng">@if(Model.Page>1){<a href="?page=@(Model.Page-1)&size=@Model.Size&typeId=@typeId&zone=@zone&status=@status">Trang trước</a>}<span>Trang @Model.Page / @Math.Max(1,(Model.Total+Model.Size-1)/Model.Size)</span>@if(Model.Page*Model.Size<Model.Total){<a href="?page=@(Model.Page+1)&size=@Model.Size&typeId=@typeId&zone=@zone&status=@status">Trang sau</a>}</nav>
+</section>

@@ -1,0 +1,22 @@
+/* Staff quick view remains compact, with direct contact access. */
+body[data-area="Staff"] .pet-staff-workspace { max-width:900px; margin-inline:auto; }
+body[data-area="Staff"] .pet-quick-view .pet-facts { max-width:36rem; }
+
+body[data-area="Staff"] .staff-breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;font-size:.82rem;margin-bottom:1rem}
+body[data-area="Staff"] .staff-breadcrumb a{display:inline-flex;align-items:center;min-height:44px;color:var(--mp-text-link)}
+body[data-area="Staff"] .staff-quick-view{padding:clamp(1.25rem,4vw,2rem)}
+body[data-area="Staff"] .staff-quick-view>header{display:flex;align-items:center;gap:1rem}
+body[data-area="Staff"] .staff-quick-view h2{font:650 1.6rem/1.35 var(--mp-font-sans);margin:0;overflow-wrap:anywhere}
+body[data-area="Staff"] .staff-quick-view>header p{margin:.35rem 0 0;color:var(--mp-ink-secondary)}
+body[data-area="Staff"] .staff-pet-reference{font-size:.78rem;color:var(--mp-ink-secondary);overflow-wrap:anywhere;margin:1.25rem 0}
+body[data-area="Staff"] .staff-priority-contact{padding-top:1.25rem;border-top:1px solid var(--mp-surface-line)}
+body[data-area="Staff"] .staff-priority-contact h3{font:650 1rem/1.5 var(--mp-font-sans);margin:0 0 .75rem}
+body[data-area="Staff"] .staff-priority-contact>p>span{display:block;font-size:.85rem;margin-top:.3rem;color:var(--mp-ink-secondary)}
+body[data-area="Staff"] .staff-priority-contact .pet-contact-edit{margin-top:1.5rem}
+body[data-area="Staff"] .staff-priority-contact summary{min-height:44px;cursor:pointer;padding:.6rem 0}
+body[data-area="Staff"] .staff-priority-contact form{margin-top:1rem}
+body[data-area="Staff"] .staff-priority-contact .field{margin-bottom:1rem}
+body[data-area="Staff"] .staff-return-link{margin-top:1.5rem}
+body[data-area="Staff"] .staff-quick-workspace{padding-top:.75rem}
+body[data-area="Staff"] .staff-priority-contact>.ph-button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+body[data-area="Staff"] .staff-priority-contact .validation-summary-valid{display:none}

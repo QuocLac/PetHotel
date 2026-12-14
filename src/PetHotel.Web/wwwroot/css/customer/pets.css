@@ -1,0 +1,19 @@
+/* Customer Premium Pet Journal: role-specific geometry; shared owner is mypet/pet-journal.css. */
+body[data-area="Customer"] .pet-workspace { max-width:1180px; margin-inline:auto; }
+body[data-area="Customer"] .pet-journal { max-width:1240px; margin-inline:auto; }
+
+body[data-area="Customer"] .pet-list-summary{font-size:.85rem;color:var(--mp-ink-secondary);margin:1.25rem 0}
+body[data-area="Customer"] .pet-context-return{display:flex;align-items:center;flex-wrap:wrap;gap:1rem;margin:1.25rem 0 1.75rem;padding:1rem;background:var(--mp-sky-base);border-radius:12px}
+body[data-area="Customer"] .pet-context-return>p,body[data-area="Customer"] .pet-context-return>span{flex:1 1 240px;max-width:68ch;margin:0;font-size:.85rem;line-height:1.7;color:var(--mp-ink-secondary)}
+body[data-area="Customer"] .pet-card-reference{font-size:.75rem;color:var(--mp-ink-secondary);margin:.75rem 0}
+body[data-area="Customer"] .pet-card-reference>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+body[data-area="Customer"] .pet-card-reference .pet-code{overflow-wrap:anywhere;margin:.25rem 0}
+body[data-area="Customer"] .pet-card-footer{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding-top:.75rem;margin-top:.75rem;border-top:1px solid var(--mp-surface-line)}
+body[data-area="Customer"] .pet-card-footer .pet-readiness{margin:0;max-width:24ch}
+body[data-area="Customer"] .pet-card-footer>a{min-height:44px;display:inline-flex;align-items:center}
+body[data-area="Customer"] .pet-card-link-hint{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--mp-text-link);margin-top:.5rem}
+body[data-area="Customer"] .pet-card-link-hint>.ph-icon{width:16px;height:16px}
+body[data-area="Customer"] .pet-card-reference>summary{gap:.4rem}
+body[data-area="Customer"] .pet-card-reference>summary>.ph-icon{width:14px;height:14px}
+body[data-area="Customer"] .pet-card-reference[open]>summary>.ph-icon{transform:rotate(180deg)}
+body[data-area="Customer"] :is(.pet-workspace,.pet-contact-workspace){padding-top:.75rem}

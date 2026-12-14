@@ -1,0 +1,44 @@
+@model GroomingHotelPage
+@{
+    ViewData["Title"] = "Xếp Grooming trong kỳ lưu trú";
+}
+<section class="groom-page">
+    <header class="groom-page-head">
+        <a class="groom-back" href="@(Model.BookingId is Guid stay ? $"/Admin/Bookings/{stay}" : "/Admin/Grooming")">@(Model.BookingId is null ? "Điều phối Grooming" : "Chi tiết kỳ lưu trú")</a>
+        <h1>Xếp lịch trong kỳ lưu trú</h1>
+        <p>Chọn dịch vụ đã có trong kỳ lưu trú. Khoản phí sẽ được chốt trên cùng kỳ lưu trú.</p>
+    </header>
+    @if (Model.Error is not null) { <p class="groom-alert" role="alert">@Model.Error</p> }
+    @if (Model.Choices.Length == 0 || Model.Staff.Length == 0)
+    {
+        <div class="groom-empty">
+            <p>Chưa có dịch vụ đủ điều kiện hoặc groomer đang làm việc.</p>
+            <a href="/Admin/Grooming/Settings">Kiểm tra liên kết dịch vụ và ca làm</a>
+        </div>
+    }
+    else
+    {
+        <form action="/Admin/Grooming/Hotel" method="post" class="groom-panel groom-form groom-short">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="bookingId" value="@Model.BookingId">
+            <label>Dòng dịch vụ của bé
+                <select name="addonId" required>
+                    <option value="">Chọn dịch vụ</option>
+                    @foreach (var option in Model.Choices)
+                    {
+                        <option value="@option.AddonId">@option.Pet · @option.Service · @GroomingDisplay.Money(option.Price)</option>
+                    }
+                </select>
+            </label>
+            <div class="groom-fields">
+                <label>Loại lông <select name="coat"><option value="SHORT">Lông ngắn</option><option value="LONG">Lông dài</option></select></label>
+                <label>Groomer <select name="staffId" required>
+                    <option value="">Chọn groomer</option>
+                    @foreach (var staff in Model.Staff) { <option value="@staff.UserId">@staff.Name</option> }
+                </select></label>
+            </div>
+            <label>Giờ bắt đầu <input type="datetime-local" name="localStart" step="900" required></label>
+            <button class="groom-button" type="submit">Xếp lịch Grooming</button>
+        </form>
+    }
+</section>

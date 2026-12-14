@@ -1,0 +1,21 @@
+@model PetHotel.Infrastructure.Application.Bookings.PetStayNotice
+@using PetHotel.Web.Models.Bookings
+@{
+    var label = Model.Status switch
+    {
+        "PENDING" => "Trùng yêu cầu chờ xác nhận",
+        "CHECKED_IN" when Model.BlocksSelection => "Đang lưu trú · Trùng lịch",
+        "CHECKED_IN" => "Đang lưu trú",
+        _ => "Trùng kỳ lưu trú đã xác nhận"
+    };
+}
+<strong class="booking-pet-stay-label">@label</strong>
+@if (Model.Timing is { } timing)
+{
+    <small>@timing.Start.ToString("HH:mm dd/MM/yyyy") – @timing.End.ToString("HH:mm dd/MM/yyyy")</small>
+}
+else
+{
+    <small>@BookingDisplay.Date(Model.From) – @BookingDisplay.Date(Model.To)</small>
+}
+<a class="booking-text-link" href="/Customer/Bookings/@Model.BookingId">Xem kỳ lưu trú @Model.Code</a>

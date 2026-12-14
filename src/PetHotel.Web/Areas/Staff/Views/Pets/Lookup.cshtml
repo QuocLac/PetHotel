@@ -1,0 +1,34 @@
+@model PetHotel.Web.Areas.Staff.Models.Pets.StaffPetPage
+@{ViewData["Title"]="Hồ sơ được giao";var listUrl=Model.Form.Page==1?"/Staff/Pets/Assigned":"/Staff/Pets/Assigned?page="+Model.Form.Page;}
+<section class="pet-staff-workspace staff-quick-workspace">
+<nav class="staff-breadcrumb" aria-label="Vị trí hồ sơ"><a href="/Home/Staff">Tổng quan</a><span aria-hidden="true">/</span><a href="@listUrl">Hồ sơ thú cưng được giao</a></nav>
+<header class="pet-page-heading"><div><h1>Hồ sơ được giao</h1><p>Thông tin cần thiết trong phạm vi công việc bạn đang phụ trách.</p></div></header>
+<partial name="~/Views/Shared/Components/MyPet/PetJournal/_Feedback.cshtml" model="Model.Message"/>
+@if(Model.Pet is {} pet){
+ <article class="mp-surface pet-quick-view staff-quick-view">
+ <header>
+  <span class="staff-work-portrait mp-list-thumbnail">
+   <span class="mp-list-thumbnail-fallback" aria-hidden="true"><svg class="ph-icon"><use href="#ph-paw" /></svg></span>
+   @if(Model.Form.WorkId is { } workId && Model.Form.WorkKind is { } kind)
+   {<img src="/Staff/Pets/@pet.Id/Portrait/@kind/@workId" alt="" width="256" height="256" decoding="async" data-list-thumbnail />}
+  </span>
+  <div><h2>@pet.Name</h2><p>@(pet.Species=="DOG"?"Chó":"Mèo") · @pet.WeightKg.ToString("0.##",System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) kg</p></div>
+ </header>
+ <p class="staff-pet-reference">Mã hồ sơ: @pet.PetCode</p>
+ <section class="staff-priority-contact" aria-labelledby="priority-contact-title"><h3 id="priority-contact-title">Liên hệ ưu tiên</h3>
+ @if(pet.PreferredContact is {} contact){
+  <p><strong>@contact.FullName</strong><span>@contact.Relationship</span></p><a class="ph-button" href="tel:@contact.PhoneNumber"><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone"/></svg>Gọi @contact.PhoneNumber</a>
+  <p class="pet-field-help">Người liên hệ không tự có quyền đón bé hoặc đồng ý điều trị.</p>
+  <details class="pet-contact-edit" open="@(Context.Response.StatusCode>=400)"><summary>Sửa số liên hệ ưu tiên</summary>
+  <form method="post" action="/Staff/Pets/@pet.Id/CorrectContactPhone" data-pet-dirty>@Html.AntiForgeryToken()
+  <input type="hidden" name="Page" value="@Model.Form.Page"/><input type="hidden" name="PetCode" value="@Model.Form.PetCode"/><input type="hidden" name="WorkKind" value="@Model.Form.WorkKind"/><input type="hidden" name="WorkId" value="@Model.Form.WorkId"/><input type="hidden" name="Version" value="@Model.Form.Version"/><input type="hidden" name="OwnerVersion" value="@Model.Form.OwnerVersion"/>
+  <div asp-validation-summary="All" class="pet-feedback pet-feedback-error"></div>
+  <div class="pet-form-grid"><div class="field"><label for="staff-phone">Điện thoại</label><input id="staff-phone" class="ph-input" name="PhoneNumber" type="tel" maxlength="40" value="@Model.Form.PhoneNumber" required/></div><div class="field"><label for="staff-alt-phone">Số dự phòng</label><input id="staff-alt-phone" class="ph-input" name="AlternatePhone" type="tel" maxlength="40" value="@Model.Form.AlternatePhone"/></div></div>
+  <div class="field"><label for="staff-phone-reason">Lý do sửa số</label><textarea id="staff-phone-reason" class="ph-input" name="Reason" maxlength="500" rows="2" required>@Model.Form.Reason</textarea></div>
+  <p class="pet-field-help">Số liên hệ dùng chung cho các bé của chủ nuôi. Chỉ cập nhật khi đã đối chiếu thông tin.</p><button class="ph-button" type="submit">Lưu số liên hệ</button>
+  </form></details>
+ }else{<p class="pet-feedback">Chưa có liên hệ ưu tiên hợp lệ. Nhờ chủ nuôi hoặc quản trị viên bổ sung; hệ thống không tự chọn người thay thế.</p>}
+ </section></article>
+}
+<a class="ws-button staff-return-link" href="@listUrl"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-left"/></svg>Về công việc được giao</a>
+</section>

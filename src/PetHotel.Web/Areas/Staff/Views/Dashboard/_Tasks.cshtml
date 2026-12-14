@@ -1,0 +1,14 @@
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Models.Analytics
+@model IReadOnlyList<StaffTask>
+@if (Model.Count > 0)
+{
+    <div class="m7-task-list">@foreach (var task in Model.Take(4))
+    {
+        <a class="m7-task @(task.State is "Khẩn cấp" or "Quá hạn" ? "is-urgent" : "")" href="@task.Href">
+            <span class="m7-task-clock"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg><small>@(task.AtUtc is DateTime at ? AnalyticsDisplay.DateTimeLocal(at) : "Trong ca")</small></span>
+            <span class="m7-task-main"><strong>@task.Title</strong><small class="m7-clamp">@task.Detail</small><span class="m7-tag @(task.State is "Khẩn cấp" or "Quá hạn" ? "m7-tag-urgent" : "")">@task.State</span></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg>
+        </a>
+    }</div>
+    @if (Model.Count > 4) { <p class="m7-caption">Hiển thị 4 mục ưu tiên. Mở danh sách đầy đủ ở đầu thẻ.</p> }
+}

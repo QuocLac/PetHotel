@@ -1,0 +1,11 @@
+@model PetHotel.Infrastructure.Persistence.Reviews.ReviewWorkspaceDetail
+@using PetHotel.Web.Models.Reviews
+@using PetHotel.Infrastructure.Application.Reviews
+<section class="rv-panel rv-entry" aria-label="Đánh giá dịch vụ">
+    <div><span class="rv-eyebrow">TRẢI NGHIỆM CỦA BẠN</span>
+        <h2>@(Model.ReviewId.HasValue ? "Đánh giá của bạn" : "Bạn thấy trải nghiệm tại MyPet thế nào?")</h2>
+        <p>@(Model.ReviewId.HasValue ? ReviewDisplay.Status(Model.Status, Model.Withdrawn) :
+            Model.Eligibility?.CanSubmit == true ? "Chia sẻ cảm nhận thật của bạn. Đánh giá hợp lệ được hiển thị ngay." : "Đã hết thời hạn gửi đánh giá.")</p>
+    </div>
+    <a class="ws-button ws-button-dark" href="/Customer/Reviews/@ReviewDisplay.Kind(Model.Source)/@Model.SourceId">@(Model.ReviewId.HasValue ? "Xem đánh giá" : "Xem quyền đánh giá")</a>
+</section>

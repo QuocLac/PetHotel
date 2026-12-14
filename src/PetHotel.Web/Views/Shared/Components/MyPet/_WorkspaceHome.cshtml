@@ -1,0 +1,87 @@
+@using System.Globalization
+@model PetHotel.Infrastructure.Application.Workspaces.WorkspaceSnapshot
+@{
+ var admin=Model.Role=="ADMIN";var staff=Model.Role=="STAFF";
+ var title=admin?"Nhịp chăm sóc ở MyPet.":staff?"Công việc của tôi.":"Cùng bé mỗi ngày.";
+ var intro=admin?"Theo dõi điều quan trọng, rồi đi thẳng đến việc cần làm.":staff?"Hồ sơ được giao, liên hệ ưu tiên và thông tin phòng luôn ở gần.":"Mở nhật ký, lưu khoảnh khắc và chuẩn bị liên hệ khi bé cần.";
+ var culture=CultureInfo.GetCultureInfo("vi-VN");
+ var max=Math.Max(1,Model.Trend.Count>0?Model.Trend.Max(p=>Math.Max(p.Users,p.Pets)):1);
+ string Coordinate(double n)=>n.ToString("0.##",CultureInfo.InvariantCulture);
+ string Plot(bool pets)=>string.Join(" ",Model.Trend.Select((p,i)=>(i==0?"M":"L")+Coordinate(24+i*712d/Math.Max(1,Model.Trend.Count-1))+","+Coordinate(190-(pets?p.Pets:p.Users)*150d/max)));
+ var userPath=Plot(false);var petPath=Plot(true);
+ var colors=new[]{"#0F172A","#0284C7","#6C9C91"};
+ var total=Math.Max(1,Model.Roles.Sum(r=>r.Count));var offset=0d;
+ string Initial(string name)=>string.IsNullOrWhiteSpace(name)?"—":StringInfo.GetNextTextElement(name.Trim()).ToUpper(culture);
+}
+<section class="ws-home @(staff?"ws-role-staff":admin?"ws-role-admin":"ws-role-customer")" data-workspace-home>
+ <header class="ws-page-heading ws-welcome-heading"><div><p class="ws-greeting">Chào @Model.Name,</p><h1>@title</h1><p>@intro</p></div><div class="ws-heading-actions">
+ @if(Model.Status==200)
+ {
+    <a class="ws-button ws-button-light" href="@(admin ? "/Admin/Analytics" : staff ? "/Staff/Dashboard" : "/Customer/Dashboard")">
+        @(admin ? "Phân tích kinh doanh" : staff ? "Lịch & việc của tôi" : "Chăm sóc & chi phí")
+        <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg>
+    </a>
+ }
+ @if(admin){<a class="ws-button ws-button-dark" href="/Admin/Users"><svg class="ph-icon" aria-hidden="true"><use href="#ph-users"/></svg>Quản lý tài khoản</a>}
+ else if(staff){<a class="ws-button ws-button-dark" href="/Staff/Work">Việc cần ưu tiên<svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a><a class="ws-subtle-link" href="/Staff/Rooms">Phòng &amp; khu vực</a>}
+ else{<a class="ws-button ws-button-dark" href="/Customer/Pets/New"><svg class="ph-icon" aria-hidden="true"><use href="#ph-plus"/></svg>Thêm thú cưng</a><a class="ws-subtle-link" href="/Stay/Search">Đặt kỳ lưu trú</a>}
+ <a class="ws-subtle-link" href="@(admin?"/Admin/Support":staff?"/Staff/Support":"/Customer/Support")">@(admin?"Điều phối hỗ trợ":staff?"Hỗ trợ được giao":"Yêu cầu hỗ trợ")</a><span class="ws-updated">Cập nhật @Model.CapturedAt.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm · dd/MM",culture)</span></div>@if(admin){<figure class="ws-welcome-photo" aria-hidden="true"><img src="/images/mypet/@(admin?"mypet-photo-pet-friendship.jpg":staff?"mypet-photo-dog-play.jpg":"mypet-photo-cat-rest.jpg")" alt="" width="320" height="260"/><figcaption>Mỗi bé một niềm thương.</figcaption></figure>}</header>
+ @if(Model.Status!=200)
+ {<section class="ws-empty" role="status"><svg class="ph-icon" aria-hidden="true"><use href="#ph-shield"/></svg><h2>Chưa thể tải không gian của bạn</h2><p>Vui lòng tải lại trang. Dữ liệu đã lưu vẫn được giữ nguyên.</p><a class="ws-button" href="@Context.Request.Path">Tải lại</a></section>}
+ else
+ {
+ <div class="ws-metrics" aria-label="Tổng quan nhanh">
+ @foreach(var metric in Model.Metrics){<a class="ws-metric" href="@metric.Href"><span class="ws-metric-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-@metric.Icon"/></svg></span><span class="ws-metric-content"><span>@metric.Label</span><strong>@metric.Value.ToString("N0",culture)</strong><small>@metric.Detail</small></span><svg class="ph-icon ws-metric-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>}
+ </div>
+ @if(admin)
+ {
+ <div class="ws-analytics-layout">
+  <section class="ws-panel ws-trend-panel" aria-labelledby="workspace-chart-title"><header class="ws-section-heading"><div><h2 id="workspace-chart-title">MyPet đang lớn lên mỗi ngày</h2><p>Hồ sơ và tài khoản đang hoạt động, theo ngày tạo.</p></div><nav class="ws-range" aria-label="Kỳ thống kê"><a href="/Home/Admin?days=7" aria-current="@(Model.Days==7?"true":null)">7 ngày</a><a href="/Home/Admin?days=30" aria-current="@(Model.Days==30?"true":null)">30 ngày</a></nav></header>
+   <div class="ws-chart-legend"><span><i class="ws-dot ws-dot-blue"></i>Tài khoản</span><span><i class="ws-dot ws-dot-ink"></i>Thú cưng</span></div>
+   <svg class="ws-trend-chart" viewBox="0 0 760 230" role="img" aria-labelledby="workspace-chart-title workspace-chart-desc"><desc id="workspace-chart-desc">Biểu đồ @Model.Days ngày. Bảng số liệu đầy đủ nằm ngay dưới biểu đồ.</desc>
+    @for(var i=0;i<4;i++){<g class="ws-chart-grid"><line x1="24" y1="@(40+i*50)" x2="736" y2="@(40+i*50)"/><text x="24" y="@(34+i*50)">@((max*(3-i)/3d).ToString("0.#",culture))</text></g>}
+    <path class="ws-chart-fill" d="@petPath L736,190 L24,190 Z"/>
+    <path class="ws-chart-line ws-chart-users" d="@userPath" data-chart-line/>
+    <path class="ws-chart-line ws-chart-pets" d="@petPath" data-chart-line/>
+    @if(Model.Trend.Count>0){<g><text class="ws-chart-axis" x="24" y="222">@Model.Trend[0].Date.ToString("dd/MM")</text><text class="ws-chart-axis" x="736" y="222" text-anchor="end">@Model.Trend[^1].Date.ToString("dd/MM")</text></g>}
+   </svg>
+   <details class="ws-chart-data"><summary>Xem số liệu theo ngày</summary><div class="ws-table-scroll"><table><thead><tr><th>Ngày</th><th>Tài khoản</th><th>Thú cưng</th></tr></thead><tbody>@foreach(var point in Model.Trend){<tr><th scope="row">@point.Date.ToString("dd/MM/yyyy")</th><td>@point.Users</td><td>@point.Pets</td></tr>}</tbody></table></div></details>
+  </section>
+  <section class="ws-panel ws-role-panel" aria-labelledby="workspace-roles-title"><header class="ws-section-heading"><div><h2 id="workspace-roles-title">Cộng đồng MyPet</h2><p>Tài khoản đang hoạt động theo vai trò.</p></div></header><div class="ws-role-chart"><svg viewBox="0 0 180 180" role="img" aria-label="Phân bố vai trò tài khoản"><circle class="ws-ring-track" cx="90" cy="90" r="64"/>
+   @for(var i=0;i<Model.Roles.Count;i++){var slice=Model.Roles[i];var length=slice.Count*402.124/total;<circle cx="90" cy="90" r="64" fill="none" stroke="@colors[i%3]" stroke-width="18" stroke-dasharray="@Coordinate(length) 402.124" stroke-dashoffset="@Coordinate(-offset)" transform="rotate(-90 90 90)"><title>@slice.Label: @slice.Count</title></circle>;offset+=length;}
+   <text x="90" y="90" text-anchor="middle" class="ws-ring-total">@Model.Roles.Sum(r=>r.Count)</text><text x="90" y="112" text-anchor="middle" class="ws-ring-label">thành viên</text></svg></div>
+   <ul class="ws-role-legend">@for(var i=0;i<Model.Roles.Count;i++){var role=Model.Roles[i];<li><span><i class="ws-dot" style="background:@colors[i%3]"></i>@role.Label</span><strong>@role.Count</strong></li>}</ul><a class="ws-button ws-button-light" href="/Admin/Users">Xem chi tiết tài khoản<svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+  </section>
+ </div>
+ <div class="ws-bottom-layout"><section class="ws-panel" aria-labelledby="workspace-pets-title"><header class="ws-section-heading"><div><h2 id="workspace-pets-title">Các bé trong không gian MyPet</h2><p>Mở hồ sơ để hỗ trợ đúng chủ, đúng mục đích.</p></div><a class="ws-subtle-link" href="/Admin/Pets">Tra cứu hồ sơ</a></header>
+ <div class="ws-table-scroll"><table class="ws-pet-table"><thead><tr><th>Thú cưng</th><th>Liên hệ ưu tiên</th><th>Chăm sóc</th><th><span class="visually-hidden">Thao tác</span></th></tr></thead><tbody>
+ @foreach(var pet in Model.Pets){<tr><th scope="row"><span class="ws-pet-identity"><span class="ws-pet-avatar">@Initial(pet.Name)</span><span>@pet.Name<small>@(pet.Species=="DOG"?"Chó":"Mèo") · @pet.Weight.ToString("0.##",culture) kg</small></span></span></th><td data-label="Liên hệ ưu tiên"><span class="ws-status @(pet.ContactReady?"ws-status-ready":"ws-status-attention")">@(pet.ContactReady?"Đã sẵn sàng":"Cần bổ sung")</span></td><td data-label="Chăm sóc">@(pet.Staying?"Đang lưu trú":"Hồ sơ đang dùng")</td><td><form method="post" action="/Admin/Pets/@pet.Id/Detail">@Html.AntiForgeryToken()<input type="hidden" name="OwnerId" value="@pet.OwnerId"/><input type="hidden" name="Reason" value="Mở hồ sơ từ tổng quan quản trị"/><button type="submit" class="ws-row-button" aria-label="Hỗ trợ hồ sơ @pet.Name"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></button></form></td></tr>}
+ </tbody></table></div>@if(Model.Pets.Count==0){<p class="ws-empty-inline">Chưa có hồ sơ đang hoạt động.</p>}</section>
+ <section class="ws-panel ws-activity-panel"><header class="ws-section-heading"><div><h2>Những thay đổi gần đây</h2><p>Diễn biến mới trong hệ thống.</p></div></header><ol class="ws-activity-list">@foreach(var item in Model.Activity){<li><span class="ws-activity-mark"></span><div><strong>@item.Label</strong><span>@item.Actor</span><time>@DateTime.SpecifyKind(item.AtUtc,DateTimeKind.Utc).AddHours(7).ToString("dd/MM · HH:mm",culture)</time></div></li>}</ol><a class="ws-button ws-button-light" href="/Admin/AuditLogs">Xem nhật ký hoạt động</a></section></div>
+ }
+ else if(staff)
+ {<partial name="~/Views/Shared/Components/MyPet/_AssignedWork.cshtml" model="Model with{Preview=true,Work=Model.Work.Take(6).ToArray()}"/>}
+ else
+ {
+ <div class="ws-customer-layout"><section class="ws-pets-section"><header class="ws-section-heading"><div><h2>Các bé của bạn</h2><p>Mỗi bé một nhật ký, mọi thông tin ở cùng một nơi.</p></div><a class="ws-subtle-link" href="/Customer/Pets">Xem tất cả</a></header>
+ @if(Model.Pets.Count==0){<div class="ws-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg><h3>Chào đón thành viên đầu tiên</h3><p>Thêm một hồ sơ nhỏ để MyPet hiểu và chăm sóc bé tốt hơn. Bạn có thể bổ sung người liên hệ sau.</p><a class="ws-button ws-button-dark" href="/Customer/Pets/New">Thêm thú cưng</a></div>}
+ else
+ {
+ <div class="ws-pet-grid">
+ @foreach(var pet in Model.Pets)
+ {
+  <article class="ws-pet-tile">
+   <a class="ws-pet-tile-main" href="/Customer/Pets/@pet.Id" aria-label="Mở nhật ký của @pet.Name">
+    <span class="ws-pet-avatar" aria-hidden="true"><span>@Initial(pet.Name)</span>@if(pet.AvatarMediaAssetId is {} photo){<img class="ws-pet-photo" src="/Customer/Pets/@pet.Id/Photos/@photo?size=thumb" width="72" height="72" alt="" loading="lazy" decoding="async" data-list-thumbnail/>}</span>
+    <div><h3>@pet.Name</h3><p>@(pet.Species=="DOG"?"Chó":"Mèo") · @pet.Weight.ToString("0.##",culture) kg</p>@if(pet.Staying){<span class="ws-status ws-status-ready">Đang lưu trú</span>}</div>
+    <svg class="ph-icon ws-pet-open-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg>
+   </a>
+   <div class="ws-pet-tile-bottom"><span>@(pet.ContactReady?"Có liên hệ khi cần":"Chưa chọn liên hệ ưu tiên")</span><a class="ws-subtle-link" href="/Customer/Pets/@pet.Id#book-contact-tools" aria-label="@(pet.ContactReady?"Xem liên hệ của ":"Chọn liên hệ cho ")@pet.Name">@(pet.ContactReady?"Xem liên hệ":"Chọn liên hệ")</a></div>
+  </article>
+ }
+ </div>
+ }
+ </section><aside class="ws-customer-aside"><section class="ws-care-note"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg><h2>Một kết nối nhỏ.<br/>Thêm một phần an tâm.</h2><p>Chọn người MyPet có thể gọi khi bạn bận. Người liên hệ không tự có quyền đón bé.</p><a class="ws-button ws-button-light" href="/Customer/Contacts">Quản lý người liên hệ</a></section><section class="ws-profile-shortcut"><h2>Dành riêng cho bạn</h2><p>Giữ thông tin cá nhân và ảnh đại diện luôn cập nhật.</p><a class="ws-menu-link" href="/Account/Profile"><svg class="ph-icon" aria-hidden="true"><use href="#ph-user"/></svg><span>Hồ sơ của tôi</span><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a></section></aside></div>
+ }
+ }
+</section>

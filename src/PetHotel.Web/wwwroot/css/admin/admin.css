@@ -1,0 +1,287 @@
+/* Admin shell, navigation, listing and landing geometry; shared visual tokens remain MyPet.
+ * Extracted without changing rule values; source order is retained within each owner. */
+.adm-landing-note {
+margin-top:1.5rem
+}
+
+.adm-page {
+width:100%;min-width:0;padding:1.25rem 0 3rem
+}
+
+.adm-nav {
+display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:0 0 .75rem;margin:0 0 2rem
+}
+
+.adm-nav-role {
+margin-left:auto;padding:.6rem .25rem
+}
+
+.adm-heading {
+display:flex;align-items:center;justify-content:space-between;gap:1.5rem;margin-bottom:1.75rem
+}
+
+.adm-heading p {
+max-width:65ch;margin:0
+}
+
+.adm-heading>.ph-button {
+flex-shrink:0
+}
+
+.adm-filter-panel {
+padding:1.25rem;margin:0 0 1rem
+}
+
+.adm-filter {
+display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;align-items:end
+}
+
+.adm-filter label {
+display:grid;gap:.4rem;min-width:0
+}
+
+.adm-page textarea {
+resize:vertical;min-height:6rem
+}
+
+.adm-page input[type=checkbox] {
+width:1.15rem;min-height:1.15rem
+}
+
+.adm-filter-footer {
+display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--mp-surface-line)
+}
+
+.adm-filter-footer>p {
+flex:1;margin:0
+}
+
+.adm-page-size {
+display:flex;align-items:center;gap:.5rem;white-space:nowrap
+}
+
+.adm-page-size select {
+width:5rem
+}
+
+.adm-reset {
+display:inline-flex;align-items:center
+}
+
+.adm-advanced {
+margin-top:1rem
+}
+
+.adm-advanced[open] .adm-filter {
+padding-top:.5rem
+}
+
+.adm-chips {
+display:flex;gap:.5rem;flex-wrap:wrap;min-width:0
+}
+
+.adm-chip>span:first-child {
+overflow-wrap:anywhere
+}
+
+.adm-results {
+display:flex;align-items:center;justify-content:space-between;gap:1.25rem;margin:1.25rem 0 .75rem
+}
+
+.adm-results p {
+margin:0;font-size:.8125rem
+}
+
+.adm-scroll-hint {
+max-width:60ch;text-align:right;font-size:.75rem
+}
+
+.adm-table {
+position:relative;width:100%;max-width:100%;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-inline:contain
+}
+
+.adm-table table {
+width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed
+}
+
+.adm-table th {
+text-align:left;padding:.9rem 1rem;white-space:normal;font-size:.75rem
+}
+
+.adm-table td {
+padding:1.1rem 1rem;border-top:1px solid var(--mp-surface-line);vertical-align:top;font-size:.8125rem;overflow-wrap:anywhere
+}
+
+.adm-identity {
+display:flex;gap:.7rem;align-items:center;min-width:0
+}
+
+.adm-identity>div {
+min-width:0
+}
+
+.adm-identity strong,
+.adm-identity small,
+.adm-subline,
+.adm-record-number {
+display:block
+}
+
+.adm-identity small {
+font-size:.75rem;margin-top:.15rem
+}
+
+.adm-subline {
+font-size:.75rem;margin-top:.25rem
+}
+
+.adm-record-number {
+font-size:.6875rem;margin-top:.25rem
+}
+
+.adm-help {
+font-size:.8125rem;max-width:65ch
+}
+
+.adm-paging {
+display:flex;align-items:center;justify-content:space-between;padding:1.25rem .25rem;gap:1rem
+}
+
+.adm-paging>div {
+display:flex;gap:.75rem
+}
+
+.adm-empty {
+padding:3rem 1.5rem;text-align:center
+}
+
+.adm-empty h2 {
+margin:0 0 .5rem
+}
+
+.adm-page [role=alert]:empty,
+.adm-page .validation-summary-valid {
+display:none
+}
+
+.adm-service-error {
+max-width:48rem;margin:3rem auto;padding:1.5rem
+}
+
+.adm-service-error a {
+display:inline-block;padding:1rem
+}
+
+.adm-landing-links {
+margin-top:2rem;max-width:60rem
+}
+
+.adm-landing-link {
+display:grid;grid-template-columns:3.5rem 1fr 2rem;gap:1.25rem;padding:1.75rem 0;align-items:center
+}
+
+.adm-landing-link h2 {
+margin:0 0 .25rem
+}
+
+.adm-landing-link p {
+margin:0
+}
+
+@media(max-width:700px) {
+.adm-page {
+padding-top:1rem
+}
+}
+
+@media(max-width:700px) {
+.adm-nav {
+gap:.25rem;margin-bottom:1.5rem
+}
+}
+
+@media(max-width:700px) {
+.adm-nav-role {
+display:none
+}
+}
+
+@media(max-width:700px) {
+.adm-heading {
+align-items:flex-start;flex-direction:column;gap:1rem
+}
+}
+
+@media(max-width:700px) {
+.adm-filter {
+grid-template-columns:1fr
+}
+}
+
+@media(max-width:700px) {
+.adm-filter-panel {
+padding:1rem
+}
+}
+
+@media(max-width:700px) {
+.adm-filter-footer>p {
+flex-basis:100%
+}
+}
+
+@media(max-width:700px) {
+.adm-filter-footer {
+gap:.75rem
+}
+}
+
+@media(max-width:700px) {
+.adm-results {
+align-items:flex-start;flex-direction:column;gap:.35rem
+}
+}
+
+@media(max-width:700px) {
+.adm-scroll-hint {
+text-align:left;max-width:40ch
+}
+}
+
+@media(max-width:700px) {
+.adm-filter-footer .ph-button {
+flex:1
+}
+}
+
+@media(max-width:700px) {
+.adm-paging {
+flex-wrap:wrap
+}
+}
+
+@media(max-width:700px) {
+.adm-landing-link {
+grid-template-columns:2.5rem 1fr 1.25rem;gap:.75rem
+}
+}
+
+@media(max-width:700px) {
+.adm-landing-link p {
+font-size:.8125rem
+}
+}
+
+/* Align account administration and activity logs with the shared workspace surfaces. */
+.adm-page .adm-heading{align-items:flex-start;gap:1rem}
+.adm-page .adm-heading h1{font-family:var(--mp-font-sans);font-size:clamp(1.55rem,2.5vw,2rem);line-height:1.25}
+.adm-page .adm-heading>div{min-width:0}
+.adm-page .adm-filter-panel,.adm-page .adm-table,.adm-page .adm-form-surface,.adm-page .adm-detail-section{border:1px solid var(--mp-surface-line);border-radius:16px}
+.adm-page .adm-table th{background:var(--mp-sky-base);color:var(--mp-ink)}
+.adm-page .adm-table tbody tr:hover{background:var(--mp-sky-pure)}
+.adm-page .adm-row-link,.adm-page .adm-reset,.adm-page .adm-paging a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.45rem .75rem;border:1px solid var(--mp-surface-line);border-radius:10px;background:#fff;color:var(--mp-sapphire);font-size:.8rem;font-weight:650;text-decoration:none;white-space:normal}
+.adm-page :is(.adm-row-link,.adm-reset,.adm-paging a):hover{background:var(--mp-sky-base)}
+.adm-page :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--mp-sapphire);outline-offset:3px}
+.adm-page .adm-table:focus-visible{outline:2px solid var(--mp-sapphire);outline-offset:3px}
+.adm-page .adm-chips:empty{display:none}
+@media(max-width:700px){.adm-page .adm-heading>.ws-button{width:100%}.adm-page .adm-filter-footer{display:flex;flex-wrap:wrap;gap:.6rem}.adm-page .adm-filter-footer .ws-button{flex:1 1 10rem}.adm-page .adm-paging>div{flex-wrap:wrap}}

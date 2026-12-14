@@ -1,0 +1,9 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.ContactForm
+<div class="pet-form-grid">
+    <div class="field"><label asp-for="FullName">Họ tên <span aria-hidden="true">*</span></label><input asp-for="FullName" class="ph-input" maxlength="150" autocomplete="name" required /><span asp-validation-for="FullName"></span></div>
+    <div class="field"><label asp-for="Relationship">Mối quan hệ <span aria-hidden="true">*</span></label><input asp-for="Relationship" class="ph-input" maxlength="80" placeholder="Ví dụ: người thân" required /><span asp-validation-for="Relationship"></span></div>
+    <div class="field"><label asp-for="PhoneNumber">Số điện thoại <span aria-hidden="true">*</span></label><input asp-for="PhoneNumber" class="ph-input" maxlength="40" type="tel" autocomplete="tel" required /><span asp-validation-for="PhoneNumber"></span></div>
+    <div class="field"><label asp-for="AlternatePhone">Số dự phòng</label><input asp-for="AlternatePhone" class="ph-input" maxlength="40" type="tel" /><span asp-validation-for="AlternatePhone"></span></div>
+    <div class="field pet-field-wide"><label asp-for="Notes">Ghi chú liên hệ</label><textarea asp-for="Notes" class="ph-input" maxlength="500" rows="3"></textarea><span asp-validation-for="Notes"></span></div>
+</div>
+<p class="pet-field-help">Định dạng số: 8–15 chữ số, có thể bắt đầu bằng +. Lưu số không có nghĩa là đã xác minh số điện thoại.</p>

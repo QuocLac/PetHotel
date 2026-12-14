@@ -1,0 +1,15 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.PetJournalPage
+@{var pet=Model.Detail.Pet;}
+<section class="sb-chapter" data-book-chapter="Những người luôn ở bên" id="pet-contacts">
+    <div data-book-block><p class="sb-overline">Chương VI</p><h2>Những người <em>luôn ở bên</em></h2><p>Khi bé cần một bàn tay quen thuộc, MyPet biết nên liên lạc với ai.</p></div>
+    <p data-book-block class="sb-readiness" data-readiness="@pet.Readiness">@(pet.Readiness=="CONTACT_READY"?"Đã có liên hệ ưu tiên hợp lệ":pet.Readiness=="ARCHIVED"?"Nhật ký đã được lưu trữ":"Nhắc nhẹ: chọn liên hệ khi thuận tiện")</p>
+    @if(pet.PreferredContact is {} contact){<div data-book-block class="sb-contact"><span>Liên hệ ưu tiên</span><h3>@contact.FullName</h3><p>@contact.Relationship</p><a class="sb-call" href="tel:@contact.PhoneNumber"><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone"/></svg>@contact.PhoneNumber</a>@if(contact.AlternatePhone is not null){<a class="sb-call" href="tel:@contact.AlternatePhone">Dự phòng: @contact.AlternatePhone</a>}</div>}
+    else{<p data-book-block>Bé vẫn có thể có hồ sơ khi chưa chọn liên hệ. Trước lúc đặt phòng, hãy bổ sung người liên hệ đang hoạt động.</p>}
+    <p data-book-block><a class="sb-paper-link" href="#book-contact-tools">@(pet.IsActive?"Chọn hoặc đổi liên hệ ưu tiên":"Xem danh sách liên hệ")</a></p><p data-book-block class="sb-small">Liên hệ khẩn cấp không đồng nghĩa với quyền đón bé hoặc đồng ý điều trị.</p>
+</section>
+<section class="sb-chapter" data-book-chapter="Hành trình tiếp tục" id="pet-status">
+    <div data-book-block><p class="sb-overline">Chương cuối</p><h2>Câu chuyện <em>vẫn tiếp diễn</em></h2><p>Những trang đã đi qua luôn được nâng niu. Mỗi lần trở lại là một khởi đầu nhỏ.</p></div>
+    <p data-book-block class="sb-note">@(pet.IsActive?"Bạn có thể lưu trữ hồ sơ khi không còn sử dụng. Lịch sử và ảnh của bé vẫn được giữ lại.":"Khôi phục để tiếp tục sử dụng. Liên hệ cũ không tự được thay thế.")</p>
+    <form data-book-block method="post" action="/Customer/Pets/@pet.Id/@(pet.IsActive?"Archive":"Restore")" class="sb-state-form">@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.PetVersion"/><button type="submit">@(pet.IsActive?"Lưu trữ hồ sơ":"Khôi phục hồ sơ")</button></form>
+    <blockquote data-book-block>Vì mỗi bé đều xứng đáng có một câu chuyện được kể thật đẹp.</blockquote>
+</section>

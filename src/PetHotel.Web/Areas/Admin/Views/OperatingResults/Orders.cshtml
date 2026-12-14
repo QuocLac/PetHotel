@@ -1,0 +1,40 @@
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@model RecognizedOrderPage
+@{
+    ViewData["Title"] = "Dịch vụ đã bàn giao";
+    const string path = "/Admin/OperatingResults";
+    var service = ViewData["ServiceFilter"] as string ?? "all";
+    var filter = $"from={BusinessDisplay.Date(Model.Period.From)}&to={BusinessDisplay.Date(Model.Period.To)}&service={service}";
+    var details = $"{path}/Orders?{filter}&day={BusinessDisplay.Date(Model.Day)}&source={Model.Service}";
+    var ordersPath = Model.Service == "spa" ? "/Admin/Grooming" : "/Admin/Bookings";
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero">
+        <div><h1>Dịch vụ đã bàn giao</h1><p>@AnalyticsDisplay.Service(Model.Service) · @Model.Day.ToString("dd/MM/yyyy")</p></div>
+        <div class="m7-hero-actions"><a class="m7-secondary" href="@path?@filter">Về kết quả kinh doanh</a></div>
+    </header>
+    <section class="m7-panel">
+        <header><div><h2>Doanh thu thuần trong ngày</h2><p>@AnalyticsDisplay.Cash(Model.Revenue)</p></div></header>
+        @if (Model.Orders.Count == 0) { <p>Chưa có dịch vụ được bàn giao trong ngày này.</p> }
+        else
+        {
+            <div class="m7-table" role="region" tabindex="0" aria-label="Các giao dịch tạo doanh thu">
+                <table>
+                    <thead><tr><th scope="col">Đơn</th><th scope="col">Giờ bàn giao</th><th scope="col">Trước giảm trừ</th><th scope="col">Giảm trừ</th><th scope="col">Doanh thu thuần</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.Orders)
+                    {
+                        <tr><th scope="row"><a class="business-link" href="@ordersPath/@row.Id">@(Model.Service == "spa" ? "Xem lịch Spa" : row.Code)</a>@if (row.IsAdjustment) { <small>Điều chỉnh sau bàn giao</small> }</th><td>@BusinessDisplay.LocalDate(row.DateUtc)</td><td>@AnalyticsDisplay.Cash(row.Gross)</td><td>@AnalyticsDisplay.Cash(row.Discount)</td><td>@AnalyticsDisplay.Cash(row.Revenue)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <nav class="business-tabs" aria-label="Trang giao dịch">
+            @if (Model.Page > 1) { <a href="@details&amp;page=@(Model.Page - 1)">Trang trước</a> }
+            @if (Model.Page < Math.Min(500, Model.Pages)) { <a href="@details&amp;page=@(Model.Page + 1)">Trang tiếp theo</a> }
+        </nav>
+    </section>
+</section>

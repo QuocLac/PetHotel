@@ -1,0 +1,39 @@
+@model PetHotel.Web.Models.Bookings.BookingChangeQueue
+@using PetHotel.Web.Models.Bookings
+@using PetHotel.Web.Models.Payments
+@{
+    ViewData["Title"] = "Yêu cầu thay đổi đặt chỗ";
+    ViewData["BookingActionArea"] = "Admin";
+}
+<section class="booking-page booking-operations" aria-labelledby="change-queue-title">
+    <header class="booking-page-head">
+        <a class="booking-back" href="/Admin/Bookings">← Điều phối lưu trú</a>
+        <h1 id="change-queue-title">Yêu cầu thay đổi đặt chỗ</h1>
+    </header>
+    <div class="booking-surface booking-detail">
+        @if (Model.Items.Length == 0)
+        {
+            <p>Trang này chưa có yêu cầu cần xử lý.</p>
+        }
+        else
+        {
+            <ul class="payment-history-list">
+                @foreach (var row in Model.Items)
+                {
+                    <li>
+                        <div><strong>@BookingChangeDisplay.Kind(row.Kind)</strong><p>@row.Description</p><small>@PaymentDisplay.Time(row.Submitted)</small></div>
+                        <a class="booking-back" href="/Admin/Bookings/@row.BookingId#booking-actions">Xử lý @row.Code</a>
+                    </li>
+                }
+            </ul>
+        }
+        @if (Model.Page > 1 || Model.More)
+        {
+            <nav class="payment-pagination" aria-label="Phân trang yêu cầu">
+                @if (Model.Page > 1) { <a href="?page=@(Model.Page - 1)" rel="prev">← Trang trước</a> }
+                <span>Trang @Model.Page</span>
+                @if (Model.More) { <a href="?page=@(Model.Page + 1)" rel="next">Trang sau →</a> }
+            </nav>
+        }
+    </div>
+</section>

@@ -1,0 +1,81 @@
+@model GroomingService[]
+@{
+    ViewData["Title"] = "Spa & Grooming";
+    var booking = User.IsInRole("CUSTOMER") ? "/Customer/Grooming/New" :
+        "/Account/Login?returnUrl=%2FCustomer%2FGrooming%2FNew";
+}
+<section class="groom-landing" aria-labelledby="groom-title">
+    <header class="groom-hero" data-groom-hero>
+        <img class="groom-hero-image" src="/images/design-demo/grooming-care.jpg" fetchpriority="high"
+             alt="" width="1600" height="1067">
+        <div class="groom-hero-copy">
+            <h1 id="groom-title">Spa &amp;<br> Grooming</h1>
+            <p>Tắm, sấy và cắt tỉa theo bộ lông, cân nặng và nhịp của từng bé.</p>
+            <div class="groom-actions">
+                <a class="groom-button groom-primary" href="@booking">Chọn giờ cho bé</a>
+                <a class="groom-light-link" href="#groom-services">Xem dịch vụ</a>
+            </div>
+        </div>
+    </header>
+    <section class="groom-services" id="groom-services" aria-labelledby="groom-services-title">
+        <div class="groom-section-intro">
+            <h2 id="groom-services-title">Chăm sóc theo nhu cầu của bé</h2>
+            <p>Chọn bé, loại lông và dịch vụ để xem chi phí.</p>
+        </div>
+        @if (Model.Length == 0)
+        {
+            <p class="groom-empty">MyPet đang cập nhật danh mục Spa. <a href="/Contact">Liên hệ MyPet</a> để hỏi về dịch vụ.</p>
+        }
+        @foreach (var category in Model.GroupBy(s => s.Category.Name))
+        {
+            <h3>@category.Key</h3>
+            <div class="groom-service-grid">
+                @foreach (var service in category)
+                {
+                    var rates = service.Rates.Where(r => r.IsActive).ToArray();
+                    var min = rates.Min(r => r.Price);
+                    var max = rates.Max(r => r.Price);
+                    var duration = rates.Min(r => r.Minutes) == rates.Max(r => r.Minutes) ? rates.Min(r => r.Minutes).ToString() :
+                        $"{rates.Min(r => r.Minutes)}–{rates.Max(r => r.Minutes)}";
+                    var target = $"/Customer/Grooming/New?serviceId={service.Id}";
+                    var href = User.IsInRole("CUSTOMER") ? target : "/Account/Login?returnUrl=" + Uri.EscapeDataString(target);
+                    var card = new GroomingServiceCard(service);
+                    <article class="groom-service">
+                        <img src="@card.Cover" alt="" loading="lazy" decoding="async" width="480" height="358"
+                             data-groom-cover data-groom-fallback="@card.FallbackCover">
+                        <div class="groom-service-body">
+                            <h4>@service.Name</h4>
+                            @if (service.Description is not null) { <p>@service.Description</p> }
+                            @if (service.Components.Count > 0)
+                            {
+                                <p>Trong gói: @string.Join(", ", service.Components.Select(c => c.Service.Name))</p>
+                            }
+                            <dl class="groom-facts">
+                                <div><dt>Giá tham khảo</dt><dd>@(min == max ? GroomingDisplay.Money(min) : $"{GroomingDisplay.Money(min)} – {GroomingDisplay.Money(max)}")</dd></div>
+                                <div><dt>Thời lượng dự kiến</dt><dd>@duration phút</dd></div>
+                            </dl>
+                            <a class="groom-text-action" href="@href" aria-label="Chọn @service.Name">Chọn dịch vụ</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+    <section class="groom-process" aria-labelledby="groom-process-title">
+        <div>
+            <h2 id="groom-process-title">Từ lúc đến đến khi đón bé</h2>
+            <p>Báo trước cho MyPet về dị ứng, tình trạng da hoặc hành vi cần lưu ý.</p>
+            <a class="groom-text-action" href="/Contact">Trao đổi với MyPet</a>
+        </div>
+        <ol>
+            <li><strong>Chọn dịch vụ và giờ hẹn</strong><span>MyPet kiểm tra giờ trống và xác nhận lịch với bạn.</span></li>
+            <li><strong>Kiểm tra khi tiếp nhận</strong><span>Nhân viên xem tình trạng của bé và xin ý kiến bạn trước khi làm thêm dịch vụ.</span></li>
+            <li><strong>Theo dõi và đón bé</strong><span>MyPet báo giờ đón. Bạn thanh toán các dịch vụ đã thực hiện.</span></li>
+        </ol>
+    </section>
+    @await Component.InvokeAsync("ReviewSummary", new { kind = "spa" })
+</section>
+@section Scripts {
+    <script type="module" src="~/js/grooming.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/mypet/grooming-catalog.js" asp-append-version="true"></script>
+}

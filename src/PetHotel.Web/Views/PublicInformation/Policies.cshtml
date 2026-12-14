@@ -1,0 +1,45 @@
+@model PetHotel.Infrastructure.Application.PublicInformation.PublicInformationSnapshot
+@{
+    ViewData["Title"] = "Thông tin & chính sách";
+    var policies = Model.Policies.Where(p => p.ContentType != "FAQ_ITEM").ToArray();
+    var questions = Model.Policies.Where(p => p.ContentType == "FAQ_ITEM").ToArray();
+}
+<section class="pi-page pi-reading">
+    <header class="pi-heading">
+        <h1>Thông tin và chính sách</h1>
+        <p>Tra cứu điều kiện dịch vụ, quyền riêng tư và các tài liệu đã được công bố. Phiên bản được ghi rõ để bạn dễ dàng kiểm tra nội dung áp dụng.</p><div class="sp-service-actions"><a class="ws-button ws-button-light" href="/Help">Hướng dẫn sử dụng</a><a class="ws-button ws-button-dark" href="/Contact?context=POLICIES">Hỏi nhân viên</a></div>
+    </header>
+    <nav class="pi-policy-footer" aria-label="Mục lục chính sách">
+        <a href="#service-policies">Điều kiện và chính sách</a>
+        @if (questions.Length > 0) { <a href="#common-questions">Câu hỏi thường gặp</a> }
+        <a href="/Contact?context=POLICIES">Hỏi MyPet</a>
+    </nav>
+    <section id="service-policies" aria-labelledby="service-policies-heading">
+        <h2 id="service-policies-heading">Điều kiện và chính sách</h2>
+        @if (policies.Length == 0)
+        {
+            <p>Chưa có tài liệu được công bố tại đây. <a href="/Contact?context=POLICIES">Liên hệ MyPet để được hướng dẫn.</a></p>
+        }
+        <div class="pi-policy-index pi-policy-cards">
+            @foreach (var policy in policies)
+            {
+                <a href="/Policies/@policy.Code">
+                    <div><h2>@policy.DisplayTitle</h2><small>Phiên bản @policy.Version</small></div>
+                    <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right" /></svg>
+                </a>
+            }
+        </div>
+    </section>
+    @if (questions.Length > 0)
+    {
+        <section id="common-questions" aria-labelledby="common-questions-heading">
+            <h2 id="common-questions-heading">Câu hỏi thường gặp</h2>
+            <div class="pi-policy-index">
+                @foreach (var question in questions)
+                {
+                    <a href="/Policies/@question.Code"><strong>@question.DisplayTitle</strong><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right" /></svg></a>
+                }
+            </div>
+        </section>
+    }
+</section>

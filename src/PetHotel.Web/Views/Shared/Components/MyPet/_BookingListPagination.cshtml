@@ -1,0 +1,51 @@
+@model PetHotel.Infrastructure.Application.Bookings.BookingListPage
+@using System.Globalization
+@using Microsoft.AspNetCore.Http
+@using PetHotel.Web.Models.Bookings
+@if (Model.TotalPages > 1)
+{
+    var query = Model.Query;
+    var path = Url.Action("Index", "Bookings", new { area = ViewContext.RouteData.Values["area"] });
+    var pages = new[] { 1, query.Page - 1, query.Page, query.Page + 1, Model.TotalPages }
+        .Where(page => page >= 1 && page <= Model.TotalPages).Distinct().Order().ToArray();
+    string PageUrl(int page)
+    {
+        var fields = new Dictionary<string, string?>
+        {
+            ["q"] = query.Q, ["status"] = query.Status, ["payment"] = query.Payment,
+            ["from"] = query.From is { } from ? BookingDisplay.InputDate(from) : null,
+            ["to"] = query.To is { } to ? BookingDisplay.InputDate(to) : null,
+            ["sort"] = query.Sort, ["pageSize"] = query.PageSize.ToString(CultureInfo.InvariantCulture),
+            ["page"] = page.ToString(CultureInfo.InvariantCulture)
+        };
+        return path + QueryString.Create(fields.Where(field => field.Value is not null)) + "#booking-results";
+    }
+    <nav class="booking-pagination booking-list-pagination" aria-label="Phân trang kỳ lưu trú">
+        @if (query.Page > 1)
+        {
+            <a href="@PageUrl(query.Page - 1)" rel="prev"><span aria-hidden="true">←</span> Trang trước</a>
+        }
+        <div class="booking-page-numbers">
+            @for (var i = 0; i < pages.Length; i++)
+            {
+                var page = pages[i];
+                if (i > 0 && page - pages[i - 1] > 1)
+                {
+                    <span aria-hidden="true">…</span>
+                }
+                if (page == query.Page)
+                {
+                    <span class="booking-current-page" aria-current="page"><span class="visually-hidden">Trang </span>@(page)</span>
+                }
+                else
+                {
+                    <a href="@PageUrl(page)" aria-label="Trang @(page)">@(page)</a>
+                }
+            }
+        </div>
+        @if (query.Page < Model.TotalPages)
+        {
+            <a href="@PageUrl(query.Page + 1)" rel="next">Trang sau <span aria-hidden="true">→</span></a>
+        }
+    </nav>
+}

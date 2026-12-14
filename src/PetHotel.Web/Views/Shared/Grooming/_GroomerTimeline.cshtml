@@ -1,0 +1,61 @@
+@model GroomingSchedule
+@if (Model.StaffNames.Count == 0 && Model.Appointments.Length == 0)
+{
+    <p class="groom-empty">Chưa có ca làm hoặc lịch Grooming vào ngày này.</p>
+}
+<section class="groom-timeline" aria-label="Lịch điều phối theo groomer">
+    @foreach (var groomer in Model.StaffNames.OrderBy(x => x.Value))
+    {
+        var shifts = Model.Shifts.Where(s => s.StaffUserId == groomer.Key);
+        var visits = Model.Appointments.Where(a => a.StaffUserId == groomer.Key).OrderBy(a => a.StartsAtUtc).ToArray();
+        <article class="groom-panel">
+            <h2>@groomer.Value</h2>
+            <div class="groom-timeline-bands">
+                @foreach (var shift in shifts)
+                {
+                    <span data-break="@shift.IsUnavailable.ToString().ToLowerInvariant()">
+                        @(shift.IsUnavailable ? "Nghỉ" : "Làm việc")
+                        @GroomingDisplay.Time(shift.StartsAtUtc)–@GroomingDisplay.Time(shift.EndsAtUtc)
+                    </span>
+                }
+            </div>
+            <ol class="groom-timeline-visits">
+                @foreach (var visit in visits)
+                {
+                    <li>
+                        <div><time>@GroomingDisplay.Date(visit.StartsAtUtc)</time>
+                            <span>– @GroomingDisplay.Time(visit.ReservedUntilUtc)</span></div>
+                        <a href="/Admin/Grooming/@visit.Id">@visit.PetName</a>
+                        <span class="groom-status" data-status="@visit.Status">@GroomingDisplay.Status(visit.Status)</span>
+                        @if (OccupiesGroomer(visit) && visits.Any(other => other.Id != visit.Id && OccupiesGroomer(other) &&
+                            GroomingRules.Overlaps(visit.StartsAtUtc, visit.ReservedUntilUtc, other.StartsAtUtc, other.ReservedUntilUtc)))
+                        {
+                            <small role="status">Trùng giờ dự kiến</small>
+                        }
+                        @if (visit.CheckedInAtUtc is not null && visit.HandedOverAtUtc is null)
+                        {
+                            <small>Bé chưa bàn giao</small>
+                        }
+                    </li>
+                }
+            </ol>
+        </article>
+    }
+    @if (Model.Appointments.Any(a => a.StaffUserId is null))
+    {
+        <article class="groom-panel">
+            <h2>Chờ phân công</h2>
+            <ol class="groom-timeline-visits">
+                @foreach (var visit in Model.Appointments.Where(a => a.StaffUserId is null))
+                {
+                    <li><time>@GroomingDisplay.Time(visit.StartsAtUtc)</time>
+                        <a href="/Admin/Grooming/@visit.Id">@visit.PetName</a></li>
+                }
+            </ol>
+        </article>
+    }
+</section>
+@functions {
+    private static bool OccupiesGroomer(GroomingAppointment visit) =>
+        visit.Status is GroomingStatus.Confirmed or GroomingStatus.CheckedIn or GroomingStatus.InProgress;
+}

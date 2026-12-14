@@ -1,0 +1,19 @@
+@using PetHotel.Web.Navigation
+@model WorkspaceSection
+@{
+    var path = ViewData["WorkspaceNavigationPath"] as string ?? Context.Request.Path.Value ?? "";
+    var active = Model.Links.Any(link => WorkspaceNavigation.Active(link, path));
+    var expanded = active || (path.StartsWith("/Home/", StringComparison.OrdinalIgnoreCase) && Model.Key is "stay" or "work");
+}
+@if (Model.Links.Count == 1)
+{
+    var link = Model.Links[0];
+    <section class="ws-nav-group"><a class="ws-nav-item" href="@link.Href" aria-current="@(active ? "page" : null)"><svg class="ph-icon" aria-hidden="true"><use href="#ph-@link.Icon"/></svg><span>@link.Label</span></a></section>
+}
+else
+{
+    <details class="ws-directory-group" open="@expanded">
+        <summary><svg class="ph-icon" aria-hidden="true"><use href="#ph-@Model.Icon"/></svg><span>@Model.Label</span><svg class="ph-icon ws-caret" aria-hidden="true"><use href="#ph-chevron"/></svg></summary>
+        <div>@foreach(var link in Model.Links){<a class="ws-nav-item" href="@link.Href" aria-current="@(WorkspaceNavigation.Active(link, path) ? "page" : null)"><span>@link.Label</span></a>}</div>
+    </details>
+}

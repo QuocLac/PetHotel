@@ -1,0 +1,19 @@
+@using PetHotel.Web.Models.Analytics
+@model PetHotel.Infrastructure.Application.Analytics.DashboardNoticePanel
+@{
+    var area = User.IsInRole("ADMIN") ? "Admin" : User.IsInRole("STAFF") ? "Staff" : "Customer";
+    var href = "/" + area + "/Notifications";
+}
+<section class="m7-panel m7-notices" aria-label="Thông báo nhanh">
+    <header><div><p class="m7-eyebrow">HỘP THƯ</p><h2>Thông báo nhanh <span class="m7-count">@Model.Unread chưa đọc</span></h2></div><a class="m7-more" href="@href">Xem tất cả <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a></header>
+    @if (Model.Items.Count == 0) { <div class="m7-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-info"/></svg><p>Chưa có thông báo mới.</p></div> }
+    else
+    {
+        <div class="m7-notice-list">
+            @foreach (var notice in Model.Items.Take(3))
+            {
+                <a class="m7-notice @(!notice.Read ? "is-unread" : "")" href="@href"><span class="m7-notice-icon @(notice.Priority is "HIGH" or "CRITICAL_ALERT" ? "is-urgent" : "")"><svg class="ph-icon" aria-hidden="true"><use href="#ph-info"/></svg></span><span><strong>@notice.Title</strong><small>@AnalyticsDisplay.DateTimeLocal(notice.AtUtc) @(notice.Priority is "HIGH" or "CRITICAL_ALERT" ? " · Cần chú ý" : "")</small></span>@if (!notice.Read) { <span class="m7-unread-dot" aria-label="Chưa đọc"></span> }</a>
+            }
+        </div>
+    }
+</section>

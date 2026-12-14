@@ -1,0 +1,395 @@
+@using System.Globalization
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Models.Analytics
+@model AdminDashboard
+@{
+    var report = ViewData["AnalyticsReport"] as string ?? "finance";
+    const string dashboardPath = "/Admin/Analytics";
+    ViewData["Title"] = "Phân tích kinh doanh";
+    var from = Model.Period.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var to = Model.Period.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var current = Model.Current;
+    var quality = Model.Quality;
+    var support = Model.Support;
+    var visits = Model.OrderStatus.Sum(x => x.Count);
+    var cancelled = Model.OrderStatus.Where(x => x.Status is "CANCELLED" or "Cancelled").Sum(x => x.Count);
+    var change = AnalyticsPeriod.ChangePercent(current.NetCash, Model.Previous.NetCash);
+    var cashDaily = current.Daily.GroupBy(d => d.Date).ToDictionary(g => g.Key, g => (g.Sum(x => x.Received), g.Sum(x => x.Refunded)));
+    var days = Enumerable.Range(0, Model.Period.Days).Select(i => Model.Period.From.AddDays(i)).ToArray();
+    var max = Math.Max(1, cashDaily.Values.Select(v => Math.Max(v.Item1, v.Item2)).DefaultIfEmpty().Max());
+    string Coordinates(bool refund) => string.Join(" ", days.Select((date, i) =>
+    {
+        var value = cashDaily.GetValueOrDefault(date);
+        var amount = refund ? value.Item2 : value.Item1;
+        return FormattableString.Invariant($"{24 + 612m * i / Math.Max(1, days.Length - 1):0.##},{176 - 146 * amount / max:0.##}");
+    }));
+    string Percent(int n, int baseCount) => baseCount == 0 ? "—" : AnalyticsDisplay.Number(100m * n / baseCount) + "%";
+}
+<section class="m7 m7-admin m7-report-page" data-role-dashboard="ADMIN" data-dashboard-report="@report">
+    <header class="m7-hero">
+        <div><p class="m7-eyebrow">ĐIỀU HÀNH MY PET</p><h1>Phân tích kinh doanh</h1><p>@AnalyticsDisplay.Service(Model.Service) · Cập nhật @AnalyticsDisplay.DateTimeLocal(Model.CapturedAt.UtcDateTime) giờ Việt Nam</p></div>
+        <div class="m7-hero-actions"><a class="m7-secondary" href="/Home/Admin?from=@from&amp;to=@to&amp;service=@Model.Service">Về tổng quan</a><a class="m7-secondary" href="/Admin/Analytics/Export?from=@from&amp;to=@to&amp;service=@Model.Service">Tải báo cáo CSV</a></div>
+    </header>
+    <form class="m7-filter" action="@dashboardPath" method="get" aria-label="Lọc báo cáo">
+        <input type="hidden" name="report" value="@report"/>
+        <label for="analytics-from">Từ ngày<input id="analytics-from" name="from" type="date" value="@from" required /></label>
+        <label for="analytics-to">Đến ngày<input id="analytics-to" name="to" type="date" value="@to" required /></label>
+        <label for="analytics-service">Dịch vụ
+            <select id="analytics-service" name="service">
+                <option value="all" selected="@(Model.Service == "all")">Tất cả dịch vụ</option>
+                <option value="stay" selected="@(Model.Service == "stay")">Lưu trú</option>
+                <option value="spa" selected="@(Model.Service == "spa")">Spa</option>
+            </select>
+        </label>
+        <button type="submit" class="ws-button ws-button-dark">Xem báo cáo</button>
+    </form>
+    <nav class="m7-range" aria-label="Chọn kỳ nhanh">
+        @foreach (var range in new[] { 7, 30, 90, 365 })
+        {
+            <a href="@(dashboardPath)?days=@range&amp;service=@Model.Service&amp;report=@report" aria-current="@(Model.Period.Days == range ? "page" : null)">@range ngày</a>
+        }
+    </nav>
+    <nav class="m7-report-tabs" aria-label="Nhóm báo cáo">
+        <a href="/Admin/OperatingResults?from=@from&amp;to=@to&amp;service=@Model.Service">Kết quả kinh doanh</a>
+        @foreach (var tab in new[] { ("finance", "Tài chính"), ("operations", "Vận hành"), ("quality", "Khách hàng & đánh giá"), ("support", "Chăm sóc khách hàng") })
+        { <a href="/Admin/Analytics?from=@from&amp;to=@to&amp;service=@Model.Service&amp;report=@tab.Item1" aria-current="@(report == tab.Item1 ? "page" : null)">@tab.Item2</a> }
+    </nav>
+    @if (report == "finance")
+    {
+    <dl class="m7-metrics">
+        <div><dt>Giá trị đã hoàn thành</dt><dd>@AnalyticsDisplay.Cash(current.Delivered)</dd><small>Theo ngày bàn giao dịch vụ</small></div>
+        <div><dt>Tiền thực thu</dt><dd>@AnalyticsDisplay.Cash(current.Received)</dd><small>Theo ngày xác nhận khoản thu</small></div>
+        <div><dt>Tiền đã hoàn</dt><dd>@AnalyticsDisplay.Cash(current.Refunded)</dd><small>Theo ngày thực hiện hoàn tiền</small></div>
+        <div><dt>Dòng tiền thu ròng</dt><dd>@AnalyticsDisplay.Cash(current.NetCash)</dd>
+            <small>@(change.HasValue ? $"{AnalyticsDisplay.Number(change)}% so với kỳ trước" : "Kỳ trước có dòng tiền ròng bằng 0")</small></div>
+        <div><dt>Còn phải thu</dt><dd>@AnalyticsDisplay.Cash(current.Outstanding)</dd><small>Số dư hiện tại của đơn tạo trong kỳ</small></div>
+        <div><dt>Khoản thu cần đối soát</dt><dd>@AnalyticsDisplay.Cash(current.Pending)</dd><small>Giao dịch tạo trong kỳ</small></div>
+    </dl>
+
+    <section class="m7-panel" aria-labelledby="m7-cash">
+        <header><div><h2 id="m7-cash">Dòng tiền theo ngày</h2><p>Kỳ trước @Model.Period.Previous.From.ToString("dd/MM/yyyy") – @Model.Period.Previous.To.ToString("dd/MM/yyyy")</p></div>
+            <a href="/Admin/Finance">Mở sổ giao dịch</a></header>
+        <details>
+            <summary>So sánh với kỳ trước</summary>
+            <div class="m7-table" tabindex="0" role="region" aria-label="So sánh số tiền giữa hai kỳ">
+                <table>
+                    <thead><tr><th scope="col">Chỉ số</th><th scope="col">Kỳ đang xem</th><th scope="col">Kỳ trước</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Giá trị đã hoàn thành</th><td>@AnalyticsDisplay.Cash(current.Delivered)</td><td>@AnalyticsDisplay.Cash(Model.Previous.Delivered)</td></tr>
+                        <tr><th scope="row">Tiền thực thu</th><td>@AnalyticsDisplay.Cash(current.Received)</td><td>@AnalyticsDisplay.Cash(Model.Previous.Received)</td></tr>
+                        <tr><th scope="row">Tiền đã hoàn</th><td>@AnalyticsDisplay.Cash(current.Refunded)</td><td>@AnalyticsDisplay.Cash(Model.Previous.Refunded)</td></tr>
+                        <tr><th scope="row">Dòng tiền thu ròng</th><td>@AnalyticsDisplay.Cash(current.NetCash)</td><td>@AnalyticsDisplay.Cash(Model.Previous.NetCash)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        @if (current.Daily.Count == 0) { <p>Chưa ghi nhận khoản thu hoặc hoàn tiền trong kỳ này.</p> }
+        else
+        {
+            <svg viewBox="0 0 700 210" role="img" aria-label="Xu hướng tiền thực thu và tiền đã hoàn theo ngày. Bảng chi tiết bên dưới." class="m7-chart">
+                @for (var tick = 0; tick < 4; tick++)
+                {
+                    <g><text x="660" y="@(34 + tick * 48)">@AnalyticsDisplay.Number(max * (3 - tick) / 3 / 1000000m) tr</text></g>
+                }
+                <path d="M24 30H636 M24 79H636 M24 128H636 M24 176H636" class="m7-chart-grid" />
+                @if (days.Length == 1)
+                {
+                    var amounts = cashDaily.GetValueOrDefault(days[0]);
+                    <circle class="m7-chart-dot" cx="324" cy="@FormattableString.Invariant($"{176 - 146 * amounts.Item1 / max:0.##}")" r="5"><title>@AnalyticsDisplay.Cash(amounts.Item1)</title></circle>
+                    <circle class="m7-chart-dot m7-chart-dot-refund" cx="336" cy="@FormattableString.Invariant($"{176 - 146 * amounts.Item2 / max:0.##}")" r="5"><title>@AnalyticsDisplay.Cash(amounts.Item2)</title></circle>
+                }
+                else
+                {
+                    <polyline class="m7-chart-received" points="@Coordinates(false)"><title>Tiền thực thu</title></polyline>
+                    <polyline class="m7-chart-refunded" points="@Coordinates(true)"><title>Tiền đã hoàn</title></polyline>
+                }
+                <text x="24" y="192">@Model.Period.From.ToString("dd/MM")</text>
+                <text x="636" y="192" text-anchor="end">@Model.Period.To.ToString("dd/MM")</text>
+            </svg>
+            <ul class="m7-legend"><li>Tiền thực thu</li><li>Tiền đã hoàn</li></ul>
+            <details><summary>Xem số liệu theo ngày, dịch vụ và phương thức</summary>
+                <div class="m7-table" tabindex="0" role="region" aria-label="Dòng tiền theo ngày">
+                    <table><thead><tr><th scope="col">Ngày</th><th scope="col">Dịch vụ</th><th scope="col">Phương thức</th><th scope="col">Thực thu</th><th scope="col">Đã hoàn</th></tr></thead>
+                        <tbody>@foreach (var row in current.Daily.GroupBy(d => new { d.Date, d.Service, d.Method }))
+                        {
+                            <tr><th scope="row"><a href="@Url.Action("Ledger", "Analytics", new { area = "Admin", day = row.Key.Date.ToString("yyyy-MM-dd"), service = row.Key.Service })">@row.Key.Date.ToString("dd/MM/yyyy")</a></th><td>@AnalyticsDisplay.Service(row.Key.Service)</td>
+                                <td>@AnalyticsDisplay.Method(row.Key.Method)</td><td>@AnalyticsDisplay.Cash(row.Sum(x => x.Received))</td><td>@AnalyticsDisplay.Cash(row.Sum(x => x.Refunded))</td></tr>
+                        }</tbody>
+                    </table>
+                </div>
+            </details>
+        }
+        <dl class="m7-details">
+            <div><dt>Phụ thu dịch vụ kèm lưu trú</dt><dd>@AnalyticsDisplay.Cash(current.Addons)</dd></div>
+            <div><dt>Chiết khấu lưu trú</dt><dd>@AnalyticsDisplay.Cash(current.Discount)</dd></div>
+            <div><dt>Khoản hoàn đang xử lý</dt><dd>@AnalyticsDisplay.Cash(current.RefundPending)</dd></div>
+        </dl>
+        <p class="m7-caption">Tiền thu ròng bằng thực thu trừ tiền đã hoàn. Số này không phản ánh lợi nhuận. Spa đi kèm lưu trú được tính trong đơn lưu trú.</p>
+        @if (current.MissingSettlementTime > 0) { <p class="m7-caption">@current.MissingSettlementTime giao dịch thiếu ngày xác nhận, cần đối chiếu trong sổ giao dịch.</p> }
+    </section>
+
+        <div class="m7-overview-grid">
+        <section class="m7-panel" aria-label="Cơ cấu tiền thực thu">
+            <header><div><p class="m7-eyebrow">TÀI CHÍNH</p><h2>Thực thu theo dịch vụ</h2><p>Khoản thu đã xác nhận trong kỳ</p></div><a class="m7-more" href="/Admin/Finance">Sổ giao dịch</a></header>
+            @{
+                var mix = current.Daily.GroupBy(d => d.Service).Select(g => new { Name = g.Key, Amount = g.Sum(x => x.Received) }).OrderByDescending(x => x.Amount).ToArray();
+            }
+            @if (current.Received > 0 && mix.Length > 0) {
+                <div class="m7-mix">@foreach (var m in mix) { <div class="m7-mix-row"><span>@AnalyticsDisplay.Service(m.Name)</span><meter min="0" max="@current.Received.ToString(CultureInfo.InvariantCulture)" value="@m.Amount.ToString(CultureInfo.InvariantCulture)" aria-label="@AnalyticsDisplay.Service(m.Name)"></meter><strong>@AnalyticsDisplay.Cash(m.Amount)</strong></div> }</div>
+            } else { <div class="m7-empty"><p>Chưa có khoản thực thu trong kỳ.</p></div> }
+            <p class="m7-caption">Spa đặt kèm lưu trú thuộc đơn lưu trú; không cộng hai lần.</p>
+        </section>
+        <section class="m7-panel" aria-label="Việc quản trị cần chú ý">
+            <header><div><p class="m7-eyebrow">ĐIỀU PHỐI</p><h2>Việc cần chú ý</h2><p>Theo kỳ và phạm vi đang xem</p></div></header>
+            <div class="m7-action-list">
+                <a class="m7-action" href="/Admin/Finance"><span class="m7-notice-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-shield"/></svg></span><span><strong>Khoản thu chờ đối soát</strong><small>@AnalyticsDisplay.Cash(current.Pending)</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+                <a class="m7-action" href="/Admin/Work?filter=incident"><span class="m7-notice-icon is-urgent"><svg class="ph-icon" aria-hidden="true"><use href="#ph-info"/></svg></span><span><strong>Sự cố lưu trú còn mở</strong><small>@Model.OpenIncidents phát sinh trong kỳ</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+                <a class="m7-action" href="/Admin/Support"><span class="m7-notice-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone"/></svg></span><span><strong>Yêu cầu hỗ trợ đang mở</strong><small>@support.Open yêu cầu trong kỳ · @support.Unassigned chưa phân công</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+                <a class="m7-action" href="/Admin/Reviews"><span class="m7-notice-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg></span><span><strong>Đánh giá cần phản hồi</strong><small>@(quality.Total - quality.Replied) đánh giá công khai trong kỳ chưa phản hồi</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+            </div>
+        </section>
+    </div>
+    }
+    @if (report == "operations")
+    {
+    <div class="m7-cols m7-report-full">
+        <section class="m7-panel" aria-labelledby="m7-operations">
+            <header><div><h2 id="m7-operations">Đơn dịch vụ & vận hành</h2><p>Đơn tạo trong kỳ, theo trạng thái hiện tại</p></div></header>
+            <dl class="m7-details">
+                <div><dt>Số đơn và lịch hẹn</dt><dd>@visits</dd></div><div><dt>Đã hủy</dt><dd>@cancelled · @Percent(cancelled, visits)</dd></div>
+                @if (Model.Service != "spa")
+                { <div><dt>Lượt đón bé</dt><dd>@Model.Arrivals</dd></div><div><dt>Lượt bàn giao</dt><dd>@Model.Departures</dd></div>
+                  <div><dt>Nhật ký chăm sóc</dt><dd>@Model.CareEntries</dd></div><div><dt>Sự cố còn mở phát sinh trong kỳ</dt><dd>@Model.OpenIncidents</dd></div><div><dt>Sự cố đã xử lý trong kỳ</dt><dd>@Model.ResolvedIncidents</dd></div> }
+            </dl>
+            <ul class="m7-bars">@foreach (var status in Model.OrderStatus.OrderByDescending(s => s.Count))
+            {
+                <li><span>@AnalyticsDisplay.Service(status.Service) · @AnalyticsDisplay.Status(status.Status)</span>
+                    <meter min="0" max="@Math.Max(1, visits)" value="@status.Count" aria-label="@AnalyticsDisplay.Status(status.Status)"></meter><strong>@status.Count</strong></li>
+            }</ul>
+            <div class="m7-links">
+                @if (Model.Service != "spa") { <a href="/Admin/Bookings">Đơn lưu trú</a><a href="/Admin/Work?filter=incident">Xem sự cố</a> }
+                @if (Model.Service != "stay") { <a href="/Admin/Grooming">Lịch Spa</a> }
+            </div>
+        </section>
+    </div>
+
+    @if (Model.SpaCapacity is { } spaCapacity)
+    {
+        <section class="m7-panel" aria-labelledby="m7-spa-capacity">
+            <header><div><h2 id="m7-spa-capacity">Khả năng phục vụ Spa</h2><p>Từ giờ làm đã xếp và thời gian phục vụ thực tế trong kỳ.</p></div><a class="m7-more" href="/Admin/Grooming/Settings">Ca và năng lực</a></header>
+            <dl class="m7-details">
+                <div><dt>Giờ có thể nhận lịch</dt><dd>@AnalyticsDisplay.Number(spaCapacity.StaffHoursAvailable)</dd></div>
+                <div><dt>Giờ đã xếp lịch</dt><dd>@AnalyticsDisplay.Number(spaCapacity.HoursBooked)</dd></div>
+                <div><dt>Giờ phục vụ thực tế</dt><dd>@AnalyticsDisplay.Number(spaCapacity.HoursUsed)</dd></div>
+                <div><dt>Tỷ lệ sử dụng ca</dt><dd>@(spaCapacity.Percent is decimal spaPercent ? $"{AnalyticsDisplay.Number(spaPercent)}%" : "—")</dd></div>
+                <div><dt>Nhân viên có ca đủ điều kiện</dt><dd>@spaCapacity.StaffWithCapacity</dd></div>
+            </dl>
+            @if (spaCapacity.UnavailableReason is string reason) { <p class="m7-caption">@reason</p> }
+            <p class="m7-caption">Ca đã xếp trừ các khoảng không nhận lịch. Giờ phục vụ bị trùng của cùng một người chỉ tính một lần.</p>
+        </section>
+    }
+    @if (Model.Service != "spa")
+    {
+        <section class="m7-panel" aria-labelledby="m7-rooms">
+            <header><h2 id="m7-rooms">Sử dụng phòng</h2><a href="/Admin/Inventory/Rooms">Phòng và bảo trì</a></header>
+            <dl class="m7-details">
+                <div><dt>Giờ phòng đã sử dụng</dt><dd>@AnalyticsDisplay.Number(Model.Occupancy.OccupiedHours)</dd></div>
+                <div><dt>Giờ phòng theo lịch đã phân</dt><dd>@AnalyticsDisplay.Number(Model.Occupancy.Planned?.BookedHours)</dd></div>
+                <div><dt>Giờ khai thác trong phạm vi đo</dt><dd>@AnalyticsDisplay.Number(Model.Occupancy.AvailableHours)</dd></div>
+                <div><dt>Giờ sử dụng trong phạm vi đo</dt><dd>@AnalyticsDisplay.Number(Model.Occupancy.MeasuredOccupiedHours)</dd></div>
+                <div><dt>Tỷ lệ sử dụng phòng</dt><dd>@(Model.Occupancy.Percent is decimal occupancy ? AnalyticsDisplay.Number(occupancy) + "%" : Model.Occupancy.UnavailableReason ?? "Chưa đủ lịch sử phòng")</dd></div>
+                <div><dt>Thời gian lưu trú trung bình</dt><dd>@AnalyticsDisplay.Number(Model.AverageStayHours) giờ</dd></div>
+            </dl>
+            @if (Model.Occupancy.Planned is { Days.Count: > 0 } plan)
+            {
+                var size = Math.Max(1, (Model.Period.Days + 11) / 12);
+                var roomHours = new DashboardBarChart("Giờ phòng theo lịch và thực tế", "Theo lịch", "Đã sử dụng",
+                    plan.Days.Chunk(size).Select(days => new DashboardBar(
+                        days.Length == 1 ? $"{days[0].Day:dd/MM}" : $"{days[0].Day:dd/MM} – {days[^1].Day:dd/MM}",
+                        days.Sum(d => d.Booked), days.Sum(d => d.Occupied))).ToArray());
+                <partial name="~/Views/Shared/Components/MyPet/_DashboardBars.cshtml" model="roomHours" />
+                @foreach (var group in plan.Types)
+                {
+                    var type = Model.Occupancy.Types.FirstOrDefault(x => x.TypeId == group.TypeId)?.Name ?? "Loại phòng đã lưu hồ sơ";
+                    <details><summary>@type · @AnalyticsDisplay.Number(group.BookedHours) giờ theo lịch</summary>
+                        @{ var byType = new DashboardBarChart(type, "Theo lịch", "Đã sử dụng",
+                               group.Days.Chunk(size).Select(days => new DashboardBar(
+                                   days.Length == 1 ? $"{days[0].Day:dd/MM}" : $"{days[0].Day:dd/MM} – {days[^1].Day:dd/MM}",
+                                   days.Sum(d => d.Booked), days.Sum(d => d.Occupied))).ToArray()); }
+                        <partial name="~/Views/Shared/Components/MyPet/_DashboardBars.cshtml" model="byType" />
+                    </details>
+                }
+                @if (plan.MissingWindows > 0)
+                { <p class="m7-caption">@plan.MissingWindows lượt phân phòng thiếu giờ đến hoặc giờ về. Giờ theo lịch chỉ gồm lượt đủ lịch.</p> }
+            }
+            <ul class="m7-list" aria-label="Sử dụng theo loại phòng">
+                @foreach (var room in Model.Occupancy.Types.Take(10))
+                { <li><strong>@room.Name</strong><span>@AnalyticsDisplay.Number(room.OccupiedHours) giờ · @room.Rooms phòng</span></li> }
+            </ul>
+            @if (Model.Occupancy.Types.Count > 10) { <p class="m7-caption">Hiển thị 10 loại phòng. Tra cứu danh mục đầy đủ ở Phòng và bảo trì.</p> }
+            @if (Model.Occupancy.CoverageStartUtc is DateTime measuredFrom && Model.Occupancy.CoverageEndUtc is DateTime measuredTo)
+            {
+                <p class="m7-caption">@(measuredFrom > Model.Period.StartUtc ? "Kỳ đo một phần (không đại diện cho cả kỳ đã chọn)." : "Phạm vi tính công suất:")
+                    @AnalyticsDisplay.DateTimeLocal(measuredFrom) – @AnalyticsDisplay.DateTimeLocal(measuredTo) · Giờ Việt Nam.</p>
+            }
+            <p class="m7-caption">Công suất = giờ phòng sử dụng / giờ phòng khai thác trong cùng phạm vi đo. Không nhân theo số bé; các lượt trùng giờ trong cùng phòng chỉ tính một lần. Loại trừ thời gian phòng ngừng hoạt động hoặc bảo trì thực tế; vệ sinh thông thường thuộc công suất thiết kế. Phân loại phòng sử dụng danh mục hiện tại.</p>
+        </section>
+    }
+    @if (Model.Service != "stay")
+    {
+        <section class="m7-panel" aria-labelledby="m7-spa">
+            <header><h2 id="m7-spa">Dịch vụ Spa đã thực hiện</h2><a href="/Admin/Grooming">Mở lịch Spa</a></header>
+            @if (Model.PopularSpa.Count == 0) { <p>Chưa có dịch vụ Spa hoàn thành trong kỳ.</p> }
+            <ul class="m7-bars">@foreach (var item in Model.PopularSpa.Take(10))
+            { <li><span>@item.Name</span><meter min="0" max="@Math.Max(1, Model.PopularSpa[0].Count)" value="@item.Count" aria-label="@item.Name"></meter><strong>@item.Count</strong></li> }</ul>
+            @if (Model.PopularSpa.Count > 10) { <p class="m7-caption">Hiển thị 10 dịch vụ phổ biến nhất. Mở lịch Spa để xem từng lịch.</p> }
+            @if (Model.AverageGroomingMinutes.HasValue) { <p>Thời gian chăm sóc trung bình @AnalyticsDisplay.Number(Model.AverageGroomingMinutes) phút.</p> }
+        </section>
+    }
+    <section class="m7-panel" aria-labelledby="m7-demand">
+        <header><h2 id="m7-demand">Khung giờ đón bé</h2></header>
+        @if (Model.Demand.Count == 0) { <p>Chưa ghi nhận lượt đón bé trong kỳ.</p> }
+        else
+        {
+            var slots = Model.Demand.GroupBy(x => (x.Weekday, x.Hour)).ToDictionary(g => g.Key, g => g.Sum(x => x.Count));
+            var peak = Math.Max(1, slots.Values.DefaultIfEmpty().Max());
+            <div class="m7-table" tabindex="0" role="region" aria-label="Bản đồ mật độ lượt đón theo giờ">
+                <table class="m7-heatmap"><thead><tr><th scope="col">Ngày / giờ</th>@for(var hour = 0; hour < 24; hour++) { <th scope="col">@(hour.ToString("00"))h</th> }</tr></thead><tbody>
+                @foreach (var weekday in new[] { 1,2,3,4,5,6,0 }) { <tr><th scope="row">@(weekday == 0 ? "CN" : "T" + (weekday + 1))</th>
+                    @for (var hour = 0; hour < 24; hour++) { var count = slots.GetValueOrDefault((weekday, hour)); var level = count == 0 ? 0 : (int)Math.Ceiling(4m * count / peak); <td data-level="@level" title="@count lượt đón">@count</td> }
+                </tr> }</tbody></table>
+            </div><p class="m7-caption">Màu đậm hơn biểu thị nhiều lượt đón hơn. Mỗi ô hiển thị số lượt.</p>
+            <details><summary>Danh sách khung giờ đông khách</summary>
+            <div class="m7-table" tabindex="0" role="region" aria-label="Khung giờ đón bé theo ngày trong tuần">
+                <table><thead><tr><th scope="col">Dịch vụ</th><th scope="col">Ngày trong tuần</th><th scope="col">Khung giờ</th><th scope="col">Lượt đón</th></tr></thead>
+                    <tbody>@foreach (var slot in Model.Demand.OrderByDescending(x => x.Count).ThenBy(x => x.Weekday).ThenBy(x => x.Hour).ThenBy(x => x.Service).Take(24))
+                    { <tr><th scope="row">@AnalyticsDisplay.Service(slot.Service)</th><td>@(slot.Weekday == 0 ? "Chủ nhật" : $"Thứ {slot.Weekday + 1}")</td><td>@slot.Hour.ToString("00"):00</td><td>@slot.Count</td></tr> }</tbody>
+                </table>
+            </div></details>
+        }
+    </section>
+    }
+    @if (report == "quality")
+    {
+    <div class="m7-cols">
+        <section class="m7-panel" aria-labelledby="m7-customers">
+            <header><div><h2 id="m7-customers">Khách hàng</h2><p>Khách sử dụng được tính theo lần bàn giao dịch vụ</p></div></header>
+            <dl class="m7-details">
+                <div><dt>Hồ sơ khách mới</dt><dd>@Model.Registered</dd></div>
+                <div><dt>Khách đã sử dụng dịch vụ</dt><dd>@Model.Served</dd></div>
+                <div><dt>Đã từng sử dụng trước kỳ</dt><dd>@Model.Returning · @Percent(Model.Returning, Model.Served)</dd></div>
+                <div><dt>Giá trị hoàn thành mỗi khách</dt><dd>@AnalyticsDisplay.Cash(Model.Served > 0 ? current.Delivered / Model.Served : null)</dd></div>
+            </dl>
+            <a href="/Admin/Users">Tra cứu tài khoản</a>
+        </section>
+
+        <section class="m7-panel" aria-labelledby="m7-quality">
+            <header><div><h2 id="m7-quality">Đánh giá công khai</h2>
+                <p>@(quality.Total == 0 ? "Chưa có đánh giá công khai trong kỳ." : $"{AnalyticsDisplay.Number(quality.Average)}/5 từ {quality.Total} lượt đánh giá")</p></div>
+                <a href="/Admin/Reviews">Mở đánh giá</a></header>
+            <ul class="m7-bars">@foreach (var star in quality.Stars.Reverse())
+            { <li><span>@star.Rating sao</span><meter min="0" max="@Math.Max(1, quality.Total)" value="@star.Count" aria-label="@star.Rating sao"></meter><strong>@star.Count</strong></li> }</ul>
+            <dl class="m7-details">
+                <div><dt>Có phản hồi</dt><dd>@quality.Replied · @Percent(quality.Replied, quality.Total)</dd></div>
+                <div><dt>4–5 sao</dt><dd>@Percent(quality.Stars.Where(x => x.Rating >= 4).Sum(x => x.Count), quality.Total)</dd></div>
+                <div><dt>1–2 sao</dt><dd>@Percent(quality.Stars.Where(x => x.Rating <= 2).Sum(x => x.Count), quality.Total)</dd></div>
+                <div><dt>Báo cáo vi phạm</dt><dd>@quality.Reports</dd></div><div><dt>Đã ẩn / đã thu hồi</dt><dd>@quality.Hidden / @quality.Withdrawn</dd></div>
+                <div><dt>Hỗ trợ liên kết đánh giá</dt><dd>@quality.LinkedSupport</dd></div>
+            </dl>
+            @if (quality.Trend.Count > 0)
+            {
+                <details><summary>Xem điểm theo ngày</summary>
+                    <div class="m7-table" tabindex="0" role="region" aria-label="Điểm đánh giá theo ngày">
+                        <table><thead><tr><th scope="col">Ngày</th><th scope="col">Dịch vụ</th><th scope="col">Điểm</th><th scope="col">Lượt</th></tr></thead>
+                            <tbody>@foreach (var row in quality.Trend)
+                            { <tr><th scope="row">@row.Date.ToString("dd/MM/yyyy")</th><td>@AnalyticsDisplay.Service(row.Service)</td><td>@AnalyticsDisplay.Number(row.Average)</td><td>@row.Count</td></tr> }</tbody>
+                        </table>
+                    </div>
+                </details>
+            }
+        </section>
+    </div>
+    }
+    @if (report == "support")
+    {
+    <section class="m7-panel m7-support-report" aria-labelledby="m7-support">
+        <header><div><p class="m7-eyebrow">CUSTOMER CARE ANALYTICS</p><h2 id="m7-support">Hiệu quả chăm sóc khách hàng</h2><p>Tất cả dịch vụ · Theo kỳ đã chọn · Giờ Việt Nam</p></div><div class="m7-hero-actions"><a class="m7-secondary" href="/Admin/Analytics/SupportExport?from=@from&amp;to=@to">Tải CSV hỗ trợ</a><a class="m7-secondary" href="/Admin/Support">Mở hàng đợi hỗ trợ</a></div></header>
+        <dl class="m7-support-kpis">
+            <div><dt>Yêu cầu mới</dt><dd>@support.New</dd><small>Ngày tạo trong kỳ</small></div>
+            <div><dt>Kết thúc trong kỳ</dt><dd>@support.Resolved</dd><small>Đóng hoặc ghi nhận xử lý</small></div>
+            <div><dt>Chưa phân công</dt><dd>@support.Unassigned</dd><small>Yêu cầu đang mở, tạo trong kỳ</small></div>
+            <div><dt>Tin nhắn trong kỳ</dt><dd>@support.Messages</dd><small>Toàn bộ hội thoại</small></div>
+        </dl>
+        <div class="m7-support-chart-grid">
+            <article class="m7-chart-block">
+                <h3>Nhịp tiếp nhận &amp; kết thúc</h3>
+                @{
+                    var step = Model.Period.Days <= 31 ? 1 : Model.Period.Days <= 90 ? 7 : 30;
+                    var buckets = support.Activity.Select((value, index) => new { value, index }).GroupBy(x => x.index / step)
+                        .Select(g => new { Start = g.First().value.Date, End = g.Last().value.Date,
+                            Created = g.Sum(x => x.value.Created), Ended = g.Sum(x => x.value.Ended), Messages = g.Sum(x => x.value.Messages) }).ToArray();
+                    var activityMax = Math.Max(1, buckets.Select(b => Math.Max(b.Created, b.Ended)).DefaultIfEmpty().Max());
+                    string PlotSupport(bool ended) => string.Join(" ", buckets.Select((b, index) =>
+                        FormattableString.Invariant($"{40 + 640m * index / Math.Max(1, buckets.Length - 1):0.##},{180 - 140m * (ended ? b.Ended : b.Created) / activityMax:0.##}")));
+                }
+                @if (buckets.Length == 0 || !buckets.Any(b => b.Created > 0 || b.Ended > 0))
+                { <div class="m7-empty"><p>Chưa ghi nhận tiếp nhận hoặc kết thúc yêu cầu trong kỳ.</p></div> }
+                else
+                {
+                    <svg viewBox="0 0 700 215" role="img" class="m7-chart m7-support-trend" aria-label="Xu hướng số yêu cầu mới và kết thúc. Số liệu chi tiết trong bảng bên dưới.">
+                        <path d="M40 40H680 M40 110H680 M40 180H680" class="m7-chart-grid" />
+                        <text x="4" y="44">@activityMax</text><text x="4" y="184">0</text>
+                        @if (buckets.Length > 1)
+                        {
+                            <polyline class="m7-support-new-line" points="@PlotSupport(false)" />
+                            <polyline class="m7-support-ended-line" points="@PlotSupport(true)" />
+                        }
+                        @for (var k = 0; k < buckets.Length; k++)
+                        {
+                            var bucket = buckets[k];
+                            var x = FormattableString.Invariant($"{40 + 640m * k / Math.Max(1, buckets.Length - 1):0.##}");
+                            var newY = FormattableString.Invariant($"{180 - 140m * bucket.Created / activityMax:0.##}");
+                            var endedY = FormattableString.Invariant($"{180 - 140m * bucket.Ended / activityMax:0.##}");
+                            <g><circle class="m7-support-new-dot" cx="@x" cy="@newY" r="3"><title>@bucket.Start.ToString("dd/MM") · @bucket.Created yêu cầu mới</title></circle><circle class="m7-support-ended-dot" cx="@x" cy="@endedY" r="3"><title>@bucket.Start.ToString("dd/MM") · @bucket.Ended yêu cầu kết thúc</title></circle></g>
+                        }
+                        <text x="40" y="205">@buckets[0].Start.ToString("dd/MM")</text><text x="680" y="205" text-anchor="end">@(buckets[^1].End.ToString("dd/MM"))</text>
+                    </svg>
+                    <div class="m7-support-legend"><span class="is-new">Yêu cầu mới</span><span class="is-ended">Yêu cầu kết thúc</span><span>Gom theo @(step == 1 ? "ngày" : step + " ngày")</span></div>
+                }
+                <details><summary>Bảng dữ liệu theo thời gian</summary><div class="m7-table" tabindex="0" role="region" aria-label="Số liệu hỗ trợ theo kỳ"><table><thead><tr><th scope="col">Thời gian</th><th scope="col">Mới</th><th scope="col">Kết thúc</th><th scope="col">Tin nhắn</th></tr></thead><tbody>
+                @foreach (var bucket in buckets) { <tr><th scope="row">@bucket.Start.ToString("dd/MM") – @bucket.End.ToString("dd/MM")</th><td>@bucket.Created</td><td>@bucket.Ended</td><td>@bucket.Messages</td></tr> }
+                </tbody></table></div></details>
+                <p class="m7-caption">Hai đường thể hiện lượng phát sinh theo ngày, không phải tỷ lệ giải quyết của cùng một nhóm yêu cầu.</p>
+            </article>
+            <article class="m7-chart-block">
+                <h3>Kênh tiếp nhận</h3>
+                @if (support.Channels.Count == 0) { <div class="m7-empty"><p>Chưa có dữ liệu kênh.</p></div> }
+                else
+                {
+                    <ul class="m7-bars">
+                        @foreach (var channel in support.Channels.OrderByDescending(x => x.Count))
+                        {
+                            var channelName = PetHotel.Infrastructure.Application.Support.SupportRules.Channel(channel.Name);
+                            <li><span>@channelName</span><meter min="0" max="@Math.Max(1,support.New)" value="@channel.Count" aria-label="@channelName"></meter><strong>@channel.Count</strong></li>
+                        }
+                    </ul>
+                }
+                <dl class="m7-details"><div><dt>Mở từ khung Mây</dt><dd>@support.HandedOff</dd><small>Bao gồm khách chủ động kết nối; không đồng nghĩa AI tự chuyển.</small></div><div><dt>Yêu cầu còn mở</dt><dd>@support.Open</dd><small>Tạo trong kỳ đang xem</small></div></dl>
+                <h3>Thời gian phục vụ</h3>
+                <div class="m7-support-times"><div><small>Phản hồi đầu tiên (trung vị)</small><strong>@AnalyticsDisplay.Number(support.ResponseMedian) <small>phút</small></strong><span>@support.ResponsesMeasured hội thoại đo được</span></div><div><small>Thời gian kết thúc (trung vị)</small><strong>@AnalyticsDisplay.Number(support.ResolutionMedian) <small>phút</small></strong><span>@support.ResolutionsMeasured yêu cầu đo được</span></div></div>
+                <p class="m7-caption">Không có mẫu đo thì hiển thị —, không mặc định bằng 0.</p>
+            </article>
+        </div>
+        <article class="m7-chart-block"><h3>Khối lượng đang giao theo nhân viên</h3>
+            @if (support.Assigned.Count == 0) { <div class="m7-empty"><p>Không có yêu cầu đang mở được phân công trong kỳ.</p></div> }
+            else
+            {
+                var assignedMax = Math.Max(1, support.Assigned.Max(x => x.Count));
+                <ul class="m7-bars">@foreach (var person in support.Assigned.Take(10)) { <li><span>@person.Name</span><meter min="0" max="@assignedMax" value="@person.Count" aria-label="@person.Name"></meter><strong>@person.Count</strong></li> }</ul>
+            }
+            <p class="m7-caption">Tối đa 10 nhân viên có khối lượng đang giao cao nhất. Không phải bảng đánh giá chất lượng nhân viên.</p>
+        </article>
+    </section>
+    }
+
+</section>

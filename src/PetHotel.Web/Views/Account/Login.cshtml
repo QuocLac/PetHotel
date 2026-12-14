@@ -1,0 +1,47 @@
+@model PetHotel.Web.Models.Account.LoginForm
+@{ ViewData["Title"] = "Đăng nhập"; }
+<div class="auth-shell auth-grid">
+    <section class="auth-panel auth-desk mp-surface" id="auth-desk" aria-labelledby="account-title">
+        <div class="mobile-sanctuary-strip" aria-hidden="true"><img class="mobile-strip-photo" src="/images/mypet/mypet-photo-dog-companion.jpg" alt="" width="640" height="360" /><div class="mobile-strip-copy">Một khoảng trời dành cho yêu thương</div></div>
+        <h1 id="account-title">Đăng nhập</h1>
+        <p class="auth-intro">Mừng bạn trở lại. Tiếp tục cùng MyPet bằng tài khoản của bạn.</p>
+        @if (TempData["GoogleSignInNotice"] is string googleNotice)
+        {
+            <p class="form-status" role="alert">@googleNotice</p>
+        }
+        <form class="auth-form" method="post" asp-action="Login" data-auth-form novalidate>
+            <partial name="_FormErrors" />
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input class="ph-input" asp-for="Email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="Email-error" aria-invalid="@(ViewData.ModelState["Email"]?.Errors.Count > 0 ? "true" : "false")" />
+                <span class="field-error" asp-validation-for="Email" id="Email-error"></span>
+            </div>
+            <div class="field">
+                <div class="field-label-row">
+                    <label asp-for="Password"></label>
+                    <a asp-action="ForgotPassword">Quên mật khẩu?</a>
+                </div>
+                <div class="password-control">
+                    <input class="ph-input" asp-for="Password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="Password-error" aria-invalid="@(ViewData.ModelState["Password"]?.Errors.Count > 0 ? "true" : "false")" />
+                    <button class="password-toggle" type="button" data-password-toggle="Password" aria-controls="Password" aria-pressed="false" hidden><span data-toggle-label>Hiện</span><span class="visually-hidden"> mật khẩu</span></button>
+                </div>
+                <span class="field-error" asp-validation-for="Password" id="Password-error"></span>
+            </div>
+            <div>
+                <label class="check-row" for="RememberSession"><input asp-for="RememberSession" aria-describedby="session-note" /><span>Ghi nhớ tôi trên thiết bị cá nhân</span></label>
+                <details class="session-disclosure"><summary>Về phiên đăng nhập của bạn</summary><p class="session-note" id="session-note">Phiên có hạn 8 giờ, được gia hạn khi bạn sử dụng và luôn kết thúc sau tối đa 12 giờ. Không chọn duy trì đăng nhập trên thiết bị dùng chung.</p></details>
+            </div>
+            <input asp-for="ReturnUrl" type="hidden" />
+            <partial name="~/Views/Shared/Components/MyPet/_AuthSubmit.cshtml" model='"Đăng nhập"' />
+            <p class="form-status" role="status" aria-live="polite" data-submit-status></p>
+        </form>
+        <partial name="_GoogleSignIn" model='new PetHotel.Web.Models.Account.GoogleSignInPage("Đăng nhập với Google", Model.ReturnUrl)' />
+        <p class="auth-account-switch">Chưa có tài khoản? <a class="ws-button" asp-action="Register">Tạo tài khoản</a></p>
+        <details class="auth-support">
+            <summary>Cần hỗ trợ tài khoản?</summary>
+            <p><a asp-action="VerifyEmail">Chưa xác thực email? Gửi lại liên kết</a></p>
+            <p>Nếu vẫn không thể đăng nhập, <a asp-controller="Home" asp-action="Index">về trang chủ MyPet</a> để tìm thông tin liên hệ.</p>
+        </details>
+    </section>
+    <partial name="_AuthEditorial" />
+</div>

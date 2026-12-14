@@ -1,0 +1,116 @@
+@model PetHotel.Infrastructure.Application.Catalog.PublicRoomDetail
+@using PetHotel.Web.Models.Bookings
+@{
+    var room = Model.Type;
+    var limits = room.Constraints;
+    ViewData["Title"] = RoomCover.DisplayName(room.Name);
+    var selected = ViewData["SelectedPhoto"] is Guid id ? room.Photos.FirstOrDefault(photo => photo.Id == id) : null;
+    selected ??= room.Photos.FirstOrDefault(photo => photo.Primary) ?? room.Photos.FirstOrDefault();
+    var date = BookingDisplay.InputDate(Model.ReferenceDate);
+    string PhotoUrl(Guid key, string variant) => Model.Preview
+        ? $"/Admin/Inventory/Types/{room.Id}/Photos/{key}/{variant}"
+        : $"/RoomPhotos/{key}/{variant}";
+    var cover = new RoomCover(selected, room.Name, limits.Species, limits.MaxSlots)
+    {
+        PhotoUrl = selected is not null ? PhotoUrl(selected.Id, "full") : null,
+        Preview = Model.Preview,
+        Eager = true,
+        ShowSourceNote = true
+    };
+}
+<article class="booking-page" aria-labelledby="public-room-title" data-booking-page>
+    <header class="booking-page-head" data-booking-enter>
+        @if (Model.Preview)
+        {
+            <a class="booking-back" href="/Admin/Inventory/Types/@room.Id"><span aria-hidden="true">←</span> Quản lý loại phòng</a>
+        }
+        else
+        {
+            <a class="booking-back" href="/Rooms"><span aria-hidden="true">←</span> Các loại phòng</a>
+        }
+        <h1 id="public-room-title">@RoomCover.DisplayName(room.Name)</h1>
+        <p>@RoomCover.Summary(room.Summary, limits.Species)</p>
+    </header>
+    @if (Model.Preview)
+    {
+        <aside class="booking-alert" role="status">
+            <strong>Bản xem trước dành cho quản trị</strong>
+            @foreach (var finding in Model.Findings ?? Array.Empty<string>()) { <p>@finding</p> }
+        </aside>
+    }
+    <div class="booking-split booking-public-detail">
+        <div class="booking-form-stack">
+            <section class="booking-gallery" id="room-gallery" aria-label="Ảnh phòng">
+                <figure class="booking-room-photo">
+                    <partial name="~/Views/Shared/Components/MyPet/_RoomCover.cshtml" model="cover" />
+                </figure>
+                @if (room.Photos.Count > 1)
+                {
+                    <nav class="booking-thumbnails" aria-label="Chọn ảnh phòng">
+                        @for (var index = 0; index < room.Photos.Count; index++)
+                        {
+                            var photo = room.Photos[index];
+                            var fullPhoto = PhotoUrl(photo.Id, "full");
+                            var photoAlt = RoomCover.Description(photo, room.Name);
+                            var href = Model.Preview ? fullPhoto : $"?photo={photo.Id}&arrivalDate={date}#room-gallery";
+                            <a href="@href" data-booking-photo="@fullPhoto" data-photo-id="@photo.Id" data-photo-caption="@photoAlt" data-photo-label="@RoomCover.ReferenceLabel(photo)"
+                               aria-current="@(selected?.Id == photo.Id ? "true" : null)" aria-label="Xem ảnh @(index + 1): @photoAlt">
+                                <img src="@PhotoUrl(photo.Id, "thumb")" width="256" height="256" loading="lazy" alt="" />
+                            </a>
+                        }
+                    </nav>
+                }
+            </section>
+            <section class="booking-surface booking-detail" data-booking-reveal>
+                <h2>Tiện nghi và không gian</h2>
+                <p>@room.Description</p>
+                @if (!string.IsNullOrWhiteSpace(room.Suitability)) { <p>@room.Suitability</p> }
+                @if (room.Amenities.Count > 0)
+                {
+                    <ul class="booking-amenities">
+                        @foreach (var amenity in room.Amenities)
+                        {
+                            <li><svg class="ph-icon" aria-hidden="true"><use href="#ph-check" /></svg>@amenity</li>
+                        }
+                    </ul>
+                }
+                @if (!Model.Preview)
+                {
+                    <a class="booking-text-link" href="/Contact?context=ROOMS&amp;room=@Uri.EscapeDataString(room.Slug)&amp;arrivalDate=@date">Hỏi MyPet về phòng này <span aria-hidden="true">→</span></a>
+                }
+            </section>
+        </div>
+        <aside class="booking-itinerary" aria-label="Phòng phù hợp với bé nào" data-booking-enter>
+            <span class="booking-pill">@BookingDisplay.Species(limits.Species)</span>
+            <h2>Phòng phù hợp với bé nào?</h2>
+            <dl class="booking-itinerary-facts">
+                <div><dt>Diện tích sàn</dt><dd>@limits.Area.ToString("0.##", BookingDisplay.Culture) m²</dd></div>
+                <div><dt>Cân nặng mỗi bé</dt><dd>@limits.MinWeightInclusive.ToString("0.##", BookingDisplay.Culture) – @BookingDisplay.Weight(limits.MaxWeightInclusive)</dd></div>
+                <div><dt>Số bé cùng phòng</dt><dd>Tối đa @limits.MaxSlots bé</dd></div>
+                @if (limits.MaxCombined is { } combined) { <div><dt>Tổng cân nặng tối đa</dt><dd>@BookingDisplay.Weight(combined)</dd></div> }
+                @if (limits.Length is not null && limits.Width is not null) { <div><dt>Dài × rộng</dt><dd>@limits.Length × @limits.Width cm</dd></div> }
+                @if (limits.Height is not null) { <div><dt>Chiều cao phòng</dt><dd>@limits.Height cm</dd></div> }
+                @if (limits.MaxHeight is not null) { <div><dt>Chiều cao tối đa của bé</dt><dd>@limits.MaxHeight cm</dd></div> }
+            </dl>
+            @if (!Model.Preview)
+            {
+                <a class="ws-button booking-button booking-button-light" href="/Stay/Search?roomTypeId=@room.Id#stay-filter-title">Kiểm tra chỗ trống <span aria-hidden="true">→</span></a>
+            }
+            <a class="ws-button booking-button booking-button-light" href="#room-rates">Xem bảng giá cơ sở</a>
+        </aside>
+    </div>
+    <section id="room-rates" class="booking-section rc-page booking-catalog-rates" aria-labelledby="room-rates-title" data-booking-reveal>
+        <h2 id="room-rates-title">Giá tham khảo</h2>
+        @if (!Model.Preview)
+        {
+            <form method="get" class="rc-date-form">
+                @if (selected is not null) { <input type="hidden" name="photo" value="@selected.Id" /> }
+                <label for="arrivalDate">Ngày dự kiến gửi bé</label>
+                <input id="arrivalDate" name="arrivalDate" type="date" value="@date" required />
+                <button class="ws-button ws-button-dark booking-button" type="submit">Xem giá theo ngày</button>
+            </form>
+        }
+        <partial name="~/Views/Shared/Components/MyPet/_RoomRateTable.cshtml" model="Model" />
+    </section>
+    @if (!Model.Preview) { @await Component.InvokeAsync("ReviewSummary", new { kind = "stay", roomTypeId = room.Id }) }
+</article>

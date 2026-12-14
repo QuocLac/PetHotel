@@ -1,0 +1,31 @@
+@model GroomingDetailPage
+@{
+    var item = Model.Detail.Appointment;
+    var journey = GroomingCustomerJourney.From(item, Model.Detail.Outstanding,
+        Model.Detail.Pending > 0 || Model.Detail.HasOnlineSettlementHold);
+    var steps = new[] { "Gửi yêu cầu", "Xác nhận lịch", "Chăm sóc", "Chăm sóc xong", "Đón bé" };
+    var proposed = item.Lines.Count(x => x.Status == GroomingLineStatus.Proposed);
+}
+<section class="groom-panel groom-customer-journey" aria-labelledby="groom-journey-title">
+    <h2 id="groom-journey-title">@journey.Title</h2>
+    <p>@journey.Message</p>
+    @if (journey.Step is int step)
+    {
+        <ol class="groom-journey-steps" aria-label="Tiến trình lịch Spa">
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                <li data-step="@(i < step ? "done" : i == step ? "current" : "future")" aria-current="@(i == step ? "step" : null)">
+                    <span aria-hidden="true">@(i < step ? "✓" : (i + 1).ToString())</span>@steps[i]
+                </li>
+            }
+        </ol>
+    }
+    @if (item.RequestedStartUtc is DateTime requested)
+    {
+        <p class="groom-notice" role="status">Yêu cầu đổi sang @GroomingDisplay.Date(requested) đang chờ xác nhận. Giờ hẹn chưa thay đổi.</p>
+    }
+    @if (proposed > 0)
+    {
+        <p class="groom-notice"><a class="groom-text-action" href="#groom-service-lines">Có @proposed đề xuất dịch vụ cần bạn phản hồi.</a></p>
+    }
+</section>

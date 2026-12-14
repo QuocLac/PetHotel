@@ -1,0 +1,2 @@
+@model string
+<span class="adm-badge mp-role-@Model.ToLowerInvariant() mp-badge">@(Model switch { "ADMIN"=>"Quản trị viên","STAFF"=>"Nhân viên","CUSTOMER"=>"Khách hàng",_=>"Vai trò không hợp lệ" })</span>

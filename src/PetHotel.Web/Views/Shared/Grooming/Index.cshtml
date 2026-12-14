@@ -1,0 +1,99 @@
+@model GroomingSchedule
+@{
+    ViewData["Title"] = "Lịch Spa & Grooming";
+    var root = (string)ViewData["GroomingRoot"]!;
+    var role = (string)ViewData["GroomingRole"]!;
+    var date = GroomingDisplay.Day(Model.Date);
+    string PageUrl(int page) => (Model.Transfers ? root + "/Transfers" : root) + $"?page={page}" + (Model.Calendar ? $"&date={date}" : "");
+}
+<section class="groom-page">
+    <header class="groom-page-head groom-operator-head">
+        <div>
+            <a class="groom-back" href="@(role == "CUSTOMER" ? "/Grooming" : $"/Home/{role[0]}{role[1..].ToLowerInvariant()}")">@(role == "CUSTOMER" ? "Spa & Grooming" : "Không gian làm việc")</a>
+            <h1>@(Model.Transfers ? "Chuyển khoản Spa" : role == "CUSTOMER" ? "Lịch Spa của tôi" : role == "STAFF" ? "Lịch Spa được giao" : "Điều phối lịch Spa")</h1>
+            <p>@(Model.Transfers ? "Chỉ xử lý chuyển khoản thủ công cho Spa độc lập. Mở lịch hẹn để đối chiếu sao kê." : role == "CUSTOMER" ? "Theo dõi lịch hẹn, tiến trình chăm sóc và khoản thanh toán." :
+                role == "STAFF" ? "Mở lịch hẹn để tiếp nhận, chăm sóc hoặc bàn giao bé." : "Duyệt yêu cầu, xếp lịch và phân công nhân viên Spa.")</p>
+        </div>
+        <div class="groom-actions">
+            @if (role == "CUSTOMER") { <a class="groom-button" href="/Customer/Grooming/New">Đặt lịch mới</a> }
+            @if (role == "ADMIN") { <a class="groom-button" href="/Admin/Grooming/Settings">Danh mục &amp; ca làm</a> }
+        </div>
+    </header>
+    @if (Model.Transfers && role == "ADMIN")
+    {
+        <nav class="groom-actions" aria-label="Kênh thanh toán"><a href="/Admin/Finance">Quản lý thanh toán</a><a href="/Admin/OnlinePayments">Thanh toán trực tuyến</a><a href="/Admin/Payments">Chuyển khoản lưu trú</a></nav>
+    }
+    @if (!Model.Transfers && role is ("ADMIN" or "STAFF"))
+    {
+        <div class="groom-toolbar">
+            @if (role == "ADMIN")
+            {
+                <a href="@root" aria-current="@(Model.Calendar ? null : "page")">Yêu cầu cần xử lý</a>
+                <a href="@($"{root}?date={date}")" aria-current="@(Model.Calendar ? "page" : null)">Lịch điều phối</a>
+            }
+            <form method="get" action="@root" class="groom-inline">
+                <label>Ngày <input type="date" name="date" value="@date" required></label>
+                <button type="submit" class="groom-secondary">Xem lịch</button>
+            </form>
+        </div>
+    }
+    @if (Model.Calendar && role == "ADMIN")
+    {
+        <partial name="~/Views/Shared/Grooming/_GroomerTimeline.cshtml" model="Model" />
+    }
+    else
+    {
+        @if (Model.Calendar && Model.Shifts.Length > 0)
+        {
+            <details class="groom-panel groom-shifts">
+                <summary>Giờ làm việc và khoảng nghỉ</summary>
+                <ul>
+                    @foreach (var shift in Model.Shifts)
+                    {
+                        <li><span>@Model.StaffNames.GetValueOrDefault(shift.StaffUserId, "Nhân viên Spa")</span>
+                            <time>@GroomingDisplay.Time(shift.StartsAtUtc)–@GroomingDisplay.Time(shift.EndsAtUtc)</time>
+                            <span>@(shift.IsUnavailable ? "Nghỉ / không khả dụng" : "Giờ làm việc")</span></li>
+                    }
+                </ul>
+            </details>
+        }
+        @if (Model.Appointments.Length == 0)
+        {
+            <p class="groom-empty">@(Model.Transfers ? "Không có khoản chuyển khoản Spa chờ đối soát." : Model.Calendar ? "Chưa có lịch vào ngày này." : role == "ADMIN" ?
+                "Không có yêu cầu đặt hay đổi lịch cần xử lý." : "Bạn chưa có lịch Spa.")</p>
+        }
+        else
+        {
+            <div class="groom-schedule">
+                @foreach (var appointment in Model.Appointments)
+                {
+                    var staff = appointment.StaffUserId is Guid groomer ? Model.StaffNames.GetValueOrDefault(groomer) : null;
+                    <article class="groom-card">
+                        <div class="groom-card-time">
+                            <time datetime="@appointment.StartsAtUtc.ToString("s")Z">@GroomingDisplay.Date(appointment.StartsAtUtc)</time>
+                            @if (Model.Calendar) { <small>Giữ chỗ tới @GroomingDisplay.Time(appointment.ReservedUntilUtc)</small> }
+                        </div>
+                        <div class="groom-card-main">
+                            <h2><a href="@($"{root}/{appointment.Id}")">@appointment.PetName</a></h2>
+                            <p>@(appointment.BookingAddonItemId is null ? "Spa độc lập" : "Trong kỳ lưu trú")@(staff is null ? "" : $" · {staff}")</p>
+                            @if (role == "CUSTOMER") { <small>@GroomingCustomerJourney.From(appointment).Title</small> }
+                        </div>
+                        <div class="groom-card-last">
+                            <span class="groom-status" data-status="@appointment.Status">@GroomingDisplay.Status(appointment.Status)</span>
+                            @if (appointment.RequestedStartUtc is DateTime requested) { <small>Đề nghị @GroomingDisplay.Date(requested)</small> }
+                            @if (role == "CUSTOMER") { <a class="groom-text-action groom-list-detail" href="@($"{root}/{appointment.Id}")" aria-label="Xem lịch Spa của @appointment.PetName">Xem chi tiết</a> }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+    @if (Model.Page > 1 || Model.HasNext)
+    {
+        <nav class="groom-actions groom-pager" aria-label="Trang lịch Spa">
+            @if (Model.Page > 1) { <a href="@PageUrl(Model.Page - 1)">Trang trước</a> }
+            <span aria-current="page">Trang @Model.Page</span>
+            @if (Model.HasNext) { <a href="@PageUrl(Model.Page + 1)">Trang sau</a> }
+        </nav>
+    }
+</section>

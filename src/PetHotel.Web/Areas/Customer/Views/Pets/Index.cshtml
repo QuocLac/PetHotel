@@ -1,0 +1,22 @@
+@model PetHotel.Infrastructure.Application.Pets.PetList
+@{ViewData["Title"]="Các bé của tôi";var archived=ViewData["Archived"] is true;var culture=System.Globalization.CultureInfo.GetCultureInfo("vi-VN");}
+<section class="pet-workspace">
+<header class="pet-page-heading"><div><h1>Các bé của tôi</h1><p>Mỗi bé một cuốn nhật ký. Thông tin, khoảnh khắc và người liên hệ luôn ở gần.</p></div><a class="ws-button ws-button-dark" href="/Customer/Pets/New"><svg class="ph-icon" aria-hidden="true"><use href="#ph-plus"/></svg>Thêm bé mới</a></header>
+<partial name="~/Views/Shared/Components/MyPet/PetJournal/_Feedback.cshtml" model="string.Empty"/>
+<nav class="pet-list-nav" aria-label="Lọc hồ sơ"><a class="ws-button @(!archived ? "ws-button-dark" : "")" href="/Customer/Pets" aria-current="@(!archived?"page":null)">Đang dùng</a><a class="ws-button @(archived ? "ws-button-dark" : "")" href="/Customer/Pets?archived=true" aria-current="@(archived?"page":null)">Đã lưu trữ</a><a class="ws-button" href="/Customer/Contacts">Người liên hệ</a></nav>
+@if(Model.Items.Count==0){
+ <div class="mp-surface pet-empty"><div class="pet-empty-book" aria-hidden="true">MyPet</div><h2>@(archived?"Chưa có hồ sơ lưu trữ":"Một cuốn nhật ký đang chờ bé")</h2><p>@(archived?"Các hồ sơ lưu trữ sẽ ở đây, cùng thông tin và lịch sử được giữ lại.":"Bắt đầu bằng tên, loài, giới tính và cân nặng. Bạn có thể bổ sung ảnh và người liên hệ sau.")</p>@if(!archived){<a class="ph-button" href="/Customer/Pets/New">Tạo hồ sơ đầu tiên</a>}</div>
+}else{
+ <p class="pet-list-summary" role="status">@Model.Total hồ sơ @(archived?"đã lưu trữ":"đang dùng") · Trang @Model.Page / @Math.Max(1,(Model.Total+Model.PageSize-1)/Model.PageSize)</p>
+ <div class="pet-card-grid">
+ @foreach(var pet in Model.Items){
+  <article class="mp-surface pet-card">
+  <a class="pet-card-open" href="/Customer/Pets/@pet.Id" aria-label="Mở nhật ký của @pet.Name"><span class="pet-card-monogram" aria-hidden="true"><svg class="ph-icon"><use href="#ph-paw"/></svg>@if(pet.AvatarMediaAssetId is {} photo){<img class="pet-card-photo" src="/Customer/Pets/@pet.Id/Photos/@photo?size=thumb" alt="" width="72" height="72" loading="lazy" decoding="async" data-list-thumbnail/>}</span><div><h2>@pet.Name</h2><p>@(pet.Species=="DOG"?"Chó":"Mèo") · @pet.WeightKg.ToString("0.##",culture) kg</p><span class="pet-card-link-hint">Mở nhật ký<svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></span></div></a>
+  <details class="pet-card-reference"><summary>Mã hồ sơ<svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron"/></svg></summary><p class="pet-code">@pet.PetCode</p></details>
+  <div class="pet-card-footer"><p class="pet-readiness" data-readiness="@pet.Readiness">@(pet.Readiness=="CONTACT_READY"?"Có người liên hệ khi cần":pet.IsActive?"Chưa chọn liên hệ ưu tiên":"Đã lưu trữ · chỉ xem")</p>@if(pet.IsActive){<a class="ws-button" href="/Customer/Pets/@pet.Id#book-contact-tools">@(pet.Readiness=="CONTACT_READY"?"Xem liên hệ":"Chọn liên hệ")</a>}</div>
+  </article>
+ }
+ </div>
+ @if(Model.Total>Model.PageSize){<nav class="pet-pagination" aria-label="Trang hồ sơ">@if(Model.Page>1){<a class="ws-button" href="/Customer/Pets?archived=@archived.ToString().ToLowerInvariant()&amp;page=@(Model.Page-1)">Trang trước</a>}<span>Trang @Model.Page</span>@if(Model.Page*Model.PageSize<Model.Total){<a class="ws-button" href="/Customer/Pets?archived=@archived.ToString().ToLowerInvariant()&amp;page=@(Model.Page+1)">Trang sau</a>}</nav>}
+}
+</section>

@@ -1,0 +1,59 @@
+@model OrderOnlinePayment
+@{
+    var row = Model.Payment;
+    var path = $"/Customer/OnlinePayments/{row.Id:D}/Query";
+    var step = Model.Status switch
+    {
+        "SUCCEEDED" => "payment-confirmed",
+        "PENDING_PROVIDER" => "payment-pending",
+        "FAILED" or "CANCELLED" or "EXPIRED" => "payment-retry",
+        _ => "payment"
+    };
+}
+<div class="mp-order-payment-content" data-assistant-step="@step">
+    <div class="mp-order-payment-heading">
+        <strong>@OnlinePaymentDisplay.Purpose(row.Purpose)</strong>
+        <strong>@GroomingDisplay.Money(row.Amount)</strong>
+    </div>
+    <span class="mp-journey-status" data-status="@Model.Status">@OnlinePaymentDisplay.Status(Model.Status)</span>
+    <dl class="mp-order-payment-facts">
+        <div><dt>Phương thức</dt><dd>Thanh toán trực tuyến</dd></div>
+        <div><dt>Khởi tạo</dt><dd>@PaymentDisplay.Time(row.CreatedAtUtc)</dd></div>
+        @if (row.ConfirmedAtUtc is DateTime confirmed)
+        {
+            <div><dt>Xác nhận</dt><dd>@PaymentDisplay.Time(confirmed)</dd></div>
+        }
+        @if (row.ProviderTransactionId is { } transaction)
+        {
+            <div><dt>Mã giao dịch</dt><dd>@transaction</dd></div>
+        }
+    </dl>
+    @if (Model.Status == "PENDING_PROVIDER")
+    {
+        <p>Nếu đã thanh toán, hãy chờ xác nhận trước khi thực hiện giao dịch khác.</p>
+    }
+    else if (Model.Status == "DISCREPANCY")
+    {
+        <p>MyPet đang đối chiếu khoản này với chi phí của đơn.</p>
+    }
+    @if (Model.CanCheck)
+    {
+        <form method="post" action="@path">
+            @Html.AntiForgeryToken()
+            <button class="ph-button ph-button-secondary" type="submit">Kiểm tra trạng thái</button>
+        </form>
+    }
+    @if (row.Refunds.Count > 0)
+    {
+        <ul class="mp-order-refunds" aria-label="Khoản hoàn tiền">
+            @foreach (var refund in row.Refunds.OrderByDescending(item => item.ConfirmedAtUtc ?? item.CreatedAtUtc))
+            {
+                <li>
+                    <strong>Hoàn @GroomingDisplay.Money(refund.Amount)</strong>
+                    <span>@OnlinePaymentDisplay.Status(refund.Status)</span>
+                    <time>@PaymentDisplay.Time(refund.ConfirmedAtUtc ?? refund.CreatedAtUtc)</time>
+                </li>
+            }
+        </ul>
+    }
+</div>

@@ -1,0 +1,26 @@
+@model PetHotel.Web.Models.Support.SupportScreen
+@using PetHotel.Web.Models.Support
+@using PetHotel.Infrastructure.Application.Support
+@{ ViewData["Title"] = "Xử lý " + Model.Detail!.Row.Code; var detail = Model.Detail; }
+<section class="sp-workspace sp-ticket"><a class="pi-back" href="/Staff/Support">Trở lại công việc hỗ trợ</a><header class="sp-heading"><div><h1>Hỗ trợ @detail.Row.Name</h1><p>@detail.Row.Code · @SupportScreen.Time(detail.Row.CreatedAt)</p></div><partial name="~/Views/Shared/Components/MyPet/Support/_Status.cshtml" model="detail.Row.Status" /></header>
+<div class="sp-desk sp-desk-with-inbox">
+<nav class="sp-desk-inbox" aria-label="Hội thoại được giao">
+    <header><h2>Hộp thư</h2><a href="/Staff/Support">Tất cả</a></header>
+    @if (Model.Page is { } queue)
+    {
+        <p class="pi-quiet">@queue.Total yêu cầu trong phạm vi được giao</p>
+        @foreach (var item in queue.Rows.OrderByDescending(x => x.UnreadMessages > 0).ThenByDescending(x => x.Id == detail.Row.Id))
+        {
+            <a class="sp-desk-inbox-item @(item.Id == detail.Row.Id ? "is-current" : "")" href="/Staff/Support/@item.Id" aria-current="@(item.Id == detail.Row.Id ? "page" : null)">
+                <strong>@item.Name</strong><span>@(item.Topic.Length > 65 ? item.Topic[..65] + "…" : item.Topic)</span>
+                <small>@SupportRules.Label(item.Status) @if (item.UnreadMessages > 0) { <b>@item.UnreadMessages chưa đọc</b> }</small>
+            </a>
+        }
+        @if (queue.Total > queue.Rows.Count) { <a href="/Staff/Support">Xem danh sách đầy đủ</a> }
+    }
+    else { <p class="pi-quiet">Chưa tải được danh sách. Hội thoại hiện tại vẫn có thể sử dụng.</p> }
+</nav>
+<div class="sp-desk-conversation"><partial name="~/Views/Shared/Components/MyPet/Support/_Conversation.cshtml" model="Model" /></div><div class="sp-desk-sidebar"><article class="sp-message"><h2>Khách cần hỗ trợ</h2><p class="sp-preserve">@detail.Row.Topic</p><dl class="sp-details"><div><dt>Cách liên hệ khách chọn</dt><dd>@SupportRules.Channel(detail.Row.Channel)</dd></div>@if (!string.IsNullOrWhiteSpace(detail.Phone)) { <div><dt>Số điện thoại</dt><dd>@detail.Phone</dd></div> }@if (detail.Email is not null) { <div><dt>Email</dt><dd>@detail.Email</dd></div> }</dl><p class="pi-quiet">Chỉ sử dụng thông tin này để xử lý yêu cầu được giao.</p></article>
+<aside class="sp-actions"><h2>@(detail.Row.Status == "OPEN" ? "Tiếp nhận công việc" : "Ghi nhận kết quả")</h2>@if (Model.Form.Error is not null) { <p class="sp-error" role="alert" data-form-feedback>@Model.Form.Error</p> }<div asp-validation-summary="All" class="sp-validation"></div>
+@if (Model.Tokens.TryGetValue("START", out var start)) { <p>Bắt đầu để MyPet biết bạn đang phụ trách yêu cầu này.</p><form method="post" action="/Staff/Support/@detail.Row.Id/Start">@Html.AntiForgeryToken()<input type="hidden" name="Intent" value="@start" /><button class="ws-button ws-button-dark" type="submit">Bắt đầu xử lý</button></form> }
+@if (Model.Tokens.TryGetValue("RESOLVE", out var resolve)) { <form class="sp-form" method="post" action="/Staff/Support/@detail.Row.Id/Resolve" data-support-form>@Html.AntiForgeryToken()<input type="hidden" name="Intent" value="@resolve" /><label for="resolution">Kết quả trao đổi</label><textarea id="resolution" name="StaffResolutionNote" minlength="10" maxlength="1000" rows="6" required aria-describedby="resolution-hint">@Model.Form.StaffResolutionNote</textarea><small id="resolution-hint">10–1.000 ký tự. Ghi kết quả thực tế; chưa liên hệ được khách thì giữ yêu cầu đang xử lý.</small><button class="ws-button ws-button-dark" type="submit">Hoàn tất xử lý</button></form> }</aside></div></div></section>

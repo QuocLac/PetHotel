@@ -1,0 +1,112 @@
+@using System.Globalization
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Models.Analytics
+@model AdminDashboard
+@{
+    var dashboardPath = "/Home/Admin";
+    var from = Model.Period.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var to = Model.Period.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var query = $"from={from}&to={to}&service={Model.Service}";
+    var report = $"/Admin/Analytics?{query}";
+    var outcomes = $"/Admin/OperatingResults?{query}";
+    var current = Model.Current;
+    var quality = Model.Quality;
+    var support = Model.Support;
+    var visits = Model.OrderStatus.Sum(x => x.Count);
+    var change = AnalyticsPeriod.ChangePercent(current.NetCash, Model.Previous.NetCash);
+    var mix = Model.OrderStatus.GroupBy(x => x.Service).Select(g => new ServiceCount(g.Key,g.Sum(x => x.Count))).OrderByDescending(x => x.Count).ToArray();
+    var cashChart = new DashboardBarChart("Dòng tiền trong kỳ", "Thực thu", "Đã hoàn", DashboardVisuals.Cash(Model.Period,current.Daily), true);
+    var supportChart = new DashboardBarChart("Tiếp nhận và kết thúc yêu cầu", "Yêu cầu mới", "Kết thúc", DashboardVisuals.Support(Model.Period,support.Activity));
+}
+<section class="m7 m7-admin m7-command" data-role-dashboard="ADMIN" data-dashboard-overview>
+    <header class="m7-hero"><div><p class="m7-eyebrow">ĐIỀU HÀNH MYPET</p><h1>Tổng quan kinh doanh</h1><p>@AnalyticsDisplay.Service(Model.Service) · @Model.Period.From.ToString("dd/MM/yyyy") – @Model.Period.To.ToString("dd/MM/yyyy") · Giờ Việt Nam</p></div><div class="m7-hero-actions"><a class="m7-primary" href="@outcomes">Kết quả kinh doanh <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a><a class="m7-secondary" href="@report">Dòng tiền và vận hành</a><a class="m7-secondary" href="/Admin/Pricing">Quản lý bảng giá</a></div></header>
+    <div class="m7-filterbar">
+    <form class="m7-filter" action="@dashboardPath" method="get" aria-label="Lọc báo cáo">
+        <label for="analytics-from">Từ ngày<input id="analytics-from" name="from" type="date" value="@from" required /></label>
+        <label for="analytics-to">Đến ngày<input id="analytics-to" name="to" type="date" value="@to" required /></label>
+        <label for="analytics-service">Dịch vụ
+            <select id="analytics-service" name="service">
+                <option value="all" selected="@(Model.Service == "all")">Tất cả dịch vụ</option>
+                <option value="stay" selected="@(Model.Service == "stay")">Lưu trú</option>
+                <option value="spa" selected="@(Model.Service == "spa")">Spa</option>
+            </select>
+        </label>
+        <button type="submit" class="ws-button ws-button-dark">Xem báo cáo</button>
+    </form>
+    <nav class="m7-range" aria-label="Chọn kỳ nhanh">
+        @foreach (var range in new[] { 7, 30, 90, 365 })
+        {
+            <a href="@(dashboardPath)?days=@range&amp;service=@Model.Service" aria-current="@(Model.Period.Days == range ? "page" : null)">@range ngày</a>
+        }
+    </nav>
+
+    </div>
+    <section class="m7-panel m7-report-directory" aria-labelledby="m7-reports">
+        <header><div><p class="m7-eyebrow">PHÂN TÍCH THEO NHÓM</p><h2 id="m7-reports">Báo cáo &amp; thống kê</h2><p>Các báo cáo giữ nguyên kỳ đang xem. Mỗi nhóm dẫn đến dữ liệu chi tiết tương ứng.</p></div></header>
+        <div class="m7-shortcut-grid">
+            <a href="@outcomes#revenue-report"><span>01</span><div><strong>Doanh thu</strong><small>Giá trị dịch vụ đã bàn giao</small></div></a>
+            <a href="@outcomes#cost-report"><span>02</span><div><strong>Chi phí &amp; lợi nhuận</strong><small>Chi phí phát sinh, phân bổ, biên lợi nhuận</small></div></a>
+            <a href="/Admin/OperatingResults/Trends?@query#prices"><span>03</span><div><strong>Biến động giá</strong><small>Đơn giá đã áp dụng theo kỳ</small></div></a>
+            <a href="/Admin/OperatingResults/Trends?from=@from&amp;to=@to&amp;service=stay#offers"><span>04</span><div><strong>Hiệu quả ưu đãi lưu trú</strong><small>Giá trị giảm và lượt sử dụng</small></div></a>
+            <a href="@(report + "&report=operations")"><span>05</span><div><strong>Vận hành</strong><small>Lịch, công suất và dịch vụ</small></div></a>
+            <a href="/Admin/OperatingResults/Trends?@query#people"><span>06</span><div><strong>Khách hàng</strong><small>Tần suất và khả năng quay lại</small></div></a>
+        </div>
+    </section>
+    @if (Model.Operating is { } operating)
+    {
+        <section class="m7-panel m7-economic-overview" aria-labelledby="m7-economics-title">
+            <header><div><h2 id="m7-economics-title">Kết quả kinh doanh</h2><p>Doanh thu ghi nhận và chi phí phát sinh trong kỳ, khác với dòng tiền thực thu.</p></div><a class="m7-secondary" href="@outcomes">Phân tích chi tiết</a></header>
+            <div class="m7-exec-kpis">
+                <a class="m7-kpi m7-featured" href="@outcomes"><small>Doanh thu thuần</small><strong>@AnalyticsDisplay.Cash(operating.Revenue)</strong><span>Sau giảm trừ doanh thu</span></a>
+                <a class="m7-kpi" href="@outcomes"><small>Chi phí ghi nhận</small><strong>@(operating.ExpenseLimitReached ? "Chưa đủ dữ liệu" : AnalyticsDisplay.Cash(operating.Cost))</strong><span>@(operating.CostsComplete ? "Đã chốt chi phí trong kỳ" : "Chưa chốt đầy đủ chi phí")</span></a>
+                <a class="m7-kpi" href="@outcomes"><small>Lợi nhuận vận hành</small><strong>@(operating.Profit is decimal profit ? AnalyticsDisplay.Cash(profit) : "Chưa xác định")</strong><span>@(operating.Complete ? "Doanh thu thuần trừ chi phí" : "Chờ chốt và phân bổ chi phí")</span></a>
+                <a class="m7-kpi" href="@outcomes"><small>Biên lợi nhuận</small><strong>@(operating.Margin is decimal margin ? AnalyticsDisplay.Number(margin) + "%" : "—")</strong><span>So với doanh thu thuần</span></a>
+            </div>
+            @if (!operating.Complete) { <p class="m7-empty">@(operating.ExpenseLimitReached ? "Kỳ báo cáo có quá nhiều khoản chi. Hãy chọn khoảng thời gian ngắn hơn." : !operating.CostsComplete ? "Chi phí chưa được chốt cho toàn bộ kỳ. Chưa thể xác định lợi nhuận đầy đủ." : "Chi phí dùng chung chưa được phân bổ đầy đủ cho dịch vụ đang xem.")</p> }
+        </section>
+    }
+    <div class="m7-exec-kpis">
+        <a class="m7-kpi m7-featured" href="@(report + "&report=finance")"><small>Tiền thực thu</small><strong>@AnalyticsDisplay.Cash(current.Received)</strong><span>Thu ròng: @AnalyticsDisplay.Cash(current.NetCash)</span><span>@(change is decimal delta ? $"{AnalyticsDisplay.Number(delta)}% thu ròng so với kỳ trước" : "Thu ròng kỳ trước bằng 0")</span></a>
+        <a class="m7-kpi" href="@outcomes"><small>Giá trị đã hoàn thành</small><strong>@AnalyticsDisplay.Cash(current.Delivered)</strong><span>Theo ngày bàn giao dịch vụ</span></a>
+        <a class="m7-kpi" href="/Admin/Finance"><small>Còn phải thu</small><strong>@AnalyticsDisplay.Cash(current.Outstanding)</strong><span>Số dư của đơn tạo trong kỳ</span></a>
+        <a class="m7-kpi" href="@(report + "&report=operations")"><small>Đơn và lịch hẹn</small><strong>@visits</strong><span>Phát sinh trong kỳ</span></a>
+        <a class="m7-kpi" href="@(report + "&report=operations")"><small>Công suất phòng</small><strong>@(Model.Service != "spa" && Model.Occupancy.Percent is decimal roomPercent ? AnalyticsDisplay.Number(roomPercent) + "%" : "—")</strong><span>@(Model.Service == "spa" ? "Không áp dụng cho Spa" : Model.Occupancy.UnavailableReason ?? (Model.Occupancy.CoverageStartUtc is DateTime covered && covered > Model.Period.StartUtc ? "Kỳ đo một phần · từ " + AnalyticsDisplay.DateTimeLocal(covered) : "Theo giờ phòng sử dụng"))</span>
+            @if (Model.Service != "spa" && Model.Occupancy.OccupiedHours is decimal used) { <span>@AnalyticsDisplay.Number(used) giờ sử dụng trong kỳ</span> }</a>
+        <a class="m7-kpi" href="@(report + "&report=support")"><small>Hỗ trợ đang mở</small><strong>@support.Open</strong><span>@support.Unassigned chưa phân công · Tất cả dịch vụ, tạo trong kỳ</span></a>
+    </div>
+    <div class="m7-exec-grid">
+        <section class="m7-panel"><header><div><h2>Dòng tiền</h2><p>Giao dịch xác nhận trong kỳ · VND</p></div><a class="m7-more" href="@(report + "&report=finance")">Chi tiết</a></header>
+            <partial name="~/Views/Shared/Components/MyPet/_DashboardBars.cshtml" model="cashChart"/>
+            <div class="m7-stat-strip"><div><small>Đã hoàn</small><strong>@AnalyticsDisplay.Cash(current.Refunded)</strong></div><div><small>Chờ đối soát</small><strong>@AnalyticsDisplay.Cash(current.Pending)</strong></div></div>
+        </section>
+        <section class="m7-panel"><header><div><h2>Cơ cấu đơn dịch vụ</h2><p>Đơn và lịch hẹn tạo trong kỳ</p></div><a class="m7-more" href="@(report + "&report=operations")">Chi tiết</a></header>
+            @if (visits == 0) { <div class="m7-empty"><p>Chưa có đơn trong kỳ.</p></div> }
+            else {
+                <div class="m7-mix-total"><strong>@visits</strong><span>đơn và lịch hẹn</span></div>
+                <ul class="m7-bars m7-mix-bars">@foreach (var item in mix) { <li><span>@AnalyticsDisplay.Service(item.Name)</span><meter min="0" max="@visits" value="@item.Count" aria-label="@AnalyticsDisplay.Service(item.Name)"></meter><strong>@item.Count · @AnalyticsDisplay.Number(100m * item.Count / visits)%</strong></li> }</ul>
+            }
+            <div class="m7-stat-strip"><div><small>Khách mới</small><strong>@Model.Registered</strong></div><div><small>Khách đã sử dụng</small><strong>@Model.Served</strong></div></div>
+        </section>
+    </div>
+    <div class="m7-exec-grid">
+        <section class="m7-panel"><header><div><h2>Chăm sóc khách hàng</h2><p>Tất cả dịch vụ · Theo kỳ</p></div><a class="m7-more" href="@(report + "&report=support")">Báo cáo</a></header>
+            <div class="m7-stat-strip"><div><small>Yêu cầu mới</small><strong>@support.New</strong></div><div><small>Kết thúc</small><strong>@support.Resolved</strong></div><div><small>Phản hồi trung vị</small><strong>@AnalyticsDisplay.Number(support.ResponseMedian) <small>phút</small></strong></div></div>
+            <partial name="~/Views/Shared/Components/MyPet/_DashboardBars.cshtml" model="supportChart"/>
+        </section>
+        <section class="m7-panel"><header><div><h2>Điều hành cần chú ý</h2><p>Đi tới hàng đợi xử lý</p></div></header>
+            <div class="m7-action-list m7-priorities">
+                <a class="m7-action" href="/Admin/Finance"><span class="m7-notice-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-shield"/></svg></span><span><strong>Khoản thu chờ đối soát</strong><small>@AnalyticsDisplay.Cash(current.Pending)</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+                <a class="m7-action @(Model.OpenIncidents > 0 ? "is-urgent" : "")" href="/Admin/Work?filter=incident"><span class="m7-notice-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-info"/></svg></span><span><strong>Sự cố lưu trú còn mở</strong><small>@Model.OpenIncidents phát sinh trong kỳ</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+                <a class="m7-action @(support.Unassigned > 0 ? "is-urgent" : "")" href="/Admin/Support"><span class="m7-notice-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone"/></svg></span><span><strong>Hỗ trợ chưa phân công</strong><small>@support.Unassigned yêu cầu tạo trong kỳ</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+                <a class="m7-action" href="/Admin/Reviews"><span class="m7-notice-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg></span><span><strong>Đánh giá chưa phản hồi</strong><small>@(quality.Total - quality.Replied) đánh giá công khai trong kỳ</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+            </div>
+        </section>
+    </div>
+    <div class="m7-exec-grid">
+        <section class="m7-panel"><header><div><h2>Chất lượng dịch vụ</h2><p>@quality.Total đánh giá công khai trong kỳ</p></div><a class="m7-more" href="@(report + "&report=quality")">Chi tiết</a></header>
+            @if (quality.Total == 0) { <div class="m7-empty"><p>Chưa có đánh giá công khai.</p></div> }
+            else { <div class="m7-mix-total"><strong>@AnalyticsDisplay.Number(quality.Average)<small>/5</small></strong><span>Điểm trung bình</span></div><ul class="m7-bars m7-rating-bars">@foreach (var star in quality.Stars.OrderByDescending(x => x.Rating)) { <li><span>@star.Rating sao</span><meter min="0" max="@quality.Total" value="@star.Count" aria-label="@star.Rating sao"></meter><strong>@star.Count</strong></li> }</ul> }
+        </section>
+        <partial name="~/Views/Shared/Components/MyPet/_DashboardNotices.cshtml" model="Model.Notices"/>
+    </div>
+</section>

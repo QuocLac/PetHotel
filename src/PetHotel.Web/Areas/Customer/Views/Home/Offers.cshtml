@@ -1,0 +1,38 @@
+@using PetHotel.Web.Models.Analytics
+@model PetHotel.Infrastructure.Application.Analytics.CustomerVoucherPage
+@{
+    ViewData["Title"] = "Ưu đãi của tôi";
+    var tabs = new[] { ("available","Có thể sử dụng"), ("reserved","Đang giữ lượt"), ("used","Đã áp dụng"), ("released","Đã giải phóng") };
+}
+<section class="m7 m7-customer m7-voucher-wallet">
+    <header class="m7-hero"><div><p class="m7-eyebrow">KHÔNG GIAN MYPET</p><h1>Ưu đãi của tôi</h1><p>Tìm ưu đãi lưu trú và theo dõi lượt sử dụng gắn với đơn của bạn.</p></div><div class="m7-hero-actions"><a class="m7-primary" href="/Stay/Search">Đặt lưu trú</a><a class="m7-secondary" href="/Home/Customer">Tổng quan</a></div></header>
+    <section class="m7-panel">
+        <nav class="m7-range" aria-label="Danh mục ưu đãi">
+            @foreach(var item in tabs){<a href="/Customer/Offers?tab=@item.Item1" aria-current="@(Model.Tab==item.Item1?"page":null)">@item.Item2</a>}
+        </nav>
+        @if(Model.Tab=="available")
+        {
+            <p>Ưu đãi công khai phù hợp với tài khoản. Ngày gửi bé, tiền phòng và điều kiện cụ thể sẽ được kiểm tra khi báo giá. Bạn có thể chọn tự tìm ưu đãi có lợi nhất hoặc nhập mã riêng.</p>
+            @if(Model.Offers.Count==0){<div class="m7-empty"><h2>Chưa có ưu đãi phù hợp</h2><p>Bạn vẫn có thể xem giá và chọn lịch lưu trú.</p><a class="m7-secondary" href="/Stay/Search">Khám phá phòng</a></div>}
+            <div class="m7-voucher-grid">@foreach(var offer in Model.Offers){<partial name="_OfferCard" model="offer" />}</div>
+        }
+        else
+        {
+            @if(Model.History.Count==0){<p>Chưa ghi nhận lượt ưu đãi trong nhóm này.</p>}
+            <div class="m7-voucher-history">
+            @foreach(var use in Model.History)
+            {
+                <article class="m7-voucher">
+                    <span class="m7-voucher-art"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg></span>
+                    <div class="m7-voucher-copy"><h3>@use.Name</h3><span class="m7-voucher-code">@use.Code</span><span>Giá trị ghi nhận: @AnalyticsDisplay.Cash(use.Discount)</span><small>Đơn @use.BookingCode · @AnalyticsDisplay.DateTimeLocal(use.RecordedAtUtc)</small><small>@(Model.Tab=="reserved"?"Đang giữ lượt cho yêu cầu chờ xác nhận":Model.Tab=="used"?"Đã áp dụng trên đơn":"Đã giải phóng; điều kiện dùng lại được kiểm tra khi đặt lịch")</small><div class="m7-links"><a class="m7-secondary" href="/Customer/Bookings/@use.BookingId">Xem đơn lưu trú</a></div></div>
+                </article>
+            }
+            </div>
+        }
+        <nav class="m7-links" aria-label="Phân trang ưu đãi">
+            @if(Model.Page>1){<a class="m7-secondary" href="/Customer/Offers?tab=@Model.Tab&amp;page=@(Model.Page-1)">Trang trước</a>}
+            <span>Trang @Model.Page</span>
+            @if(Model.More&&Model.Page<500){<a class="m7-secondary" href="/Customer/Offers?tab=@Model.Tab&amp;page=@(Model.Page+1)">Trang tiếp</a>}
+        </nav>
+    </section>
+</section>

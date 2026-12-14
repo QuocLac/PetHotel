@@ -1,0 +1,12 @@
+@model PetHotel.Web.Models.Support.SupportScreen
+@using PetHotel.Web.Models.Support
+@using PetHotel.Infrastructure.Application.Support
+@{ ViewData["Title"] = "Lời nhắn " + Model.Detail!.Row.Code; var detail = Model.Detail; }
+<section class="sp-workspace sp-ticket"><a class="pi-back" href="/Customer/Support">Trở lại yêu cầu của tôi</a><header class="sp-heading"><div><h1>Chi tiết yêu cầu hỗ trợ</h1><p>@detail.Row.Code · @SupportScreen.Time(detail.Row.CreatedAt)</p></div><partial name="~/Views/Shared/Components/MyPet/Support/_Status.cshtml" model="detail.Row.Status" /></header>
+<partial name="~/Views/Shared/Components/MyPet/Support/_Conversation.cshtml" model="Model" />
+<div class="sp-detail-layout"><article class="sp-message"><h2>Nội dung đã gửi</h2><p class="sp-preserve">@detail.Row.Topic</p><dl class="sp-details"><div><dt>Người liên hệ</dt><dd>@detail.Row.Name</dd></div>@if (!string.IsNullOrWhiteSpace(detail.Phone)) { <div><dt>Số điện thoại</dt><dd>@detail.Phone</dd></div> }<div><dt>Cách liên hệ</dt><dd>@SupportRules.Channel(detail.Row.Channel)</dd></div>@if (detail.Email is not null) { <div><dt>Email</dt><dd>@detail.Email</dd></div> }</dl></article>
+<aside class="sp-actions"><h2>Bước tiếp theo</h2><p>@(detail.Row.Status switch { "OPEN" => "MyPet đã tiếp nhận lời nhắn và sẽ phân công người hỗ trợ bạn.", "IN_PROGRESS" => detail.Row.Channel == "LIVE_CHAT" ? "Nhân viên đang hỗ trợ bạn trong hội thoại." : "Nhân viên đang xử lý và sẽ liên hệ qua kênh bạn đã chọn.", "RESOLVED" => "MyPet đã ghi nhận kết quả xử lý yêu cầu này.", _ => "Yêu cầu đã đóng. Nếu cần hỗ trợ thêm, bạn có thể gửi lời nhắn mới." })</p>
+@if (detail.ResolvedAt is { } resolved) { <p>Đã xử lý: @SupportScreen.Time(resolved)</p> }@if (detail.ClosedAt is { } closed) { <p>Đã đóng: @SupportScreen.Time(closed)</p> }
+@if (Model.Form.Error is not null) { <p class="sp-error" role="alert" data-form-feedback>@Model.Form.Error</p> }
+@if (Model.Tokens.TryGetValue("CANCEL", out var token)) { <details class="sp-secondary-action"><summary>Tôi không cần hỗ trợ nữa</summary><p>Yêu cầu sẽ đóng và vẫn được lưu trong lịch sử của bạn.</p><form method="post" action="/Customer/Support/@detail.Row.Id/Cancel">@Html.AntiForgeryToken()<input type="hidden" name="Intent" value="@token" /><button class="ws-button ws-button-light" type="submit">Xác nhận đóng yêu cầu</button></form></details> }
+<a class="ws-button ws-button-light" href="/Contact" data-open-support>Gửi yêu cầu khác</a></aside></div></section>

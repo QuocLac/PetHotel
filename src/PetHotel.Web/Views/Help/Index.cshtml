@@ -1,0 +1,33 @@
+@model PetHotel.Web.Models.Help.HelpScreen
+@{
+    ViewData["Title"] = "Trung tâm trợ giúp";
+    var groups = Model.Articles.GroupBy(x => x.Category).ToArray();
+}
+<div class="pi-page mp-help">
+    <header class="mp-help-hero"><div><p class="mp-help-kicker">TRUNG TÂM TRỢ GIÚP MYPET</p><h1>Bạn cần hỗ trợ điều gì?</h1><p>Hướng dẫn từng bước về đặt dịch vụ, chăm sóc, thanh toán và tài khoản.</p>
+    <form method="get" action="/Help" class="mp-help-search" role="search"><label class="visually-hidden" for="help-query">Tìm câu hỏi</label><svg class="ph-icon" aria-hidden="true"><use href="#ph-search"/></svg><input id="help-query" type="search" name="q" maxlength="100" value="@Model.Query" placeholder="Ví dụ: đặt phòng, tiền cọc, đổi lịch…"/><button class="ws-button ws-button-dark" type="submit">Tìm hướng dẫn</button></form></div><span class="mp-help-hero-icon" aria-hidden="true"><svg class="ph-icon"><use href="#ph-info"/></svg></span></header>
+    <nav class="mp-help-quick" aria-label="Truy cập nhanh"><a href="/Stay/Search"><svg class="ph-icon" aria-hidden="true"><use href="#ph-home"/></svg><span><strong>Đặt lưu trú</strong><small>Tìm phòng theo giờ hoặc qua đêm</small></span></a><a href="/Grooming"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg><span><strong>Spa & Grooming</strong><small>Dịch vụ và lịch chăm sóc</small></span></a><a href="/Policies"><svg class="ph-icon" aria-hidden="true"><use href="#ph-shield"/></svg><span><strong>Chính sách</strong><small>Điều kiện và quyền riêng tư</small></span></a><a href="/Contact" data-open-support><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone"/></svg><span><strong>Gặp nhân viên</strong><small>Trao đổi trực tiếp với MyPet</small></span></a></nav>
+    @if(Model.Query.Length > 0) { <div class="mp-help-result"><strong>@(Model.Articles.Count + Model.ApprovedFaq.Count) kết quả cho “@Model.Query”</strong><a href="/Help" class="ws-button ws-button-light">Xóa tìm kiếm</a></div> }
+    <div class="mp-help-layout">
+        <nav class="mp-help-index" aria-label="Chủ đề trợ giúp"><h2>Chủ đề</h2>@for (var index=0;index<groups.Length;index++){<a href="#help-group-@index">@groups[index].Key <span>@groups[index].Count()</span></a>}<a href="#approved-faq">Câu hỏi thường gặp</a><a href="#help-contact">Hỗ trợ thêm</a></nav>
+        <div class="mp-help-content">
+            @if (groups.Length == 0 && Model.ApprovedFaq.Count == 0) { <section class="mp-help-card"><h2>Chưa tìm thấy hướng dẫn phù hợp</h2><p>Thử từ khóa ngắn hơn hoặc liên hệ MyPet để được giải đáp.</p><a class="ws-button ws-button-dark" href="/Contact">Liên hệ</a></section> }
+            @for (var index=0;index<groups.Length;index++)
+            {
+                var group = groups[index];
+                <section id="help-group-@index" class="mp-help-card"><header><h2>@group.Key</h2><p>@group.Count() hướng dẫn</p></header>
+                    @foreach (var article in group)
+                    {
+                        <details class="mp-help-item" id="@article.Id"><summary><span>@article.Question</span><svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron"/></svg></summary><div class="mp-help-answer"><p>@article.Answer</p><h3>Cách thực hiện</h3><ol>@foreach(var step in article.Steps){<li>@step</li>}</ol><a class="ws-button ws-button-light" href="@article.Link">@article.LinkText <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a></div></details>
+                    }
+                </section>
+            }
+            <section class="mp-help-card" id="approved-faq"><header><h2>Câu hỏi thường gặp</h2><p>Nội dung được MyPet công bố</p></header>
+                @if (Model.FaqUnavailable) { <p>Chưa tải được các câu hỏi đã công bố. Bạn vẫn có thể sử dụng hướng dẫn ở trên.</p> }
+                else if(Model.ApprovedFaq.Count == 0){<p>Chưa có câu hỏi đã công bố phù hợp. Xem hướng dẫn theo chủ đề hoặc liên hệ MyPet.</p>}
+                @foreach(var item in Model.ApprovedFaq){<details class="mp-help-item"><summary><span>@item.DisplayTitle</span><svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron"/></svg></summary><div class="mp-help-answer">@foreach(var paragraph in item.Body.Split('\n',StringSplitOptions.RemoveEmptyEntries)){<p>@paragraph</p>}<a class="pi-text-link" href="/Policies/@item.Code/@item.Version">Xem nội dung chính thức</a></div></details>}
+            </section>
+            <aside id="help-contact" class="mp-help-card mp-help-contact"><div><h2>Bạn vẫn cần hỗ trợ?</h2><p>Trao đổi với nhân viên để được kiểm tra nhu cầu cụ thể. Hướng dẫn sử dụng không thay thế điều kiện dịch vụ tại thời điểm đặt.</p></div><a class="ws-button ws-button-dark" href="/Contact" data-open-support>Liên hệ nhân viên</a></aside>
+        </div>
+    </div>
+</div>

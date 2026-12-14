@@ -1,0 +1,218 @@
+.mp-journey {
+    --journey-edge: color-mix(in srgb, var(--mp-sapphire) 14%, transparent);
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+    align-items: stretch;
+    isolation: isolate;
+    max-inline-size: 72rem;
+    margin: clamp(1rem, 3vw, 2.75rem) auto;
+    border: 1px solid var(--journey-edge);
+    border-radius: var(--mp-radius-xl);
+    background: var(--mp-sky-pure);
+    box-shadow: var(--hotel-elevation);
+}
+
+.mp-journey .mp-journey-content {
+    min-inline-size: 0;
+    max-inline-size: none;
+    margin: 0;
+    padding: clamp(1.35rem, 4vw, 3.5rem);
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    box-shadow: none;
+}
+
+.mp-journey-content h1 {
+    max-inline-size: 17ch;
+    margin: .45em 0 .35em;
+    font-family: var(--mp-font-display);
+    font-size: clamp(2rem, 4vw, 3.6rem);
+    font-weight: 650;
+    letter-spacing: -.045em;
+    line-height: 1.1;
+    text-wrap: balance;
+}
+
+.mp-journey-content > p { max-inline-size: 48ch; }
+
+.mp-journey-art {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-block-size: 28rem;
+    margin: .45rem .45rem .45rem 0;
+    border-radius: 0 calc(var(--mp-radius-xl) - .45rem) calc(var(--mp-radius-xl) - .45rem) 0;
+    background: radial-gradient(ellipse at 68% 24%, var(--mp-azure) 0%, transparent 59%), var(--mp-sapphire);
+    perspective: 850px;
+}
+
+.mp-journey-arches {
+    position: absolute;
+    z-index: -1;
+    inset: -12% 6% 5%;
+    border-radius: 50% 50% 0 0;
+    background: repeating-radial-gradient(ellipse at 49% 72%, transparent 0 24px, color-mix(in srgb, var(--mp-peach-glow) 33%, transparent) 25px, transparent 26px 39px);
+    transform: rotate(-17deg) scale(1.2);
+    mask-image: linear-gradient(var(--mp-sapphire), transparent 98%);
+}
+
+.mp-journey-portrait {
+    position: absolute;
+    z-index: 1;
+    inset: 10% 13% 11% 16%;
+    overflow: hidden;
+    border: 1px solid var(--mp-peach-glow);
+    border-radius: 49% 49% 13px 13px;
+    background: var(--mp-azure);
+    box-shadow: 0 2rem 3rem -1.25rem color-mix(in srgb, var(--mp-ink) 82%, transparent);
+    transform: rotateY(-8deg) rotateZ(-4deg);
+}
+
+.mp-journey-portrait img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center; }
+.mp-journey-portrait::after { position: absolute; inset: 0; background: linear-gradient(150deg, var(--mp-glass-soft), transparent 32%, color-mix(in srgb, var(--mp-sapphire) 34%, transparent)); content: ''; }
+
+.mp-journey-mark {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    z-index: 2;
+    inset: auto 10% 7% auto;
+    inline-size: clamp(3rem, 8vw, 6rem);
+    aspect-ratio: 1;
+    border: 1px solid var(--mp-sky-pure);
+    border-radius: 50%;
+    background: linear-gradient(150deg, var(--mp-sky-warm), var(--mp-peach-glow));
+    color: var(--mp-sapphire);
+    box-shadow: 0 .55rem 0 color-mix(in srgb, var(--mp-peach-glow) 47%, var(--mp-sapphire)), 0 1rem 2rem color-mix(in srgb, var(--mp-sapphire) 70%, transparent);
+    transform: rotate(-14deg);
+}
+
+.mp-journey-mark .ph-icon { inline-size: 50%; block-size: 50%; }
+.mp-journey-canvas { position: absolute; z-index: 3; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; opacity: 0; }
+.mp-journey-art[data-scene-ready] .mp-journey-canvas { opacity: 1; }
+.mp-journey-art[data-scene-ready] .mp-journey-mark { opacity: 0; }
+
+.mp-journey-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    max-inline-size: 100%;
+    margin: 0 0 .7rem;
+    padding: .38rem .72rem;
+    border-radius: 999px;
+    background: var(--mp-sky-base);
+    color: var(--mp-sapphire);
+    font-weight: 750;
+    font-size: .85rem;
+}
+
+.mp-journey-status[data-status="SUCCEEDED"] { background: var(--mp-sapphire); color: var(--mp-sky-pure); }
+.mp-journey-status[data-status="FAILED"], .mp-journey-status[data-status="CANCELLED"], .mp-journey-status[data-status="EXPIRED"] { background: var(--mp-danger-surface); color: var(--mp-danger); }
+.mp-journey-status .ph-icon { flex: none; inline-size: 1rem; block-size: 1rem; }
+
+.mp-journey-amount { display: block; margin: .38em 0 .65em; color: var(--mp-sapphire); font-family: var(--mp-font-display); font-size: clamp(2rem, 5vw, 3.75rem); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.045em; }
+.mp-journey-content .mp-online-facts > div { border-block-start: 1px solid var(--journey-edge); padding-block-start: .72rem; }
+.mp-journey-content .mp-online-facts dt { color: var(--mp-ink-secondary); }
+
+.mp-vnpay-checkout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .8rem;
+    padding: .8rem;
+    margin-block: 1rem;
+    border: 1px solid var(--mp-surface-line);
+    border-radius: var(--mp-radius-md);
+    background: linear-gradient(110deg, var(--mp-sky-base), var(--mp-sky-pure));
+}
+
+.mp-vnpay-checkout .ph-button { flex: 1; justify-content: space-between; gap: 1rem; white-space: normal; text-align: start; }
+.mp-vnpay-checkout .ph-icon { inline-size: 1.15rem; block-size: 1.15rem; flex: none; }
+
+.mp-order-payment { scroll-margin-top: 6.5rem; }
+.mp-order-payment:target { outline: 2px solid var(--mp-azure); outline-offset: .3rem; border-radius: var(--mp-radius-sm); }
+.mp-order-payment-content { min-width: 0; width: 100%; }
+.mp-order-payment-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; margin-block-end: .45rem; }
+.mp-order-payment-facts { display: grid; gap: .36rem; margin: 0; }
+.mp-order-payment-facts > div { display: flex; flex-wrap: wrap; gap: .2rem .8rem; justify-content: space-between; }
+.mp-order-payment-facts dd { margin: 0; overflow-wrap: anywhere; }
+.mp-order-payment-content > p, .mp-order-payment-content > form { margin-block: .6rem 0; }
+.mp-order-refunds { padding-inline-start: 1.2rem; }
+
+.mp-bank-transfer {
+    display: grid;
+    gap: .7rem;
+    margin-block: 1rem;
+    padding: clamp(.85rem, 2vw, 1.25rem);
+    border: 1px solid var(--mp-surface-line);
+    border-radius: var(--mp-radius-md);
+    background: var(--mp-sky-warm);
+}
+.mp-bank-transfer h3, .mp-bank-details, .mp-bank-note { margin: 0; }
+.mp-bank-transfer h3 { color: var(--mp-sapphire); font-family: var(--mp-font-display); font-size: 1.18rem; }
+.mp-bank-details > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem .8rem; padding-block: .42rem; border-block-end: 1px solid var(--mp-surface-line); }
+.mp-bank-details dt { color: var(--mp-ink-secondary); }
+.mp-bank-details dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .5rem; margin: 0; overflow-wrap: anywhere; }
+.mp-bank-copy { padding: .24rem .45rem; border: 1px solid var(--mp-surface-line); border-radius: .5rem; background: white; color: var(--mp-sapphire); font: inherit; font-size: .78rem; cursor: pointer; }
+.mp-bank-copy:hover { background: var(--mp-sky-base); }
+.mp-bank-note { color: var(--mp-ink-secondary); }
+
+.auth-shell .mp-login-button { inline-size: 100%; min-block-size: 48px; border: 1px solid var(--mp-sapphire); background: white; color: var(--mp-sapphire); transition: background-color var(--mp-motion-fast), box-shadow var(--mp-motion-fast); }
+.auth-shell .mp-login-button:hover, .auth-shell .mp-login-button:active { background: var(--mp-sky-base); color: var(--mp-sapphire); }
+.auth-shell .mp-login-button:focus-visible { outline: 2px solid var(--mp-sapphire); outline-offset: 3px; }
+.auth-external .mp-google-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .75rem;
+    inline-size: 100%;
+    min-block-size: 48px;
+    margin-block-start: .9rem;
+    padding: .65rem 1rem;
+    border: 1px solid #29614c;
+    border-radius: .8rem;
+    background: #fff;
+    color: #174536;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.auth-external .mp-google-button:hover { background: #f2faf5; box-shadow: 0 3px 10px #17453615; }
+.auth-external .mp-google-button:focus-visible { outline: 2px solid #29614c; outline-offset: 3px; }
+.mp-google-logo { flex: none; }
+
+.booking-itinerary.mp-booking-checkpoint {
+    background: radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--mp-azure) 82%, transparent), transparent 65%), var(--mp-sapphire);
+    box-shadow: var(--hotel-elevation);
+}
+
+.mp-booking-checkpoint > h2 { font-family: var(--mp-font-display); font-size: clamp(1.65rem, 3vw, 2.4rem); letter-spacing: -.04em; }
+.mp-booking-checkpoint .booking-total { font-variant-numeric: tabular-nums; }
+.mp-booking-checkpoint .booking-total strong { font-family: var(--mp-font-display); font-size: clamp(1.7rem, 3.2vw, 2.55rem); letter-spacing: -.05em; }
+
+.groom-page-head.mp-spa-heading {
+    padding: clamp(1.35rem, 5vw, 4rem);
+    min-block-size: clamp(11rem, 20vw, 17rem);
+    border: 1px solid var(--mp-surface-line);
+    border-radius: var(--mp-radius-xl);
+    background: linear-gradient(90deg, var(--mp-sky-pure) 0 23%, color-mix(in srgb, var(--mp-sky-pure) 88%, transparent) 52%, transparent 88%), url('/images/mypet/mypet-spa-01-hydro-wellness.jpg') center 53% / cover;
+    box-shadow: var(--hotel-elevation);
+}
+
+.mp-spa-heading p { max-inline-size: 39ch; }
+
+@media (max-width: 720px) {
+    .mp-journey { grid-template-columns: minmax(0, 1fr); }
+    .mp-journey-art { min-block-size: 0; aspect-ratio: 16 / 7; margin: 0 .4rem .4rem; border-radius: 0 0 calc(var(--mp-radius-xl) - .4rem) calc(var(--mp-radius-xl) - .4rem); }
+    .mp-journey-portrait { inset: 7% 28% -17%; }
+    .mp-journey-mark { inset-inline-end: 24%; }
+    .groom-page-head.mp-spa-heading { background-position: center, 65% center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mp-journey-canvas { display: none; }
+    .mp-journey-art[data-scene-ready] .mp-journey-mark { opacity: 1; }
+}

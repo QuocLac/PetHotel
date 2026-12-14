@@ -1,0 +1,67 @@
+@model PetHotel.Infrastructure.Application.Pets.WorkQueuePage
+@using Microsoft.AspNetCore.Http
+@using PetHotel.Web.Models.Bookings
+@{
+    ViewData["Title"] = "Việc cần ưu tiên";
+    var area = User.IsInRole("ADMIN") ? "Admin" : "Staff";
+    var path = $"/{area}/Work";
+    var filters = new (string Key, string Label)[] {
+        ("urgent", "Sự cố nghiêm trọng"), ("incident", "Sự cố đang mở"), ("care", "Chưa có nhật ký hôm nay"),
+        ("arrival", "Sắp đến hạn nhận"), ("departure", "Sắp đến hạn trả")
+    };
+    string PageUrl(int number) => path + QueryString.Create(new Dictionary<string, string?>
+        { ["q"] = Model.Q, ["filter"] = Model.Filter, ["page"] = number.ToString() }.Where(x => x.Value is not null)) + "#stay-work-results";
+}
+<section class="booking-page booking-operations" aria-labelledby="stay-work-title">
+    <header class="booking-page-head">
+        <a class="booking-back" href="/@area/Bookings">← Danh sách lưu trú</a>
+        <h1 id="stay-work-title">Việc cần ưu tiên</h1>
+        <p>@(area == "Staff" ? "Theo dõi các bé được giao cho bạn." : "Ưu tiên sự cố đang mở và các ca sắp nhận, trả.")</p>
+    </header>
+    <form class="booking-surface booking-list-filters" method="get" action="@path">
+        <div class="booking-filter-fields">
+            <label>Mã đơn, tên bé hoặc mã sự cố<input type="search" name="q" value="@Model.Q" maxlength="100" /></label>
+            <label>Công việc<select name="filter"><option value="">Tất cả công việc</option>
+                @foreach (var choice in filters)
+                { <option value="@choice.Key" selected="@(Model.Filter == choice.Key)">@choice.Label</option> }
+            </select></label>
+        </div>
+        <div class="booking-filter-actions">
+            <button class="ws-button ws-button-dark booking-button" type="submit">Tìm công việc</button>
+            <a href="@path" class="booking-text-link">Đặt lại</a>
+        </div>
+    </form>
+    <p id="stay-work-results" class="booking-result-count" role="status">@Model.Total kết quả</p>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="booking-empty">Chưa có công việc phù hợp với bộ lọc.</p>
+    }
+    <div class="booking-list">
+        @foreach (var item in Model.Items)
+        {
+            var booking = $"/{area}/Bookings/{item.BookingId}";
+            var allocated = item.State == "ALLOCATED";
+            var target = $"{booking}/{(allocated ? "Intake" : "Care")}/{item.ItemId}";
+            <article class="booking-surface stay-notification">
+                <div>
+                    <h2>@item.PetName</h2>
+                    <p class="payment-note"><a class="booking-text-link" href="@booking">@item.BookingCode</a>
+                        · Nhận @BookingDisplay.Date(item.Arrival) · Trả @BookingDisplay.Date(item.Departure)</p>
+                    @if (item.Urgent) { <span class="booking-pill" data-tone="waiting">Sự cố nghiêm trọng</span> }
+                    else if (item.OpenIncident) { <span class="booking-pill" data-tone="waiting">Sự cố đang mở</span> }
+                    @if (item.NoCareToday) { <span class="booking-pill">Chưa có nhật ký hôm nay</span> }
+                    @if (item.Due) { <span class="booking-pill" data-tone="neutral">@(allocated ? "Cần kiểm tra lịch nhận" : "Cần kiểm tra lịch trả")</span> }
+                </div>
+                <a class="booking-text-link" href="@target">@(allocated ? "Hồ sơ tiếp nhận" : "Chăm sóc trong ca") →</a>
+            </article>
+        }
+    </div>
+    @if (Model.Pages > 1)
+    {
+        <nav class="booking-pagination" aria-label="Các trang công việc">
+            @if (Model.Page > 1) { <a href="@PageUrl(Model.Page - 1)">← Trang trước</a> }
+            <span aria-current="page">Trang @Model.Page / @Model.Pages</span>
+            @if (Model.Page < Model.Pages) { <a href="@PageUrl(Model.Page + 1)">Trang sau →</a> }
+        </nav>
+    }
+</section>

@@ -1,0 +1,60 @@
+@model AdmissionView
+@using PetHotel.Infrastructure.Application.Pets
+@using PetHotel.Web.Areas.Staff.Controllers
+@using PetHotel.Web.Models.Bookings
+@{
+    var attempt = ViewData["IntakeAttempt"] as IntakeController.IntakeForm;
+    var action = $"/Staff/Bookings/{Model.Booking.Id}/Intake/{Model.ItemId}";
+    var meds = Model.Care.Medications.Any(m => PetCarePolicy.ActiveDuring(m, Model.Booking.CheckInDate, Model.Booking.CheckOutDate));
+    var weights = attempt?.WeightKg;
+    var vaccinePending = Model.Vaccines.Count == 0 || Model.Vaccines.Any(vaccine => vaccine.Status != "READY");
+}
+<section class="care-card care-arrival" id="intake-form" aria-labelledby="intake-form-title">
+    <h2 id="intake-form-title">Ghi nhận tại quầy</h2>
+    <form class="care-form" method="post" action="@action">
+        @Html.AntiForgeryToken()
+        <input name="Version" type="hidden" value="@(attempt?.Version ?? Model.Version)" />
+        <label class="care-check"><input type="checkbox" name="IdentityConfirmed" value="true" checked="@(attempt?.IdentityConfirmed == true)" required /> Tôi đã đối chiếu mã đặt chỗ, người giao và đúng bé.</label>
+        <div class="care-fields">
+            <label>Cân nặng tại quầy (kg)<input name="WeightKg" inputmode="decimal" maxlength="6" value="@weights" required /></label>
+            <label>Người đưa bé đến<input name="HandoffName" maxlength="150" value="@attempt?.HandoffName" required /></label>
+            <label class="care-wide">Số liên hệ khi giao bé<input name="HandoffPhone" type="tel" maxlength="30" value="@attempt?.HandoffPhone" required /></label>
+            <label class="care-wide">Tình trạng quan sát được<textarea name="ConditionNote" maxlength="1000" rows="3" required placeholder="Ghi thể trạng khi đến và dấu hiệu cần trao đổi, nếu có">@attempt?.ConditionNote</textarea></label>
+        </div>
+        @if (meds)
+        {
+            <label class="care-check"><input type="checkbox" name="MedicationConfirmed" value="true" checked="@(attempt?.MedicationConfirmed == true)" required /> Đã đối chiếu thuốc, nhãn và hướng dẫn do khách cung cấp.</label>
+            <label>Thuốc mang đến và liều gần nhất<textarea name="MedicationNote" maxlength="1000" rows="3" required>@attempt?.MedicationNote</textarea></label>
+        }
+        else
+        {
+            <label>Ghi chú về thức ăn hoặc thuốc bàn giao <small>Nếu có.</small><textarea name="MedicationNote" maxlength="1000" rows="2">@attempt?.MedicationNote</textarea></label>
+        }
+        <details class="care-record" open="@(attempt?.Belongings.Any(b => !string.IsNullOrWhiteSpace(b.Name)) == true)" data-care-belongings>
+            <summary><span>Đồ dùng gửi cùng bé</span><span class="care-tag" data-care-belonging-count hidden></span></summary>
+            <div class="care-record-content care-belongings">
+                @for (var i = 0; i < 8; i++)
+                {
+                    var item = attempt?.Belongings.ElementAtOrDefault(i);
+                    <fieldset class="care-belonging" data-care-belonging>
+                        <legend>Vật dụng @(i + 1)</legend>
+                        <div class="care-fields">
+                            <label>Tên vật dụng<input name="Belongings[@i].Name" maxlength="150" value="@item?.Name" /></label>
+                            <label>Số lượng<input name="Belongings[@i].Quantity" type="number" min="1" max="100" value="@item?.Quantity" /></label>
+                            <label class="care-wide">Tình trạng<input name="Belongings[@i].Condition" maxlength="250" value="@item?.Condition" /></label>
+                        </div>
+                    </fieldset>
+                }
+                <button class="care-text-action" type="button" data-care-add hidden>+ Thêm vật dụng</button>
+            </div>
+        </details>
+        @if (vaccinePending)
+        {
+            <p class="care-next-note" id="intake-proof-note">Vaccine chưa đủ điều kiện. <a href="#intake-vaccines">Xem các mũi cần đối chiếu</a> trước khi xác nhận nhận bé.</p>
+        }
+        <div class="care-buttons">
+            <button class="ws-button ws-button-dark" name="HealthDecision" value="CLEAR" type="submit" aria-describedby="@(vaccinePending ? "intake-proof-note" : null)">Xác nhận nhận bé</button>
+            <button class="care-text-action" name="HealthDecision" value="REVIEW" type="submit" formnovalidate>Tạm dừng và báo Admin</button>
+        </div>
+    </form>
+</section>

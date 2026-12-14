@@ -1,0 +1,5 @@
+@model PetHotel.Infrastructure.Application.Analytics.StaffDashboard
+@{ ViewData["DashboardHome"] = true; ViewData["Title"] = "Tổng quan công việc"; }
+<div data-workspace-home>
+    <partial name="~/Areas/Staff/Views/Dashboard/Index.cshtml" model="Model" />
+</div>

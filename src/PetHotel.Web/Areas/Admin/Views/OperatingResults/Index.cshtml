@@ -1,0 +1,152 @@
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@model OperatingReport
+@{
+    ViewData["Title"] = "Kết quả kinh doanh";
+    const string path = "/Admin/OperatingResults";
+    var current = Model.Current;
+    var previous = Model.Previous;
+    var period = current.Period;
+    var from = BusinessDisplay.Date(period.From);
+    var to = BusinessDisplay.Date(period.To);
+    var filter = $"from={from}&to={to}&service={Model.Service}";
+    var compareYear = ViewData["CompareYear"] is true;
+    var presetPeriods = new[] { ("day", "Hôm nay"), ("week", "Tuần này"), ("month", "Tháng này"), ("quarter", "Quý này"), ("year", "Năm nay") };
+    var salesChange = AnalyticsPeriod.ChangePercent(current.Revenue, previous.Revenue);
+    var groupSize = Math.Max(1, (period.Days + 11) / 12);
+    var revenuePoints = current.Days.Chunk(groupSize).Select(g =>
+        new FinancialPoint(g.Length == 1 ? $"{g[0].Date:dd/MM}" : $"{g[0].Date:dd/MM} – {g[^1].Date:dd/MM}",
+            g.Sum(d => d.Revenue), current.ExpenseLimitReached ? null : g.Sum(d => d.Cost))).ToArray();
+    var revenueTrend = new FinancialSeries("Doanh thu và chi phí theo thời gian", "Doanh thu thuần", "Chi phí đã ghi nhận", revenuePoints);
+    var variance = BusinessVariance.Between(previous, current);
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero">
+        <div><h1>Kết quả kinh doanh</h1><p>@AnalyticsDisplay.Service(Model.Service) · @period.From.ToString("dd/MM/yyyy") – @period.To.ToString("dd/MM/yyyy")</p></div>
+        <div class="m7-hero-actions">
+            <a class="m7-secondary" href="@path/Export?@filter">Tải báo cáo CSV</a>
+            <a class="m7-secondary" href="@path/Trends?@filter">Giá, ưu đãi và khách hàng</a>
+            <a class="m7-secondary" href="/Admin/Analytics?@filter">Dòng tiền và vận hành</a>
+        </div>
+    </header>
+    <form class="m7-filter" method="get" action="@path" aria-label="Lọc kết quả kinh doanh">
+        @if (compareYear) { <input type="hidden" name="comparison" value="year" /> }
+        <label>Từ ngày<input type="date" name="from" value="@from" required /></label>
+        <label>Đến ngày<input type="date" name="to" value="@to" required /></label>
+        <label>Dịch vụ<select name="service">
+            <option value="all" selected="@(Model.Service == "all")">Tất cả dịch vụ</option>
+            <option value="stay" selected="@(Model.Service == "stay")">Lưu trú</option>
+            <option value="spa" selected="@(Model.Service == "spa")">Spa &amp; Grooming</option>
+        </select></label>
+        <button class="ws-button ws-button-dark" type="submit">Xem báo cáo</button>
+    </form>
+    <nav class="business-tabs" aria-label="Chọn kỳ">
+        @foreach (var preset in presetPeriods)
+        {
+            <a href="@path?preset=@preset.Item1&amp;service=@Model.Service@(compareYear ? "&comparison=year" : "")">@preset.Item2</a>
+        }
+    </nav>
+    @if (current.ExpenseLimitReached)
+    {
+        <div class="business-notice" role="status">Kỳ có quá nhiều khoản chi để đối chiếu trong một lần. Chọn khoảng ngày ngắn hơn.</div>
+    }
+    else if (!current.CostsComplete)
+    {
+        <div class="business-notice" role="status">Chưa ghi nhận đầy đủ chi phí trong kỳ. <a href="/Admin/OperatingCosts?from=@from&amp;to=@to">Đối chiếu sổ chi phí</a></div>
+    }
+    else if (!current.AllocationComplete)
+    {
+        <div class="business-notice" role="status">Kỳ này còn @current.UnallocatedEntries khoản chi dùng chung thiếu căn cứ phân bổ. Bạn có thể xem lợi nhuận toàn cơ sở.</div>
+    }
+    <dl class="m7-metrics">
+        <div><dt>Doanh thu thuần</dt><dd>@AnalyticsDisplay.Cash(current.Revenue)</dd><small>@(salesChange.HasValue ? $"{AnalyticsDisplay.Number(salesChange)}% so với {(compareYear ? "cùng kỳ năm trước" : "kỳ trước")}" : "Kỳ trước chưa có doanh thu để so sánh")</small></div>
+        <div><dt>Chi phí đã ghi nhận</dt><dd>@AnalyticsDisplay.Cash(current.ExpenseLimitReached ? null : current.Cost)</dd><small>Theo ngày chi phí phát sinh</small></div>
+        <div><dt>Lợi nhuận vận hành</dt><dd>@AnalyticsDisplay.Cash(current.Profit)</dd><small>Doanh thu thuần trừ chi phí thuộc kỳ</small></div>
+        <div><dt>Biên lợi nhuận</dt><dd>@(current.Margin.HasValue ? $"{AnalyticsDisplay.Number(current.Margin)}%" : "—")</dd></div>
+        <div><dt>Lãi đóng góp</dt><dd>@AnalyticsDisplay.Cash(current.Contribution)</dd><small>Doanh thu thuần trừ chi phí biến đổi</small></div>
+        <div><dt>Chi phí dùng chung chưa phân bổ</dt><dd>@AnalyticsDisplay.Cash(current.ExpenseLimitReached ? null : current.Unallocated)</dd></div>
+    </dl>
+    <section class="m7-panel" id="revenue-report">
+        <header><div><h2>Doanh thu đã bàn giao</h2><p>@current.Services lượt · Trung bình @AnalyticsDisplay.Cash(current.Average) mỗi lượt</p></div></header>
+        <partial name="~/Views/Shared/Components/MyPet/_FinancialSeries.cshtml" model="revenueTrend" />
+        <details class="business-edit">
+            <summary>Xem sổ ngày và giao dịch</summary>
+            <div class="m7-table" tabindex="0" role="region" aria-label="Đối soát doanh thu và chi phí theo ngày">
+                <table>
+                    <thead><tr><th scope="col">Ngày</th><th scope="col">Lượt</th><th scope="col">Trước giảm trừ</th><th scope="col">Giảm trừ</th><th scope="col">Doanh thu thuần</th><th scope="col">Chi phí ghi nhận</th><th scope="col">Lợi nhuận</th><th scope="col">Đơn đã bàn giao</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in current.Days)
+                    {
+                        var day = BusinessDisplay.Date(row.Date);
+                        <tr><th scope="row">@row.Date.ToString("dd/MM/yyyy")</th><td>@row.Services</td><td>@AnalyticsDisplay.Cash(row.Gross)</td><td>@AnalyticsDisplay.Cash(row.Discount)</td>
+                            <td>@AnalyticsDisplay.Cash(row.Revenue)</td><td>@AnalyticsDisplay.Cash(current.ExpenseLimitReached ? null : row.Cost)</td><td>@AnalyticsDisplay.Cash(row.Profit)</td><td>
+                            @if (row.HasOrderDetail)
+                            {
+                                <div class="business-mini-links">
+                                    @if (Model.Service != "spa") { <a class="business-link" href="@path/Orders?@filter&amp;day=@day&amp;source=stay">Lưu trú</a> }
+                                    @if (Model.Service != "stay") { <a class="business-link" href="@path/Orders?@filter&amp;day=@day&amp;source=spa">Spa</a> }
+                                </div>
+                            }
+                            else { <span>—</span> }
+                            </td></tr>
+                    }
+                    </tbody>
+                    <tfoot><tr><th scope="row">Cả kỳ</th><td>@current.Services</td><td>@AnalyticsDisplay.Cash(current.Gross)</td><td>@AnalyticsDisplay.Cash(current.Discount)</td><td>@AnalyticsDisplay.Cash(current.Revenue)</td><td>@AnalyticsDisplay.Cash(current.ExpenseLimitReached ? null : current.Cost)</td><td>@AnalyticsDisplay.Cash(current.Profit)</td><td></td></tr></tfoot>
+                </table>
+            </div>
+        </details>
+    </section>
+    <div class="business-report-grid">
+        <section class="m7-panel" id="cost-report">
+            <header><div><h2>Chi phí theo danh mục</h2><p>@(Model.Service == "all" ? $"Tiền đã chi trong kỳ: {AnalyticsDisplay.Cash(current.ExpenseLimitReached ? null : current.CashPaid)}" : "Gồm chi phí trực tiếp và phần chi phí dùng chung đã phân bổ.")</p></div><a class="business-link" href="/Admin/OperatingCosts?from=@from&amp;to=@to">Mở sổ chi phí</a></header>
+            @if (current.ExpenseLimitReached) { <p>Chưa thể tổng hợp toàn bộ chi phí. Chọn kỳ ngắn hơn.</p> }
+            else if (current.Categories.Count == 0) { <p>Chưa có khoản chi cho phạm vi đang xem.</p> }
+            else
+            {
+                <ul class="business-records">
+                @foreach (var c in current.Categories)
+                { <li><span>@BusinessDisplay.Category(c.Category)</span><strong>@AnalyticsDisplay.Cash(c.Amount)</strong></li> }
+                </ul>
+            }
+        </section>
+        <section class="m7-panel">
+            <header><div><h2>Doanh thu thay đổi từ đâu?</h2><p>So với @previous.Period.From.ToString("dd/MM/yyyy") – @previous.Period.To.ToString("dd/MM/yyyy").</p></div>
+                <a class="business-link" href="@path?@filter@(compareYear ? "" : "&comparison=year")">@(compareYear ? "So với kỳ liền trước" : "So với cùng kỳ năm trước")</a></header>
+            @if (variance is null)
+            { <p>Cần có lượt hoàn thành ở cả hai kỳ để tách tác động của số lượt và giá trị trung bình.</p> }
+            else
+            {
+                var start = previous.Revenue;
+                var afterVolume = start + variance.Volume;
+                var end = current.Revenue;
+                var low = new[] { 0m, start, afterVolume, end }.Min();
+                var high = new[] { 1m, start, afterVolume, end }.Max();
+                var bars = new[]
+                {
+                    ("Kỳ so sánh", 0m, start, "total"),
+                    ("Số lượt", start, afterVolume, variance.Volume < 0 ? "down" : "up"),
+                    ("Giá trị bình quân", afterVolume, end, variance.AverageValue < 0 ? "down" : "up"),
+                    ("Kỳ đang xem", 0m, end, "total")
+                };
+                <div class="business-variance-chart" aria-hidden="true">
+                    @foreach (var bar in bars)
+                    {
+                        var bottom = 100m * (Math.Min(bar.Item2, bar.Item3) - low) / (high - low);
+                        var height = 100m * Math.Abs(bar.Item3 - bar.Item2) / (high - low);
+                        <div><div class="business-variance-track"><span class="business-variance-@bar.Item4"
+                            style="@FormattableString.Invariant($"--offset:{bottom:0.##}%;--amplitude:{height:0.##}%")"></span></div>
+                            <small>@bar.Item1</small></div>
+                    }
+                </div>
+                <ol class="business-records business-bridge">
+                    <li><span>Doanh thu kỳ trước</span><strong>@AnalyticsDisplay.Cash(previous.Revenue)</strong></li>
+                    <li><span>Thay đổi số lượt</span><strong>@AnalyticsDisplay.Cash(variance.Volume)</strong></li>
+                    <li><span>Thay đổi giá trị trung bình mỗi lượt</span><strong>@AnalyticsDisplay.Cash(variance.AverageValue)</strong></li>
+                    <li><span>Doanh thu kỳ đang xem</span><strong>@AnalyticsDisplay.Cash(current.Revenue)</strong></li>
+                </ol>
+                <p>Giá trị trung bình chịu ảnh hưởng của lựa chọn dịch vụ, thay đổi giá và ưu đãi.</p>
+            }
+        </section>
+    </div>
+</section>

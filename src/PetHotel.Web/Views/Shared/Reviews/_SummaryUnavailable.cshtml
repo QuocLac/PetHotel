@@ -1,0 +1,8 @@
+@model (string? Kind, Guid? RoomTypeId)
+<section class="rv-public" aria-label="Đánh giá từ khách hàng">
+    <header class="rv-section-head"><div><span class="rv-eyebrow">GÓC CHỦ NUÔI</span><h2>@(Model.RoomTypeId.HasValue ? "Đánh giá loại phòng này" : Model.Kind == "spa" ? "Đánh giá trải nghiệm Spa & Grooming" : Model.Kind == "stay" ? "Đánh giá trải nghiệm lưu trú" : "Đánh giá trải nghiệm MyPet")</h2></div></header>
+    <div class="rv-panel" role="status">
+        <p>Đánh giá tạm thời chưa tải được. Vui lòng thử lại sau.</p>
+        <a href="@Url.Action("Index", "Reviews", new { area = "", kind = Model.Kind, roomTypeId = Model.RoomTypeId })">Xem đánh giá khách hàng →</a>
+    </div>
+</section>

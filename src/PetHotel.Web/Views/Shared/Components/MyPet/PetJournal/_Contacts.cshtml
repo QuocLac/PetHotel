@@ -1,0 +1,93 @@
+@using PetHotel.Web.Areas.Customer.Models.Pets
+@model ContactListPage
+@{
+ var basePath=Model.Admin?$"/Admin/Customers/{Model.List.OwnerId}/Contacts":"/Customer/Contacts";ViewData["Title"]="Người liên hệ khi cần";
+ string CustomerUrl(string path,int page)=>path+"?page="+page+(Model.PetId is {} pet?"&petId="+pet.ToString("D"):"");
+}
+<section class="pet-contact-workspace">
+<header class="pet-page-heading"><div><h1>Người liên hệ khi cần</h1><p>Dùng chung cho các bé. Thứ tự và người ưu tiên luôn do bạn chọn.</p></div>@if (!Model.Admin) { <a class="ph-button" href="@CustomerUrl("/Customer/Contacts/New",Model.CurrentPage)">Thêm người liên hệ</a> }</header>
+<partial name="~/Views/Shared/Components/MyPet/PetJournal/_Feedback.cshtml" model="Model.Message" />
+@if (Context.Response.StatusCode == 409 && Model.Admin)
+{
+ <form method="post" action="@basePath/View">@Html.AntiForgeryToken()<input type="hidden" name="Page" value="@Model.CurrentPage" />@if(!Model.Admin&&Model.PetId.HasValue){<input type="hidden" name="PetId" value="@Model.PetId"/>}<input type="hidden" name="Reason" value="@Model.Reason" /><button class="text-link" type="submit">Tải lại danh sách hiện tại để đối chiếu</button></form>
+}
+<p class="pet-field-help">Liên hệ khẩn cấp không cấp quyền đón bé hoặc đồng ý điều trị. Lưu số không có nghĩa là đã xác minh số điện thoại.</p>
+@if(!Model.Admin&&Model.PetId is {} returnPet){<div class="pet-context-return"><a class="ph-button ph-button-secondary" href="/Customer/Pets/@returnPet#book-contact-tools"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-left"/></svg>Về nhật ký của bé</a><p>Thêm hoặc chỉnh sửa liên hệ tại đây, rồi quay lại nhật ký để chọn người ưu tiên cho bé. Danh sách này dùng chung cho các bé của bạn.</p></div>}
+else if(!Model.Admin){<a class="text-link" href="/Customer/Pets">Về các bé của tôi</a>}
+@if (Model.List.Items.Count == 0) { <div class="mp-surface pet-empty"><h2>Chưa có người liên hệ</h2><p>Bạn vẫn có thể lưu hồ sơ thú cưng. Thêm một người đáng tin để MyPet gọi khi cần.</p></div> }
+@if(Model.List.Items.Count > 0){<p class="pet-field-help" role="status">@Model.List.Items.Count liên hệ · Trang @Model.CurrentPage / @Model.TotalPages</p>}
+<ol class="pet-contact-list" start="@((Model.CurrentPage-1)*Model.PageSize+1)">
+@foreach (var c in Model.VisibleItems)
+{
+ var prefix = "contact-" + c.Id.ToString("N");
+ var submitted = ViewData["SubmittedContactForm"] as ContactForm;
+ var edit = ViewData["SubmittedContactId"] is Guid submittedId && submittedId == c.Id && submitted is not null
+     ? submitted : new ContactForm { FullName = c.FullName, Relationship = c.Relationship, PhoneNumber = c.PhoneNumber, AlternatePhone = c.AlternatePhone, Notes = c.Notes };
+ <li class="mp-surface pet-contact-card" data-contact-id="@c.Id">
+ <header><div><h2>@c.FullName</h2><p>@c.Relationship</p></div><span class="pet-state">@(c.IsActive ? $"Thứ tự {c.PriorityOrder}" : "Tạm ngừng")</span></header>
+ <p><a class="text-link" href="tel:@c.PhoneNumber">@c.PhoneNumber</a>@if (c.AlternatePhone is not null) { <span> · Dự phòng: <a class="text-link" href="tel:@c.AlternatePhone">@c.AlternatePhone</a></span> }</p>
+ @if (c.Notes is not null) { <p class="pet-contact-note">@c.Notes</p> }
+ @if (!Model.Admin) { <a class="text-link" href="@CustomerUrl($"/Customer/Contacts/{c.Id}/Edit",Model.CurrentPage)">Chỉnh sửa thông tin</a> }
+ else
+ {
+  <details class="pet-contact-edit"><summary>Chỉnh sửa hỗ trợ</summary>
+   <form method="post" action="@basePath/@c.Id/Edit" data-pet-dirty>
+   @Html.AntiForgeryToken()<input type="hidden" name="Page" value="@Model.CurrentPage" />@if(!Model.Admin&&Model.PetId.HasValue){<input type="hidden" name="PetId" value="@Model.PetId"/>}<input type="hidden" name="Version" value="@Model.Version" /><input type="hidden" name="Reason" value="@Model.Reason" />
+   <div class="pet-form-grid">
+    <div class="field"><label for="@(prefix)-name">Họ tên</label><input id="@(prefix)-name" class="ph-input" name="FullName" value="@edit.FullName" maxlength="150" required /></div>
+    <div class="field"><label for="@(prefix)-relation">Mối quan hệ</label><input id="@(prefix)-relation" class="ph-input" name="Relationship" value="@edit.Relationship" maxlength="80" required /></div>
+    <div class="field"><label for="@(prefix)-phone">Điện thoại</label><input id="@(prefix)-phone" class="ph-input" name="PhoneNumber" value="@edit.PhoneNumber" maxlength="40" type="tel" required /></div>
+    <div class="field"><label for="@(prefix)-alt">Số dự phòng</label><input id="@(prefix)-alt" class="ph-input" name="AlternatePhone" value="@edit.AlternatePhone" maxlength="40" type="tel" /></div>
+    <div class="field pet-field-wide"><label for="@(prefix)-notes">Ghi chú</label><textarea id="@(prefix)-notes" class="ph-input" name="Notes" maxlength="500" rows="3">@edit.Notes</textarea></div>
+   </div><button class="ph-button ph-button-secondary" type="submit">Lưu thông tin hỗ trợ</button></form>
+  </details>
+ }
+ @if (c.IsActive && Model.List.Items.Count(x => x.IsActive) > 1)
+ {
+  <div class="pet-reorder-actions" aria-label="Thay đổi thứ tự của @c.FullName">
+  @foreach (var direction in new[] { "up", "down" })
+  {
+   var active = Model.List.Items.Where(x => x.IsActive).ToList();
+   var pos = active.FindIndex(x => x.Id == c.Id);
+   if ((direction == "up" && pos > 0) || (direction == "down" && pos < active.Count - 1))
+   {
+    <form method="post" action="@basePath/Reorder">@Html.AntiForgeryToken()<input type="hidden" name="Page" value="@Model.CurrentPage" />@if(!Model.Admin&&Model.PetId.HasValue){<input type="hidden" name="PetId" value="@Model.PetId"/>}<input type="hidden" name="Version" value="@Model.Version" /><input type="hidden" name="MoveId" value="@c.Id" /><input type="hidden" name="Direction" value="@direction" /><input type="hidden" name="Reason" value="@Model.Reason" /><button class="ph-button ph-button-secondary" type="submit" aria-label="@(direction == "up" ? "Chuyển lên: " : "Chuyển xuống: ")@c.FullName">@(direction == "up" ? "Chuyển lên" : "Chuyển xuống")</button></form>
+   }
+  }
+  </div>
+ }
+ <details class="pet-contact-state"><summary>@(c.IsActive ? "Tạm ngừng liên hệ" : "Khôi phục liên hệ")</summary>
+ <form method="post" action="@basePath/@c.Id/State">
+ @Html.AntiForgeryToken()<input type="hidden" name="Page" value="@Model.CurrentPage" />@if(!Model.Admin&&Model.PetId.HasValue){<input type="hidden" name="PetId" value="@Model.PetId"/>}<input type="hidden" name="Version" value="@Model.Version" /><input type="hidden" name="Active" value="@((!c.IsActive).ToString().ToLowerInvariant())" />
+ @if (c.IsActive)
+ {
+  <label for="@(prefix)-replacement">Thay thế cho các bé đang chọn người này</label>
+  <select id="@(prefix)-replacement" class="ph-input" name="ReplacementId"><option value="">Bỏ lựa chọn nếu không có đặt phòng/lưu trú đang hoạt động</option>@foreach (var next in Model.List.Items.Where(x => x.IsActive && x.Id != c.Id)) { <option value="@next.Id">@next.FullName</option> }</select>
+ }
+ <label for="@(prefix)-reason">Lý do @(Model.Admin ? "(bắt buộc)" : "(bắt buộc khi có đặt phòng/lưu trú)")</label>
+ <input id="@(prefix)-reason" class="ph-input" name="Reason" value="@Model.Reason" maxlength="500" required="@Model.Admin" />
+ <p class="pet-field-help">Áp dụng đồng thời cho các bé liên quan. Không có người thay thế được chọn tự động.</p>
+ <button class="ph-button ph-button-secondary" type="submit">@(c.IsActive ? "Xác nhận tạm ngừng" : "Khôi phục người liên hệ")</button></form></details>
+ </li>
+}
+</ol>
+@if(Model.TotalPages>1)
+{
+ <nav class="pet-pagination" aria-label="Trang người liên hệ">
+ @foreach(var next in new[]{Model.CurrentPage-1,Model.CurrentPage+1})
+ {
+  if(next<1||next>Model.TotalPages){continue;}
+  var label=next<Model.CurrentPage?"Trang trước":"Trang sau";
+  if(Model.Admin)
+  {<form method="post" action="@basePath/View">@Html.AntiForgeryToken()<input type="hidden" name="Reason" value="@Model.Reason" /><input type="hidden" name="Page" value="@next" /><button class="ph-button ph-button-secondary" type="submit">@label</button></form>}
+  else{<a class="ph-button ph-button-secondary" href="@CustomerUrl("/Customer/Contacts",next)">@label</a>}
+ }
+ </nav>
+}
+@if (Model.Admin)
+{
+ <section class="mp-surface pet-editor"><h2>Thêm liên hệ cho chủ đã xác định</h2>
+ <form method="post" action="@basePath" data-pet-dirty>@Html.AntiForgeryToken()<input type="hidden" name="Page" value="@Model.CurrentPage" />@if(!Model.Admin&&Model.PetId.HasValue){<input type="hidden" name="PetId" value="@Model.PetId"/>}<input type="hidden" name="Version" value="@Model.Version" /><input type="hidden" name="Reason" value="@Model.Reason" />
+ <partial name="~/Views/Shared/Components/MyPet/PetJournal/_ContactFields.cshtml" model="new ContactForm()" /><button class="ph-button" type="submit">Thêm người liên hệ</button></form></section>
+}
+</section>

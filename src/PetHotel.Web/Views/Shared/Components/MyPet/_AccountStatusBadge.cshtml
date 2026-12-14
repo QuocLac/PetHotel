@@ -1,0 +1,2 @@
+@model string
+<span class="adm-badge mp-status-@Model.ToLowerInvariant() mp-badge">@(Model switch { "ACTIVE"=>"Đang hoạt động","LOCKED"=>"Đang khóa","DEACTIVATED"=>"Đã vô hiệu hóa",_=>"Trạng thái không hợp lệ" })</span>

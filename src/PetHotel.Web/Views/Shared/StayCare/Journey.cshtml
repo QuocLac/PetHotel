@@ -1,0 +1,172 @@
+@model PetHotel.Web.Models.Bookings.StayJourneyPage
+@inject TimeProvider Clock
+@using PetHotel.Web.Models.Bookings
+@using PetHotel.Web.Models.Pets
+@{
+    ViewData["Title"] = "Hành trình của bé";
+    var booking = Model.Booking;
+    var pets = Model.Journey.Pets.OrderByDescending(pet => pet.IsInCare).ThenByDescending(pet => pet.IsAwaitingIntake).ToArray();
+    var waiting = pets.Count(pet => pet.IsAwaitingIntake);
+    var inCare = pets.Count(pet => pet.IsInCare);
+    var handedOver = pets.Count(pet => pet.CheckedOutAtUtc.HasValue);
+    var appointment = StayAppointment.Next(Model.Journey, Model.Area);
+    var now = Clock.GetUtcNow();
+}
+<section class="booking-page stay-journey" data-stay-journey aria-labelledby="stay-journey-title">
+    <header class="stay-journey-header">
+        <a class="booking-back" href="/@Model.Area/Bookings"><span aria-hidden="true">←</span> Danh sách lưu trú</a>
+        <h1 id="stay-journey-title">Hành trình của bé</h1>
+        <p>@booking.Code <span aria-hidden="true">·</span> @BookingDisplay.Date(booking.From) – @BookingDisplay.Date(booking.To)</p>
+    </header>
+    <div class="stay-journey-grid">
+        <aside class="stay-journey-appointment" aria-labelledby="stay-appointment-title">
+            @if (appointment is { } next)
+            {
+                var heading = next.Target <= now ? next.PastLabel : next.Label;
+                <h2 id="stay-appointment-title" data-care-clock-heading>@heading</h2>
+                <time class="stay-appointment-date" datetime="@(next.Target?.ToString("O") ?? BookingDisplay.InputDate(next.Day))">
+                    @BookingDisplay.Date(next.Day) @(next.LocalTime is { } local ? $"· {local:HH:mm}" : "")
+                </time>
+                @if (next.Target is { } target && target > now)
+                {
+                    <div class="care-clock" data-care-clock data-target="@target.ToUnixTimeMilliseconds()"
+                         data-start="@next.StartsAt?.ToUnixTimeMilliseconds()" data-now="@now.ToUnixTimeMilliseconds()"
+                         data-past-label="@next.PastLabel" hidden>
+                        <div class="care-clock-dial">
+                            <div class="care-clock-face">
+                                <svg class="ph-icon" aria-hidden="true"><use href="#ph-heart" /></svg>
+                                <div class="care-clock-units" role="timer" aria-live="off" data-care-clock-units>
+                                    <span><strong data-care-clock-first>00</strong><small data-care-clock-first-label>giờ</small></span>
+                                    <span><strong data-care-clock-second>00</strong><small data-care-clock-second-label>phút</small></span>
+                                    <span><strong data-care-clock-third>00</strong><small data-care-clock-third-label>giây</small></span>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="care-clock-toggle" type="button" data-care-clock-toggle>Tạm dừng</button>
+                    </div>
+                }
+                @if (!next.LocalTime.HasValue) { <p>Giờ hẹn đang chờ xác nhận.</p> }
+                else { <p class="stay-appointment-zone">Giờ Việt Nam</p> }
+                <p data-care-clock-past hidden="@(next.Target > now || next.Target is null)">Trạng thái tiếp nhận hoặc bàn giao sẽ cập nhật khi MyPet xác nhận.</p>
+            }
+            else if (pets.Length > 0 && handedOver == pets.Length)
+            {
+                <span class="stay-appointment-complete"><svg class="ph-icon" aria-hidden="true"><use href="#ph-check" /></svg></span>
+                <h2 id="stay-appointment-title">Đã bàn giao tất cả bé</h2>
+                var last = pets.Max(pet => pet.CheckedOutAtUtc)!.Value;
+                <p>@StayJourneyPage.Timestamp(last) · Giờ Việt Nam</p>
+            }
+            else
+            {
+                <h2 id="stay-appointment-title">Lịch nhận và đón bé</h2>
+                <p>@(booking.Status == "PENDING" ? "MyPet đang xác nhận yêu cầu lưu trú." : "Đang đối chiếu mốc tiếp nhận và bàn giao.")</p>
+            }
+            @if (pets.Length > 1 && waiting + inCare + handedOver > 0)
+            {
+                <ul class="stay-appointment-summary" aria-label="Tình trạng theo số bé">
+                    @if (waiting > 0) { <li><strong>@waiting</strong> chờ tiếp nhận</li> }
+                    @if (inCare > 0) { <li><strong>@inCare</strong> đang lưu trú</li> }
+                    @if (handedOver > 0) { <li><strong>@handedOver</strong> đã bàn giao</li> }
+                </ul>
+            }
+        </aside>
+        <div class="stay-journey-pets">
+            @if (pets.Length > 1)
+            {
+                <nav class="stay-pet-tabs" aria-label="Chọn bé" data-care-tabs>
+                    @foreach (var pet in pets)
+                    {
+                        <a href="#stay-pet-@pet.Pet.ItemId.ToString("N")">@pet.Pet.Name</a>
+                    }
+                </nav>
+            }
+            <div class="stay-pet-panels" data-care-pages>
+                @foreach (var pet in pets)
+                {
+                    var item = pet.Pet;
+                    var panelId = $"stay-pet-{item.ItemId:N}";
+                    var portrait = BookingDisplay.Portrait(item, booking.Id, Model.Area == "Staff");
+                    var checkedOut = pet.CheckedOutAtUtc.HasValue;
+                    var stage = checkedOut ? "handoff" : pet.IsInCare ? "care" : pet.IsAwaitingIntake ? "arrival" : "pending";
+                    <article class="stay-pet-panel" id="@panelId" aria-labelledby="@(panelId + "-name")" data-care-page>
+                        <header class="stay-pet-hero">
+                            <div class="stay-pet-heading">
+                                <partial name="~/Views/Shared/Components/MyPet/_BookingPortrait.cshtml" model="portrait" />
+                                <div><h2 id="@(panelId + "-name")">@item.Name</h2><p>@Model.Status(pet)</p></div>
+                            </div>
+                            <ol class="stay-track" data-stage="@stage" aria-label="Các mốc của @item.Name">
+                                <li data-state="@(pet.CheckedInAtUtc is not null ? "done" : pet.IsAwaitingIntake ? "current" : "waiting")"
+                                    aria-current="@(pet.IsAwaitingIntake ? "step" : null)">
+                                    <span class="stay-track-marker"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw" /></svg></span>
+                                    @if (stage is "care" or "handoff")
+                                    {
+                                        <span class="stay-track-stride" aria-hidden="true"><svg class="ph-icon"><use href="#ph-paw" /></svg></span>
+                                    }
+                                    <strong>Tiếp nhận</strong>
+                                    @if (pet.CheckedInAtUtc is { } arrived) { <small>@StayJourneyPage.Timestamp(arrived)</small> }
+                                </li>
+                                <li data-state="@(checkedOut ? "done" : pet.IsInCare ? "current" : "waiting")"
+                                    aria-current="@(pet.IsInCare ? "step" : null)">
+                                    <span class="stay-track-marker"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart" /></svg></span>
+                                    <strong>Lưu trú</strong>
+                                </li>
+                                <li data-state="@(checkedOut ? "done" : "waiting")" aria-current="@(checkedOut ? "step" : null)">
+                                    <span class="stay-track-marker"><svg class="ph-icon" aria-hidden="true"><use href="#ph-home" /></svg></span>
+                                    <strong>Bàn giao</strong>
+                                    @if (pet.CheckedOutAtUtc is { } departed) { <small>@StayJourneyPage.Timestamp(departed)</small> }
+                                </li>
+                            </ol>
+                        </header>
+                        @if (pet.CheckedInAtUtc is not null && Model.Area != "Admin")
+                        {
+                            <div class="stay-care-notes">
+                                <h3>@(Model.Area == "Customer" ? "Cập nhật đã chia sẻ" : "Ghi nhận chăm sóc gần đây")</h3>
+                                @if (pet.Updates.Count == 0)
+                                {
+                                    <p>@(Model.Area == "Customer" ? "Chưa có cập nhật chăm sóc được chia sẻ cho bé." : "Chưa có ghi nhận chăm sóc trong ca này.")</p>
+                                }
+                                else
+                                {
+                                    <ul>
+                                        @foreach (var update in pet.Updates)
+                                        {
+                                            <li>
+                                                <div class="stay-care-note-heading">
+                                                    <strong>@StayCareDisplay.Care(update.Type)</strong>
+                                                    <time datetime="@DateTime.SpecifyKind(update.PerformedAtUtc, DateTimeKind.Utc).ToString("O")">@StayJourneyPage.Timestamp(update.PerformedAtUtc)</time>
+                                                </div>
+                                                <p>@update.Note</p>
+                                                @if (Model.Area == "Staff" && !update.Shared) { <small>Nội bộ</small> }
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        }
+                        <div class="stay-pet-actions">
+                            @if (pet.CheckedInAtUtc is not null && (pet.IsInCare || checkedOut))
+                            {
+                                <a href="@Model.CareUrl(pet)" class="booking-text-link">
+                                    @(Model.Area == "Customer" ? "Mở nhật ký và ảnh" : Model.Area == "Staff" && !checkedOut ? "Mở ca chăm sóc" : "Mở hồ sơ chăm sóc")
+                                    <span aria-hidden="true">→</span>
+                                </a>
+                            }
+                            @if (Model.Area == "Staff" && pet.IsInCare)
+                            {
+                                <a class="booking-text-link" href="/Staff/Bookings/@booking.Id/Checkout/@item.ItemId">Trả @item.Name <span aria-hidden="true">→</span></a>
+                            }
+                            @if (Model.Area is "Staff" or "Admin" && pet.IsAwaitingIntake)
+                            {
+                                <a class="booking-text-link" href="/@Model.Area/Bookings/@booking.Id/Intake/@item.ItemId">Hồ sơ tiếp nhận <span aria-hidden="true">→</span></a>
+                            }
+                        </div>
+                    </article>
+                }
+                @if (pets.Length == 0)
+                {
+                    <p class="stay-journey-empty">Ca này chưa có hồ sơ của bé để theo dõi.</p>
+                }
+            </div>
+        </div>
+    </div>
+</section>

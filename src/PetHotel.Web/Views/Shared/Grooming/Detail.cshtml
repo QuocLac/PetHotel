@@ -1,0 +1,166 @@
+@model GroomingDetailPage
+@{
+    var item = Model.Detail.Appointment;
+    var customer = Model.Role == "CUSTOMER";
+    var linked = item.BookingAddonItemId is not null;
+    var post = $"{Model.Root}/{item.Id}/Action";
+    var photos = $"{Model.Root}/{item.Id}/Photos";
+    var events = item.Events.Where(entry => !customer || entry.VisibleToCustomer).OrderByDescending(e => e.OccurredAtUtc).ThenByDescending(e => e.Id).ToArray();
+    if (customer) ViewData["AssistantContext"] = "spa-details";
+    ViewData["Title"] = "Lịch Spa của " + item.PetName;
+}
+<section class="groom-page groom-appointment">
+    <header class="groom-page-head groom-operator-head">
+        <div>
+            <a class="groom-back" href="@Model.Root">@(customer ? "Lịch Spa của tôi" : Model.Role == "STAFF" ? "Lịch Spa được giao" : "Điều phối lịch Spa")</a>
+            <h1>@ViewData["Title"]</h1>
+            <p>@GroomingDisplay.Species(item.Species) · @GroomingDisplay.Coat(item.Coat) · @GroomingDisplay.Date(item.StartsAtUtc)</p>
+        </div>
+        <div class="groom-actions">
+            <span class="groom-status" data-status="@item.Status">@GroomingDisplay.Status(item.Status)</span>
+            @if (customer) { <a href="#grooming-payment" class="groom-text-action">Xem chi phí và thanh toán</a> }
+            @if (customer && !linked && item.HandedOverAtUtc is not null)
+            {
+                <a class="groom-button" href="/Customer/Grooming/New?repeatId=@item.Id">Đặt lại dịch vụ</a>
+            }
+        </div>
+    </header>
+    @if (Model.Error is not null) { <p class="groom-alert" role="alert">@Model.Error</p> }
+    @if (TempData["GroomingNotice"] is string notice) { <p class="groom-notice" role="status">@notice</p> }
+    @if (customer)
+    {
+        <partial name="~/Views/Shared/Grooming/_CustomerJourney.cshtml" model="Model" />
+        @await Component.InvokeAsync("ReviewEntry", new { kind = "spa", sourceId = item.Id })
+    }
+    else if (item.Status == GroomingStatus.Pending)
+    {
+        <p class="groom-notice" role="status">Đây là giờ đề nghị. MyPet sẽ xác nhận trước khi bé đến.</p>
+    }
+    <div class="groom-detail-grid">
+        <div class="groom-stack">
+            <section class="groom-panel">
+                <h2 id="groom-service-lines">Dịch vụ của bé</h2>
+                <dl class="groom-facts">
+                    <div><dt>Loại lịch</dt><dd>@(linked ? "Trong kỳ lưu trú" : "Spa độc lập")</dd></div>
+                    <div><dt>Nhân viên chăm sóc</dt><dd>@(Model.Detail.StaffName ?? "Chờ MyPet sắp xếp")</dd></div>
+                    <div><dt>Cân nặng hồ sơ</dt><dd>@item.QuotedWeightKg kg</dd></div>
+                    @if (item.IntakeWeightKg is decimal weight) { <div><dt>Cân khi đến</dt><dd>@weight kg</dd></div> }
+                </dl>
+                @if (Model.Detail.HotelBookingId is Guid hotel && Model.Role != "STAFF")
+                {
+                    var area = customer ? "Customer" : "Admin";
+                    <p><a class="groom-text-action" href="@($"/{area}/Bookings/{hotel}")">Xem kỳ lưu trú của bé</a></p>
+                }
+                @if (item.CustomerNote is not null) { <p class="groom-note"><strong>Yêu cầu chủ nuôi</strong> @item.CustomerNote</p> }
+                @if (!customer && item.IntakeNote is not null) { <p class="groom-note"><strong>Kiểm tra tiếp nhận</strong> @item.IntakeNote</p> }
+                @if (Model.Detail.Health is { } health)
+                {
+                    <details class="groom-subdetails"><summary>Lưu ý sức khỏe từ hồ sơ</summary>
+                        <dl class="groom-facts">
+                            <div><dt>Dị ứng</dt><dd>@(health.Allergies ?? "Chưa ghi nhận")</dd></div>
+                            <div><dt>Tình trạng sức khỏe</dt><dd>@(health.MedicalConditions ?? "Chưa ghi nhận")</dd></div>
+                            <div><dt>Hành vi</dt><dd>@(health.BehavioralNotes ?? "Chưa ghi nhận")</dd></div>
+                        </dl>
+                    </details>
+                }
+                <ul class="groom-lines">
+                    @foreach (var line in item.Lines.OrderBy(x => x.Status == GroomingLineStatus.Proposed ? 0 : 1).ThenBy(x => x.Name))
+                    {
+                        var previous = item.Lines.SingleOrDefault(l => l.Id == line.ReplacesLineId);
+                        <li>
+                            <div>
+                                <strong>@line.Name</strong>
+                                @if (!string.IsNullOrEmpty(line.Components)) { <small>@line.Components</small> }
+                                <small>@line.Minutes phút · @GroomingDisplay.Line(line.Status)</small>
+                                @if (line.Status == GroomingLineStatus.Proposed && previous is not null)
+                                {
+                                    <small>Thay mức giá @GroomingDisplay.Money(previous.Price)</small>
+                                }
+                            </div>
+                            <strong>@GroomingDisplay.Money(line.Price)</strong>
+                        </li>
+                        @if (customer && line.Status == GroomingLineStatus.Proposed)
+                        {
+                            <li class="groom-line-action">
+                                <form action="@post" method="post" class="groom-actions">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="ItemId" value="@line.Id">
+                                    <button class="groom-button" type="submit" name="Action" value="Approve">Đồng ý @GroomingDisplay.Money(line.Price)</button>
+                                    <button class="groom-secondary" type="submit" name="Action" value="Decline">Từ chối</button>
+                                </form>
+                            </li>
+                        }
+                        @if (!customer && line.Status == GroomingLineStatus.Agreed &&
+                            item.Status is GroomingStatus.CheckedIn or GroomingStatus.InProgress)
+                        {
+                            <li class="groom-line-action">
+                                <form action="@post" method="post" class="groom-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="ItemId" value="@line.Id">
+                                    <label>Lý do nếu bỏ qua <input name="Note" maxlength="400"></label>
+                                    @if (item.Status == GroomingStatus.InProgress)
+                                    {
+                                        @if (line.IsPackage)
+                                        { <label class="groom-check"><input type="checkbox" name="Safe" value="true"> Đã thực hiện đủ thành phần của gói.</label> }
+                                        <button class="groom-button" type="submit" name="Action" value="Done">Đã thực hiện</button>
+                                    }
+                                    <button class="groom-secondary" type="submit" name="Action" value="Omit">Bỏ qua</button>
+                                </form>
+                            </li>
+                        }
+                    }
+                </ul>
+            </section>
+            @if (events.Length > 0)
+            {
+                <section class="groom-panel">
+                    <h2>Tiến trình</h2>
+                    <ol class="groom-timeline">
+                        @foreach (var entry in events)
+                        {
+                            <li>
+                                <time datetime="@entry.OccurredAtUtc.ToString("s")Z">@GroomingDisplay.Date(entry.OccurredAtUtc)</time>
+                                <p>@entry.Note @if (!entry.VisibleToCustomer) { <small> · Nội bộ</small> }</p>
+                            </li>
+                        }
+                    </ol>
+                </section>
+            }
+            @if (item.Photos.Count > 0 || !customer && item.CheckedInAtUtc is not null && item.HandedOverAtUtc is null)
+            {
+                <section class="groom-panel">
+                    <h2>Ảnh của bé</h2>
+                    <div class="groom-photo-grid">
+                        @foreach (var image in item.Photos.OrderBy(p => p.UploadedAtUtc))
+                        {
+                            <figure>
+                                <a href="@($"{photos}/{image.Id}")"><img src="@($"{photos}/{image.Id}")" loading="lazy" alt="Ảnh @item.PetName @(image.Stage == "BEFORE" ? "trước chăm sóc" : "sau chăm sóc")"></a>
+                                <figcaption>@(image.Stage == "BEFORE" ? "Trước chăm sóc" : "Sau chăm sóc")</figcaption>
+                            </figure>
+                        }
+                    </div>
+                    @if (!customer && item.CheckedInAtUtc is not null && item.HandedOverAtUtc is null)
+                    {
+                        <form action="@photos" method="post" enctype="multipart/form-data" class="groom-form">
+                            @Html.AntiForgeryToken()
+                            <label>Giai đoạn <select name="stage">
+                                <option value="BEFORE">Trước chăm sóc</option>
+                                @if (item.StartedAtUtc is not null) { <option value="AFTER">Sau chăm sóc</option> }
+                            </select></label>
+                            <label>Ảnh chia sẻ với chủ nuôi <input type="file" name="photo" accept="image/jpeg,image/png" required><small>JPG hoặc PNG, tối đa 2 MB.</small></label>
+                            <button class="groom-secondary" type="submit">Chia sẻ ảnh</button>
+                        </form>
+                    }
+                </section>
+            }
+        </div>
+        <aside class="groom-stack" aria-label="Điều phối và thanh toán">
+            <partial name="~/Views/Shared/Grooming/_ScheduleActions.cshtml" model="Model" />
+            @if (!customer) { <partial name="~/Views/Shared/Grooming/_WorkActions.cshtml" model="Model" /> }
+            <partial name="~/Views/Shared/Grooming/_Settlement.cshtml" model="Model" />
+        </aside>
+    </div>
+</section>
+@section Scripts {
+    <script type="module" src="~/js/grooming.js" asp-append-version="true"></script>
+}

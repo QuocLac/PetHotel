@@ -1,0 +1,152 @@
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@model OperatingCostPage
+@{
+    ViewData["Title"] = "Sổ chi phí";
+    const string path = "/Admin/OperatingCosts";
+    var period = Model.Register.Period;
+    var from = BusinessDisplay.Date(period.From);
+    var to = BusinessDisplay.Date(period.To);
+    var today = BusinessDisplay.Date(Model.Today);
+    var previousMonth = OperatingCostRules.MonthOf(Model.Today).AddMonths(-1).ToString("yyyy-MM");
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero">
+        <div><h1>Sổ chi phí</h1><p>Theo dõi chi phí phát sinh, số tiền đã chi và khoản cần thanh toán.</p></div>
+        <div class="m7-hero-actions"><a class="m7-secondary" href="/Admin/OperatingResults?from=@from&amp;to=@to">Xem kết quả kinh doanh</a></div>
+    </header>
+    <partial name="~/Views/Shared/Components/MyPet/_BusinessFeedback.cshtml" />
+    <form class="m7-filter" method="get" action="@path" aria-label="Lọc sổ chi phí">
+        <label>Từ ngày<input name="from" type="date" value="@from" required /></label>
+        <label>Đến ngày<input name="to" type="date" value="@to" max="@today" required /></label>
+        <button class="ws-button ws-button-dark" type="submit">Lọc chi phí</button>
+    </form>
+    <nav class="business-tabs" aria-label="Sổ chi phí">
+        <a href="#entries">Khoản đã ghi nhận</a><a href="#recurring">Khoản định kỳ</a><a href="#close">Chốt tháng</a>
+    </nav>
+    <dl class="m7-metrics">
+        <div><dt>Chi phí phát sinh trong kỳ</dt><dd>@AnalyticsDisplay.Cash(Model.Register.Incurred)</dd></div>
+        <div><dt>Tiền đã chi trong kỳ</dt><dd>@AnalyticsDisplay.Cash(Model.Register.Paid)</dd></div>
+        <div><dt>Số tháng đã chốt trong kỳ</dt><dd>@Model.Register.ClosedMonths.Count</dd></div>
+    </dl>
+    <section class="m7-panel" id="entries">
+        <header><div><h2>Khoản đã ghi nhận</h2><p>Cột còn phải trả tính đến hiện tại cho từng khoản gốc.</p></div></header>
+        @if (Model.Register.Rows.Count == 0) { <p>Chưa ghi nhận khoản chi trong khoảng thời gian này.</p> }
+        else
+        {
+            <div class="m7-table" tabindex="0" role="region" aria-label="Các khoản chi trong kỳ">
+                <table>
+                    <thead><tr><th scope="col">Khoản chi</th><th scope="col">Ngày phát sinh</th><th scope="col">Nhóm</th><th scope="col">Số tiền ghi nhận</th><th scope="col">Đã chi</th><th scope="col">Còn phải trả</th><th scope="col">Hành động</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.Register.Rows)
+                    {
+                        var cost = row.Cost;
+                        <tr><th scope="row">@cost.Name <small>@BusinessDisplay.Category(cost.Category) @(cost.AdjustsId.HasValue ? "· Điều chỉnh" : "")</small></th>
+                            <td>@cost.IncurredOn.ToString("dd/MM/yyyy")</td><td>@BusinessDisplay.CostGroup(cost.Service)</td>
+                            <td>@AnalyticsDisplay.Cash(cost.Amount)</td><td>@AnalyticsDisplay.Cash(cost.AdjustsId is null ? row.Paid : null)</td><td>@AnalyticsDisplay.Cash(row.Outstanding)</td>
+                            <td><a class="business-link" href="@path/@(cost.AdjustsId ?? cost.Id)">Xem khoản chi</a></td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <details class="business-edit"><summary>Ghi nhận khoản chi</summary>
+            <form method="post" action="@path/Record" class="business-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="RequestId" value="@Guid.NewGuid()" />
+                <label class="business-wide">Ngày phát sinh<input type="date" name="IncurredOn" max="@today" value="@today" required /></label>
+                <partial name="_CostFields" />
+                @if (Model.Register.Promotions.Count > 0)
+                {
+                    <label class="business-wide">Ưu đãi liên quan <small>Chỉ chọn khi ghi chi phí tiếp thị của một ưu đãi.</small>
+                        <select name="PromotionCodeId"><option value="">Không gắn với ưu đãi</option>
+                        @foreach (var item in Model.Register.Promotions) { <option value="@item.Id">@item.Code · @item.Name</option> }
+                        </select>
+                    </label>
+                }
+                <div class="business-wide"><button type="submit" class="ws-button ws-button-dark">Lưu khoản chi</button></div>
+            </form>
+        </details>
+    </section>
+    <section class="m7-panel" id="recurring">
+        <header><div><h2>Khoản định kỳ</h2><p>Cập nhật các khoản đã đến ngày phát sinh của tháng đang chọn.</p></div></header>
+        <form class="m7-filter" method="post" action="@path/Generate">
+            @Html.AntiForgeryToken()
+            <label>Tháng ghi nhận<input type="month" name="month" max="@Model.Today.ToString("yyyy-MM")" value="@Model.Today.ToString("yyyy-MM")" required /></label>
+            <button type="submit" class="ws-button ws-button-dark">Ghi nhận khoản đến hạn</button>
+        </form>
+        @if (Model.Register.Plans.Count == 0) { <p>Chưa có khoản định kỳ.</p> }
+        else
+        {
+            <div class="m7-table" tabindex="0" role="region" aria-label="Các khoản định kỳ">
+                <table>
+                    <thead><tr><th scope="col">Khoản chi</th><th scope="col">Kỳ áp dụng</th><th scope="col">Ngày phát sinh mỗi tháng</th><th scope="col">Số tiền</th></tr></thead><tbody>
+                    @foreach (var plan in Model.Register.Plans)
+                    {
+                        <tr><th scope="row">@plan.Name</th><td>@plan.FirstMonth.ToString("MM/yyyy") – @plan.LastMonth.ToString("MM/yyyy")</td><td>@plan.DueDay</td><td>@AnalyticsDisplay.Cash(plan.Amount)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <details class="business-edit"><summary>Thêm khoản định kỳ</summary>
+            <form method="post" action="@path/Plan" class="business-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="RequestId" value="@Guid.NewGuid()" />
+                <label>Từ tháng<input name="FirstMonth" type="month" required /></label>
+                <label>Đến hết tháng<input name="LastMonth" type="month" required /></label>
+                <label class="business-wide">Ngày phát sinh mỗi tháng <small>Tháng ngắn hơn sẽ dùng ngày cuối tháng.</small><input name="DueDay" type="number" min="1" max="31" required /></label>
+                <partial name="_CostFields" />
+                <div class="business-wide"><button type="submit" class="ws-button ws-button-dark">Lưu khoản định kỳ</button></div>
+            </form>
+        </details>
+    </section>
+    <section class="m7-panel" id="close">
+        <header><div><h2>Chốt tháng</h2><p>Sau khi chốt, điều chỉnh được ghi ở tháng còn mở. MyPet lưu căn cứ phân bổ của tháng đã chốt.</p></div></header>
+        @if (Model.Register.ClosedMonths.Count > 0)
+        {
+            <details class="business-edit">
+                <summary>Xem căn cứ phân bổ của các tháng đã chốt</summary>
+                @foreach (var closure in Model.Register.ClosedMonths)
+                {
+                    <section>
+                        <h3>@closure.Month.ToString("MM/yyyy")</h3><p>Đã chốt @BusinessDisplay.LocalDate(closure.ConfirmedAtUtc)</p>
+                        @if (closure.Weights is { } weights)
+                        {
+                            <div class="m7-table" role="region" tabindex="0" aria-label="Căn cứ phân bổ tháng @closure.Month.ToString("MM/yyyy")">
+                                <table>
+                                    <thead><tr><th scope="col">Căn cứ</th><th scope="col">Lưu trú</th><th scope="col">Spa</th></tr></thead>
+                                    <tbody>
+                                        <tr><th scope="row">Doanh thu thuần</th><td>@AnalyticsDisplay.Cash(weights.Revenue.Stay)</td><td>@AnalyticsDisplay.Cash(weights.Revenue.Spa)</td></tr>
+                                        <tr><th scope="row">Lượt đã hoàn thành</th><td>@AnalyticsDisplay.Number(weights.Services.Stay)</td><td>@AnalyticsDisplay.Number(weights.Services.Spa)</td></tr>
+                                        <tr><th scope="row">Thời lượng phục vụ (phút)</th><td>@AnalyticsDisplay.Number(weights.ServiceMinutes.Stay)</td><td>@AnalyticsDisplay.Number(weights.ServiceMinutes.Spa)</td></tr>
+                                        @if (closure.StaffReference is not null)
+                                        { <tr><th scope="row">Giờ công (phút)</th><td>@AnalyticsDisplay.Number(weights.StaffMinutes.Stay)</td><td>@AnalyticsDisplay.Number(weights.StaffMinutes.Spa)</td></tr> }
+                                    </tbody>
+                                </table>
+                            </div>
+                            @if (closure.StaffReference is not null) { <p>Căn cứ chấm công: @closure.StaffReference</p> }
+                        }
+                    </section>
+                }
+            </details>
+        }
+        <form class="business-form" method="post" action="@path/Close">
+            @Html.AntiForgeryToken()
+            <label>Tháng đã kết thúc<input name="month" type="month" max="@previousMonth" value="@previousMonth" required /></label>
+            <fieldset class="business-form business-wide"><legend>Giờ công dùng cho phân bổ</legend>
+                <p class="business-wide">Nếu dùng bản chấm công, hãy nhập số phút thực tế của cả hai nhóm và căn cứ đã đối chiếu.</p>
+                <label>Phút làm việc cho lưu trú<input name="stayMinutes" type="number" min="0" max="10000000" /></label>
+                <label>Phút làm việc cho Spa<input name="spaMinutes" type="number" min="0" max="10000000" /></label>
+                <label class="business-wide">Căn cứ chấm công<textarea name="staffReference" maxlength="500"></textarea></label>
+            </fieldset>
+            <label class="business-check business-wide"><input type="checkbox" name="confirmed" value="true" required /> Tôi đã đối chiếu và ghi nhận đầy đủ chi phí của tháng.</label>
+            <div class="business-wide"><button type="submit" class="ws-button ws-button-dark">Chốt chi phí tháng</button></div>
+        </form>
+    </section>
+    <nav class="business-tabs" aria-label="Trang chi phí">
+        @if (Model.Register.Page > 1) { <a href="@path?from=@from&amp;to=@to&amp;page=@(Model.Register.Page - 1)">Trang trước</a> }
+        @if (Model.Register.More && Model.Register.Page < 500) { <a href="@path?from=@from&amp;to=@to&amp;page=@(Model.Register.Page + 1)">Trang tiếp theo</a> }
+    </nav>
+</section>

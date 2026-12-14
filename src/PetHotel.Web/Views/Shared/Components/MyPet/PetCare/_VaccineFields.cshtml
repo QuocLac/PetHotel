@@ -1,0 +1,11 @@
+@model VaccineInput
+@using PetHotel.Infrastructure.Application.Pets
+<input name="Version" type="hidden" value="@Model.Version" />
+<div class="care-fields">
+    <label>Mã loại vaccine<input name="VaccineTypeCode" list="care-vaccine-codes" maxlength="50" value="@Model.VaccineTypeCode" required /></label>
+    <label>Tên trên sổ tiêm<input name="VaccineName" maxlength="150" value="@Model.VaccineName" required /></label>
+    <label>Ngày tiêm<input type="date" name="AdministeredDate" value="@Model.AdministeredDate?.ToString("yyyy-MM-dd")" required /></label>
+    <label>Ngày hết hạn<input type="date" name="ExpiresOnDate" value="@Model.ExpiresOnDate?.ToString("yyyy-MM-dd")" required="@(ViewData["PaperIntake"] is true)" /></label>
+    <label>Phòng khám hoặc bác sĩ<input name="ClinicOrVetName" maxlength="150" value="@Model.ClinicOrVetName" /></label>
+    <label>Số lô<input name="BatchOrLotNumber" maxlength="80" value="@Model.BatchOrLotNumber" /></label>
+</div>

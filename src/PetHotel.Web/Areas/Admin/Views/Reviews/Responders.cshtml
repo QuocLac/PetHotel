@@ -1,0 +1,6 @@
+@model IReadOnlyList<PetHotel.Infrastructure.Persistence.Reviews.ReviewResponder>
+@{ViewData["Title"]="Quyền phản hồi đánh giá";}
+<section class="rv-page"><a href="/Admin/Reviews">← Quản lý đánh giá</a><header class="rv-section-head"><div><span class="rv-eyebrow">PHÂN QUYỀN</span><h1>Nhân viên phản hồi</h1><p>Chỉ cấp quyền cho nhân viên đang làm việc và được giao chăm sóc khách hàng.</p></div></header>
+@if(TempData["ReviewNotice"] is string notice){<p class="rv-notice" role="status">@notice</p>}
+<div class="rv-stack">@foreach(var staff in Model){<form class="rv-panel rv-entry" method="post" action="/Admin/Reviews/Responders">@Html.AntiForgeryToken()<div><strong>@staff.Name</strong><p>@(staff.Granted ? "Đã cấp quyền" : "Chưa cấp quyền")</p></div><input type="hidden" name="staff" value="@staff.UserId"/><input type="hidden" name="enabled" value="@(staff.Granted ? "false" : "true")"/><button class="ws-button ws-button-light" type="submit">@(staff.Granted ? "Thu hồi quyền" : "Cấp quyền")</button></form>}
+@if(Model.Count==0){<p>Không có nhân viên đang làm việc phù hợp.</p>}</div></section>

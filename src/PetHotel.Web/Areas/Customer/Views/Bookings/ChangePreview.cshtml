@@ -1,0 +1,100 @@
+@model PetHotel.Web.Models.Bookings.BookingChangeReview
+@using PetHotel.Web.Models.Bookings
+@{
+    var change = Model.Preview;
+    var input = change.Input;
+    var cancellation = input.Kind == "CANCELLATION";
+    var bookingPath = $"/Customer/Bookings/{change.BookingId}";
+    ViewData["Title"] = BookingChangeDisplay.Kind(input.Kind);
+    ViewData["BookingActionArea"] = "Customer";
+}
+<section class="booking-page" aria-labelledby="change-review-title">
+    <header class="booking-page-head">
+        <a class="booking-back" href="@bookingPath#booking-actions">← Về kỳ lưu trú</a>
+        <h1 id="change-review-title">@BookingChangeDisplay.Kind(input.Kind)</h1>
+        <p>@change.Description</p>
+    </header>
+    <div class="booking-surface booking-detail">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="ModelOnly" class="booking-alert" role="alert"></div>
+        }
+        @if (change.ReviewBlock is { } block)
+        {
+            <p class="booking-alert" role="status">@block</p>
+        }
+        <dl class="booking-facts">
+            <div><dt>Lịch hiện tại</dt><dd>@BookingDisplay.Date(change.OldFrom) · @BookingChangeDisplay.Clock(change.OldDropOff) đến @BookingDisplay.Date(change.OldTo) · @BookingChangeDisplay.Clock(change.OldPickUp)</dd></div>
+            <div><dt>Tổng giá hiện tại</dt><dd>@BookingDisplay.Money(change.Original)</dd></div>
+            <div><dt>Đã nhận tiền sau hoàn</dt><dd>@BookingDisplay.Money(Model.Balance.NetReceived)</dd></div>
+            @if (input.Kind != "CANCELLATION" && change.ReviewBlock is null)
+            {
+                <div><dt>Tổng dự kiến sau thay đổi</dt><dd>@BookingDisplay.Money(change.Proposed)</dd></div>
+                <div><dt>Chênh lệch dự kiến</dt><dd>@(change.Difference > 0 ? "+" : "")@BookingDisplay.Money(change.Difference)</dd></div>
+            }
+        </dl>
+        @if (change.RevisedCharges.Count > 0)
+        {
+            <h2>Bảng kê cho lịch mới</h2>
+            <ul class="payment-history-list">
+                @foreach (var line in change.RevisedCharges)
+                {
+                    <li><div><strong>@line.Name @line.Pet</strong>
+                        @if (line.Type != "PROMO_DISCOUNT")
+                        {
+                            <p class="payment-note">@line.Quantity.ToString("0.##", BookingDisplay.Culture)@(line.Type == "ROOM" && !line.IsTimed ? " đêm" : "") × @BookingDisplay.Money(line.UnitAmount)</p>
+                        }
+                    </div><strong>@BookingDisplay.Money(line.Total)</strong></li>
+                }
+            </ul>
+        }
+        @if (change.TimeFee is { } timeFee && change.ReviewBlock is null)
+        {
+            <p>Phụ thu dự kiến tối đa <strong>@BookingDisplay.Money(timeFee.Total)</strong>. MyPet ghi số thực tế sau khi đối chiếu giờ nhận hoặc trả.</p>
+        }
+        @if (change.ReviewBlock is not null)
+        {
+            <p>Lịch và chi phí hiện tại vẫn áp dụng. Nếu cần phương án khác, gửi mã đặt chỗ và nhu cầu của bạn cho MyPet. Bạn sẽ cần xác nhận lại lịch và chi phí của bất kỳ phương án mới nào.</p>
+            <a class="booking-primary" href="/Contact">Trao đổi với MyPet</a>
+        }
+        else
+        {
+            @if (input.Kind == "CANCELLATION")
+            {
+                <p>Yêu cầu áp dụng cho tất cả bé trong đơn. MyPet sẽ thông báo kết quả hủy và cách xử lý khoản đã thanh toán tại chi tiết đặt chỗ.</p>
+            }
+            else
+            {
+                <p>MyPet kiểm tra lịch, dịch vụ và chi phí trước khi duyệt. Nếu báo giá thay đổi, bạn sẽ được yêu cầu xem lại trước khi gửi đề nghị mới.</p>
+            }
+            <p><a class="booking-back" href="/Policies" target="_blank" rel="noopener">Xem chính sách công khai</a></p>
+            <form method="post" action="@bookingPath/Changes" class="booking-change-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+                <input type="hidden" name="fingerprint" value="@change.Fingerprint" />
+                <input type="hidden" name="Kind" value="@input.Kind" />
+                <input type="hidden" name="From" value="@input.From?.ToString("yyyy-MM-dd")" />
+                <input type="hidden" name="To" value="@input.To?.ToString("yyyy-MM-dd")" />
+                <input type="hidden" name="DropOff" value="@input.DropOff?.ToString("HH:mm")" />
+                <input type="hidden" name="PickUp" value="@input.PickUp?.ToString("HH:mm")" />
+                <input type="hidden" name="ItemId" value="@input.ItemId" />
+                <input type="hidden" name="AddonId" value="@input.AddonId" />
+                <input type="hidden" name="Quantity" value="@input.Quantity" />
+                <input type="hidden" name="ServiceDate" value="@input.ServiceDate?.ToString("yyyy-MM-dd")" />
+                @if (cancellation)
+                {
+                    <partial name="~/Views/Shared/Components/MyPet/_CancellationReason.cshtml" model="@("reason")" />
+                }
+                else
+                {
+                    <label for="stay-change-reason">Lý do yêu cầu</label>
+                    <textarea id="stay-change-reason" name="reason" maxlength="500" rows="3" required></textarea>
+                }
+                <div class="booking-change-buttons">
+                    <button type="submit" class="@(cancellation ? "booking-button-danger" : "booking-primary")">@(cancellation ? "Gửi yêu cầu hủy" : "Gửi yêu cầu cho MyPet")</button>
+                    <a class="booking-secondary" href="@bookingPath#booking-actions">Quay về đặt chỗ</a>
+                </div>
+            </form>
+        }
+    </div>
+</section>

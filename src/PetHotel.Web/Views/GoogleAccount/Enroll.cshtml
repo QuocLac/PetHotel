@@ -1,0 +1,19 @@
+@model PetHotel.Web.Models.Account.GoogleEnrollPage
+@{ ViewData["Title"] = "Tạo tài khoản MyPet với Google"; }
+<div class="mp-journey">
+<section class="auth-panel mp-journey-content">
+    <h1>Hoàn tất đăng ký MyPet</h1>
+    <p>Bạn đang đăng ký với <strong>@Model.Email</strong>.</p>
+    <div asp-validation-summary="All" role="alert"></div>
+    <form method="post" action="/Account/Google/Enroll" class="auth-form" data-auth-form>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="privacyVersion" value="@Model.PrivacyVersion">
+        <label>Họ và tên <input class="ph-input" name="fullName" value="@Model.FullName" maxlength="150" required></label>
+        <details><summary>Đọc chính sách bảo mật</summary><p>@Model.PrivacyText</p></details>
+        <label><input type="checkbox" name="privacy" value="true" required> Tôi đồng ý với chính sách bảo mật.</label>
+        <partial name="~/Views/Shared/Components/MyPet/_AuthSubmit.cshtml" model='"Tạo tài khoản"' />
+        <a href="/Account/Login">Quay lại đăng nhập</a>
+    </form>
+</section>
+<partial name="~/Views/Shared/Components/MyPet/_JourneyArtwork.cshtml" model='"account"' />
+</div>

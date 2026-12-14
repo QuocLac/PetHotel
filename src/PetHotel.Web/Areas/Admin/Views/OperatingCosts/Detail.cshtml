@@ -1,0 +1,78 @@
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@model OperatingCostDetailPage
+@{
+    var detail = Model.Detail;
+    var row = detail.Cost;
+    var path = $"/Admin/OperatingCosts/{row.Id}";
+    var today = BusinessDisplay.Date(Model.Today);
+    var date = BusinessDisplay.Date(row.IncurredOn);
+    ViewData["Title"] = row.Name;
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero">
+        <div><h1>@row.Name</h1><p>@BusinessDisplay.Category(row.Category) · @BusinessDisplay.Behavior(row.Behavior) · @BusinessDisplay.CostGroup(row.Service)</p></div>
+        <div class="m7-hero-actions"><a class="m7-secondary" href="/Admin/OperatingCosts?from=@date&amp;to=@date">Về sổ chi phí</a></div>
+    </header>
+    <partial name="~/Views/Shared/Components/MyPet/_BusinessFeedback.cshtml" />
+    <dl class="m7-metrics">
+        <div><dt>Chi phí sau điều chỉnh</dt><dd>@AnalyticsDisplay.Cash(detail.Total)</dd></div>
+        <div><dt>Tiền đã chi</dt><dd>@AnalyticsDisplay.Cash(detail.Paid)</dd></div>
+        <div><dt>Còn phải trả</dt><dd>@AnalyticsDisplay.Cash(detail.Total - detail.Paid)</dd></div>
+    </dl>
+    <section class="m7-panel">
+        <header><div><h2>Căn cứ ghi nhận</h2><p>Ngày @row.IncurredOn.ToString("dd/MM/yyyy") · @BusinessDisplay.Driver(row.Driver)</p></div></header>
+        <p class="business-reference">@row.Reference</p>
+        <p>Số tiền ban đầu @AnalyticsDisplay.Cash(row.Amount)</p>
+    </section>
+    <section class="m7-panel">
+        <header><h2>Điều chỉnh</h2></header>
+        @if (detail.Adjustments.Count == 0) { <p>Chưa điều chỉnh khoản chi.</p> }
+        else
+        {
+            <ul class="business-records">
+            @foreach (var adjustment in detail.Adjustments)
+            {
+                <li><time datetime="@BusinessDisplay.Date(adjustment.IncurredOn)">@adjustment.IncurredOn.ToString("dd/MM/yyyy")</time><span>@adjustment.Reference</span><strong>@AnalyticsDisplay.Cash(adjustment.Amount)</strong></li>
+            }
+            </ul>
+        }
+        <details class="business-edit">
+            <summary>Ghi nhận điều chỉnh</summary>
+            <form method="post" action="@path/Adjust" class="business-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+                <label>Ngày điều chỉnh<input type="date" name="day" min="@date" max="@today" value="@today" required /></label>
+                <label>Mức điều chỉnh (₫) <small>Dùng số âm khi giảm chi phí.</small><input name="amount" type="number" required /></label>
+                <label class="business-wide">Lý do<textarea name="reason" minlength="10" maxlength="500" required></textarea></label>
+                <div class="business-wide"><button type="submit" class="ws-button ws-button-dark">Lưu điều chỉnh</button></div>
+            </form>
+        </details>
+    </section>
+    <section class="m7-panel">
+        <header><h2>Tiền đã chi trả</h2></header>
+        @if (detail.Payments.Count == 0) { <p>Chưa ghi nhận khoản chi trả.</p> }
+        else
+        {
+            <ul class="business-records">
+            @foreach (var payment in detail.Payments)
+            {
+                <li><time datetime="@BusinessDisplay.Date(payment.PaidOn)">@payment.PaidOn.ToString("dd/MM/yyyy")</time><span>@payment.Reference</span><strong>@AnalyticsDisplay.Cash(payment.Amount)</strong></li>
+            }
+            </ul>
+        }
+        @if (detail.Paid < detail.Total)
+        {
+            <details class="business-edit"><summary>Ghi nhận tiền chi trả</summary>
+                <form method="post" action="@path/Pay" class="business-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+                    <label>Ngày thanh toán<input type="date" name="day" min="@date" max="@today" value="@today" required /></label>
+                    <label>Số tiền (₫)<input type="number" name="amount" min="1" max="@(detail.Total - detail.Paid)" required /></label>
+                    <label class="business-wide">Căn cứ thanh toán<textarea name="reference" minlength="3" maxlength="500" required></textarea></label>
+                    <div class="business-wide"><button type="submit" class="ws-button ws-button-dark">Lưu khoản chi trả</button></div>
+                </form>
+            </details>
+        }
+    </section>
+</section>

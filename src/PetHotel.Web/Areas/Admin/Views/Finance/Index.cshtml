@@ -1,0 +1,78 @@
+@model PetHotel.Infrastructure.Application.Payments.FinancePage
+@using PetHotel.Web.Models.Payments
+@using PetHotel.Web.Models.Bookings
+@{
+    ViewData["Title"] = "Quản lý thanh toán";
+    var f = Model.Filter;
+    var tabs = new[] { (Key: (string?)null, Label: "Tất cả", Count: Model.Total),
+        (Key: (string?)"attention", Label: "Cần xử lý", Count: Model.Attention),
+        (Key: (string?)"confirmed", Label: "Đã thu", Count: Model.Confirmed),
+        (Key: (string?)"refund", Label: "Hoàn tiền", Count: Model.Refunds),
+        (Key: (string?)"closed", Label: "Đã kết thúc", Count: Model.Closed) };
+}
+<link rel="stylesheet" href="~/css/mypet/finance.css" asp-append-version="true">
+<section class="finance-page" aria-labelledby="finance-title">
+    <header class="finance-head">
+        <div><h1 id="finance-title">Quản lý thanh toán</h1><p>Đối soát khoản thu, hoàn tiền và trạng thái giao dịch. Kết quả kinh doanh được theo dõi riêng theo dịch vụ đã bàn giao.</p></div>
+        <nav class="finance-quick" aria-label="Hàng chờ đối soát">
+            <a href="/Admin/Payments">Đối soát lưu trú</a>
+            <a href="/Admin/Grooming/Transfers">Đối soát Spa</a>
+            <a href="/Admin/OnlinePayments">Giao dịch trực tuyến</a><a href="/Admin/OperatingResults">Kết quả kinh doanh</a><a href="/Admin/OperatingCosts">Sổ chi phí</a>
+        </nav>
+    </header>
+    <nav class="finance-stats" aria-label="Trạng thái giao dịch">
+        @foreach (var tab in tabs)
+        {
+            <a class="finance-stat" href="@FinanceDisplay.Link(f, tab.Key)" aria-current="@(f.Work == tab.Key ? "page" : null)" data-work="@(tab.Key ?? "all")">
+                <span>@tab.Label</span><strong>@tab.Count.ToString("N0")</strong>
+            </a>
+        }
+    </nav>
+    <section class="finance-surface" aria-label="Danh sách giao dịch">
+        <form method="get" action="/Admin/Finance" class="finance-filters">
+            <input type="hidden" name="work" value="@f.Work">
+            <label class="finance-search">Tìm kiếm<input name="search" value="@f.Search" maxlength="100" placeholder="Tên khách, mã đơn, mã giao dịch"></label>
+            <label>Dịch vụ<select name="service"><option value="">Tất cả</option><option value="stay" selected="@(f.Service == "stay")">Lưu trú</option><option value="spa" selected="@(f.Service == "spa")">Spa</option></select></label>
+            <label>Phương thức<select name="method"><option value="">Tất cả</option><option value="online" selected="@(f.Method == "online")">Trực tuyến</option><option value="transfer" selected="@(f.Method == "transfer")">Chuyển khoản</option><option value="cash" selected="@(f.Method == "cash")">Tiền mặt</option></select></label>
+            <label>Từ ngày<input type="date" name="from" value="@(f.From?.ToString("yyyy-MM-dd"))"></label>
+            <label>Đến ngày<input type="date" name="to" value="@(f.To?.ToString("yyyy-MM-dd"))"></label>
+            <div class="finance-filter-actions"><button class="ws-button ws-button-dark" type="submit">Tìm giao dịch</button><a class="ws-button" href="/Admin/Finance">Đặt lại</a></div>
+        </form>
+        <div class="finance-result" role="status"><strong>@Model.FilteredTotal.ToString("N0") giao dịch</strong><span>Mới nhất trước</span></div>
+        @if (Model.Rows.Length == 0)
+        {
+            <div class="finance-empty"><h2>Không có giao dịch phù hợp</h2><p>Thử thay đổi bộ lọc hoặc tìm kiếm bằng mã giao dịch khác.</p><a class="ws-button" href="/Admin/Finance">Xem tất cả giao dịch</a></div>
+        }
+        else
+        {
+            <div class="finance-scroll" tabindex="0" role="region" aria-label="Bảng giao dịch">
+                <table class="finance-table">
+                    <thead><tr><th scope="col">Khách hàng / mã giao dịch</th><th scope="col">Dịch vụ / đơn</th><th scope="col">Phương thức</th><th scope="col" class="finance-number">Số tiền</th><th scope="col">Trạng thái</th><th scope="col">Thời điểm</th><th scope="col"><span class="finance-visually-hidden">Thao tác</span></th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td><strong>@row.Customer</strong><small title="@row.Code">@(Guid.TryParse(row.Code, out _) ? row.Code[..8].ToUpperInvariant() : row.Code)</small>@if (row.Reference is not null) { <small>@row.Reference</small> }</td>
+                            <td><strong>@FinanceDisplay.Service(row.Service)</strong><small>@row.OrderLabel</small></td>
+                            <td>@FinanceDisplay.Method(row.Method)<small>@(row.IsRefund ? "Hoàn tiền" : "Khoản thu")</small></td>
+                            <td class="finance-number">@(row.IsRefund ? "−" : "")@BookingDisplay.Money(row.Amount)</td>
+                            <td><span class="finance-status" data-work="@row.Work">@FinanceDisplay.Status(row)</span></td>
+                            <td class="finance-date">@PaymentDisplay.Time(row.CreatedAtUtc)</td>
+                            <td><a class="finance-detail ws-button" href="@FinanceDisplay.Detail(row)" aria-label="Xem giao dịch @row.Code của @row.Customer">Chi tiết</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (Model.Pages > 1 || f.Page > 1)
+        {
+            <nav class="finance-pagination" aria-label="Trang giao dịch">
+                @if (f.Page > 1) { <a href="@FinanceDisplay.Link(f, f.Work, f.Page - 1)">Trang trước</a> }
+                <span>Trang @f.Page / @Model.Pages</span>
+                @if (f.Page < Model.Pages) { <a href="@FinanceDisplay.Link(f, f.Work, f.Page + 1)">Trang sau</a> }
+            </nav>
+        }
+        @if (Model.FilteredTotal > Model.PageSize * 100) { <p class="finance-limit">Thu hẹp ngày hoặc tìm kiếm để xem các giao dịch cũ hơn.</p> }
+    </section>
+</section>

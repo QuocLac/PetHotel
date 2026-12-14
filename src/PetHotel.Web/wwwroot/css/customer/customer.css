@@ -1,0 +1,21 @@
+/* Customer workspace outer geometry selected by MVC Area metadata; shared persona components remain MyPet.
+ * Extracted without changing rule values; source order is retained within each owner. */
+:where(body[data-area="Customer"]) .persona-shell {
+padding:60px 0 75px;
+}
+
+@media (max-width:980px) {
+:where(body[data-area="Customer"]) .persona-shell {
+padding-block:30px;
+}
+}
+
+:where(body[data-area="Customer"]) .persona-shell {
+padding:2.5rem 0 3rem
+}
+
+@media(max-width:700px) {
+:where(body[data-area="Customer"]) .persona-shell {
+padding-top:2rem
+}
+}

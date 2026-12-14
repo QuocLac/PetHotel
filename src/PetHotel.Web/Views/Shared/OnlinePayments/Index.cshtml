@@ -1,0 +1,35 @@
+@model OnlinePaymentPage
+@{
+    const string title = "Thanh toán trực tuyến";
+    ViewData["Title"] = title;
+    const string root = "/Admin/OnlinePayments";
+}
+<link rel="stylesheet" href="~/css/mypet/online-payments.css" asp-append-version="true">
+<section class="mp-online-payments mp-surface">
+    <header><h1>@title</h1><p>Theo dõi giao dịch và xử lý các khoản cần kiểm tra hoặc hoàn tiền.</p></header>
+    <nav class="mp-online-actions" aria-label="Kênh thanh toán"><a href="/Admin/Finance">Quản lý thanh toán</a><a href="/Admin/Payments">Chuyển khoản lưu trú</a><a href="/Admin/Grooming/Transfers">Chuyển khoản Spa</a></nav>
+    @if (TempData["OnlinePaymentNotice"] is string notice) { <p role="status">@notice</p> }
+    @if (Model.Entries.Length == 0) { <p>Chưa có giao dịch thanh toán trực tuyến.</p> }
+    <ul class="mp-online-list">
+    @foreach (var payment in Model.Entries.Take(30))
+    {
+        <li>
+            <div><a href="@root/@payment.Id">@OnlinePaymentDisplay.Purpose(payment.Purpose)</a>
+                <small>@(payment.IsSimulated ? "Nội bộ" : "Thanh toán trực tuyến") · @GroomingDisplay.Date(payment.CreatedAtUtc)</small>
+                @if (payment.BookingId is Guid booking) { <a href="/Admin/Bookings/@booking#booking-payment">Mở kỳ lưu trú</a> }
+                else if (payment.GroomingAppointmentId is Guid spa) { <a href="/Admin/Grooming/@spa#grooming-payment">Mở lịch Spa</a> }
+            </div>
+            <strong>@GroomingDisplay.Money(payment.Amount)</strong>
+            <span>@OnlinePaymentDisplay.Status(payment.Status == "PENDING_PROVIDER" && payment.ExpiresAtUtc < DateTime.UtcNow ? "EXPIRED" : payment.Status, payment.IsSimulated)</span>
+        </li>
+    }
+    </ul>
+    @if (Model.Page > 1 || Model.Entries.Length > 30)
+    {
+        <nav aria-label="Trang giao dịch">
+            @if (Model.Page > 1) { <a href="@root?page=@(Model.Page - 1)">Trang trước</a> }
+            <span>Trang @Model.Page</span>
+            @if (Model.Entries.Length > 30) { <a href="@root?page=@(Model.Page + 1)">Trang sau</a> }
+        </nav>
+    }
+</section>

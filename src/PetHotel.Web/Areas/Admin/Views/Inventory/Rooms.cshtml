@@ -1,0 +1,45 @@
+@model PetHotel.Web.Areas.Admin.Models.Inventory.InventoryScreen
+@using PetHotel.Web.Areas.Admin.Models.Inventory
+@{ViewData["Title"]="Phòng & bảo trì";var w=Model.Workspace;var list=w.Rooms!;var typeId=Model.Type?.Id;}
+<section class="inv-page inv-admin-workspace inv-room-directory">
+@if(Model.Type is null){<partial name="_InventoryNavigation" model="Model" />}
+@if(Model.Type is not null){<partial name="_TypeWorkspaceNavigation" model="Model" />}
+else{<header class="inv-heading"><div><h1>Phòng & bảo trì</h1><p>Tìm từng phòng, kiểm tra sức chứa và theo dõi trạng thái vận hành.</p></div><a class="ws-button ws-button-dark" href="/Admin/Inventory/Types?select=room">Thêm phòng</a></header>}
+<partial name="_OperationFeedback" model="Model" />
+<div class="inv-room-utilities"><a class="ws-button" href="/Admin/Inventory/Maintenance">Lịch bảo trì</a><a class="ws-button" href="/Admin/Analytics?service=stay&amp;report=operations">Công suất phòng</a>@if(typeId is {} id){<a class="ws-button ws-button-dark" href="/Admin/Inventory/Rooms/New?typeId=@id">Thêm phòng</a>}</div>
+<section class="inv-data-surface" aria-label="Danh sách phòng"><form class="inv-filter-bar" method="get">@if(typeId is {} key){<input type="hidden" name="typeId" value="@key" />}<label>Tìm phòng<input name="q" value="@w.Search" maxlength="150" placeholder="Mã phòng, tên loại hoặc khu" /></label><label>Khu vực<input name="zone" value="@w.Zone" maxlength="50" /></label><label>Thú cưng<select name="species"><option value="">Chó và mèo</option><option value="DOG" selected="@(w.Species=="DOG")">Chó</option><option value="CAT" selected="@(w.Species=="CAT")">Mèo</option></select></label><label>Vận hành<select name="status"><option value="">Tất cả trạng thái</option>@foreach(var status in new[]{"AVAILABLE","CLEANING","MAINTENANCE","OUT_OF_SERVICE"}){<option value="@status" selected="@(w.Status==status)">@PetHotel.Infrastructure.Application.Inventory.InventoryRules.RoomStatus(status)</option>}</select></label><label class="inv-check"><input name="includeRetired" type="checkbox" value="true" checked="@w.History" /> Bao gồm phòng đã ngừng</label><button class="ws-button ws-button-dark">Tìm kiếm</button><a class="ws-button" href="@InventoryWorkspaceModels.Link("/Admin/Inventory/Rooms",("typeId",typeId))">Đặt lại bộ lọc</a></form>
+<p class="inv-result-count" role="status">@list.Total phòng phù hợp</p>
+@if(list.Items.Count==0){<div class="inv-empty"><h2>Chưa có phòng phù hợp</h2><p>Đổi bộ lọc hoặc thêm phòng cụ thể cho loại phòng đã chuẩn bị.</p></div>}
+@if(list.Items.Count>0)
+{
+    <div class="inv-table-scroll inv-room-table" role="region" tabindex="0" aria-label="Thông tin các phòng">
+        <table>
+            <thead><tr><th scope="col">Phòng</th><th scope="col">Khu vực</th><th scope="col">Thú cưng</th><th scope="col">Sức chứa</th><th scope="col">Vận hành</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody>
+            @foreach(var item in list.Items)
+            {
+                var room=item.Room;
+                <tr>
+                    <th scope="row"><div class="inv-room-identity">
+                        <span class="mp-list-thumbnail inv-room-thumbnail"><span class="mp-list-thumbnail-fallback" aria-hidden="true"><svg class="ph-icon"><use href="#ph-home" /></svg></span>
+                        @if(room.ThumbnailId is {} photo){<img src="/Admin/Inventory/Types/@room.TypeId/Photos/@photo/thumb" alt="Ảnh loại phòng" width="88" height="66" loading="lazy" decoding="async" data-list-thumbnail />}
+                        </span>
+                        <div><strong>@room.Code</strong>
+                        @if(typeId is null){<small class="inv-type-caption" title="@room.TypeName">@room.TypeName</small>}
+                        @if(!item.TypeActive){<small>Loại phòng đã ngừng sử dụng</small>}
+                        </div>
+                    </div></th>
+                    <td>@(room.Zone??"Chưa khai báo")</td>
+                    <td>@InventoryWorkspaceModels.SpeciesName(item.Species)</td>
+                    <td><strong>@room.Capacity bé</strong><small>Tối đa theo loại: @item.TypeMaxSlots</small></td>
+                    <td><span class="inv-state" data-status="@room.Status">@(room.Active?PetHotel.Infrastructure.Application.Inventory.InventoryRules.RoomStatus(room.Status):"Đã ngừng sử dụng")</span></td>
+                    <td><div class="inv-room-actions"><a class="ws-button" href="/Admin/Inventory/Rooms/@room.Id">@(room.Active&&room.Status=="CLEANING"?"Kiểm tra phòng":"Chi tiết")</a>
+                        <details class="inv-action-menu"><summary>Thao tác khác</summary><div><a class="ws-button" href="/Admin/Inventory/Rooms/@room.Id/Maintenance">Bảo trì</a><a class="ws-button" href="/Admin/Pricing?typeId=@room.TypeId">Bảng giá</a><a class="ws-button" href="/Admin/Inventory/Types/@room.TypeId/Photos">Ảnh loại phòng</a></div></details>
+                    </div></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+<nav class="inv-pagination" aria-label="Phân trang phòng">@if(list.Page>1){<a href="@InventoryWorkspaceModels.Link("/Admin/Inventory/Rooms",("typeId",typeId),("q",w.Search),("species",w.Species),("zone",w.Zone),("status",w.Status),("includeRetired",w.History),("page",list.Page-1),("size",list.Size))">Trang trước</a>}<span>Trang @list.Page / @list.Pages</span>@if((long)list.Page*list.Size<list.Total){<a href="@InventoryWorkspaceModels.Link("/Admin/Inventory/Rooms",("typeId",typeId),("q",w.Search),("species",w.Species),("zone",w.Zone),("status",w.Status),("includeRetired",w.History),("page",list.Page+1),("size",list.Size))">Trang sau</a>}</nav><p class="inv-help">Trạng thái vận hành không đồng nghĩa với còn phòng trống theo ngày đặt.</p></section></section>

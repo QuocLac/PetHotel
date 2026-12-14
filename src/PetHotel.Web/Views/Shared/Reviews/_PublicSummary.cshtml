@@ -1,0 +1,70 @@
+@model PetHotel.Web.Models.Reviews.PublicReviewScreen
+@using PetHotel.Web.Models.Reviews
+@{
+    var summary = Model.Page.Summary;
+    var scopeTitle = Model.RoomTypeId.HasValue ? "Đánh giá loại phòng này" : Model.Kind switch
+    { "spa" => "Đánh giá trải nghiệm Spa & Grooming", "stay" => "Đánh giá trải nghiệm lưu trú", _ => "Đánh giá trải nghiệm MyPet" };
+    var scopeNote = Model.RoomTypeId.HasValue ? "Chỉ gồm đánh giá lưu trú có hồ sơ xác định loại phòng thực tế này." : Model.Kind switch
+    { "spa" => "Tổng hợp các lượt đánh giá lịch Spa đã công khai, không phải điểm riêng của từng dịch vụ.",
+      "stay" => "Tổng hợp đánh giá các kỳ lưu trú đã công khai.",
+      _ => "Tổng hợp đánh giá lưu trú và Spa đã công khai, mỗi lượt đánh giá có trọng số như nhau." };
+    string Url(int page) => $"/Reviews?kind={Model.Kind}&stars={Model.Stars}&roomTypeId={Model.RoomTypeId}&page={page}".Replace("kind=&", "").Replace("stars=&", "").Replace("roomTypeId=&", "");
+    long filtered = Model.Stars.HasValue ? summary.CountFor(Model.Stars.Value) : summary.Count;
+}
+<section class="rv-public" aria-label="Đánh giá từ khách hàng">
+    @if (Model.Compact) { <header class="rv-section-head"><div><span class="rv-eyebrow">GÓC CHỦ NUÔI</span><h2>@scopeTitle</h2></div><a href="@Url(1)">Xem tất cả đánh giá →</a></header> }
+    <p class="rv-scope-note">@scopeNote</p>
+    <div class="rv-rating-overview">
+        <div class="rv-rating-score">
+            @if (summary.Average is decimal average)
+            {
+                <strong>@average.ToString("0.0")<small>/5</small></strong>
+                <span class="rv-stars" aria-label="Điểm trung bình @average trên 5">@ReviewDisplay.Stars((int)Math.Round(average, MidpointRounding.AwayFromZero))</span>
+                <p>@summary.Count đánh giá được công khai</p>
+            }
+            else { <h3>Chưa có đánh giá</h3><p>Trải nghiệm của khách hàng sẽ xuất hiện tại đây.</p> }
+            <small>Tính trên đánh giá công khai · Có phân biệt trải nghiệm đã xác thực</small>
+        </div>
+        <div class="rv-distribution">
+            @for (int star = 5; star >= 1; star--)
+            {
+                var percent = summary.Percentage(star) ?? 0;
+                <div class="rv-bar"><span>@star ★</span><progress max="100" value="@percent.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="Tỷ lệ @star sao"></progress><span>@summary.CountFor(star)</span></div>
+            }
+        </div>
+    </div>
+    @if (!Model.Compact)
+    {
+        <form class="rv-filter" method="get" action="/Reviews">
+            @if (Model.RoomTypeId.HasValue) { <input type="hidden" name="roomTypeId" value="@Model.RoomTypeId" /> }
+            @if (Model.RoomTypeId.HasValue) { <input type="hidden" name="kind" value="stay" /> }
+            else { <label> Dịch vụ<select name="kind"><option value="">Tất cả</option><option value="stay" selected="@(Model.Kind == "stay")">Lưu trú</option><option value="spa" selected="@(Model.Kind == "spa")">Spa &amp; Grooming</option></select></label> }
+            <label> Số sao<select name="stars"><option value="">Tất cả</option>@for(int s=5;s>=1;s--){<option value="@s" selected="@(Model.Stars == s)">@s sao</option>}</select></label>
+            <button class="ws-button ws-button-light" type="submit">Lọc đánh giá</button>
+            <a href="@(Model.RoomTypeId.HasValue ? $"/Reviews?kind=stay&roomTypeId={Model.RoomTypeId}" : "/Reviews")">Xóa bộ lọc</a>
+        </form>
+    }
+    <div class="rv-review-grid">
+        @foreach (var item in Model.Page.Items)
+        {
+            <article class="rv-panel rv-card">
+                <header><div class="rv-avatar" aria-hidden="true">M</div><div><strong>Khách hàng MyPet</strong><small>@ReviewDisplay.Label(item.Source) · @ReviewDisplay.Time(item.SubmittedAtUtc)</small></div></header>
+                <span class="rv-stars" aria-label="@item.Rating trên 5 sao">@ReviewDisplay.Stars(item.Rating)</span>
+                <span class="rv-verified">@(item.VerifiedExperience ? "Đã sử dụng dịch vụ" : "Đánh giá lịch sử")</span>
+                @if (!string.IsNullOrWhiteSpace(item.Title)) { <h3>@item.Title</h3> }
+                @if (!string.IsNullOrWhiteSpace(item.Comment)) { <p class="rv-text">@item.Comment</p> }
+                @if (item.PhotoIds.Count > 0)
+                { <div class="rv-photos">@foreach (var id in item.PhotoIds) { <a href="/ReviewPhotos/@id/full"><img src="/ReviewPhotos/@id/thumb" loading="lazy" width="96" height="96" alt="Ảnh khách hàng đính kèm" /></a> }</div> }
+                @if (item.Reply is not null)
+                { <aside class="rv-reply"><strong>Phản hồi từ MyPet</strong>@if(item.ReplyForEarlierVersion){<small>Phản hồi cho phiên bản trước</small>}<p class="rv-text">@item.Reply</p></aside> }
+            </article>
+        }
+        @if (Model.Page.Items.Count == 0 && summary.Count > 0) { <p>Không có đánh giá phù hợp với bộ lọc.</p> }
+    </div>
+    @if (!Model.Compact)
+    { <nav class="rv-pagination" aria-label="Phân trang đánh giá">
+        @if (Model.Page.Page > 1) { <a href="@Url(Model.Page.Page - 1)">← Trang trước</a> }
+        <span>Trang @Model.Page.Page</span>
+        @if ((long)Model.Page.Page * Model.Page.PageSize < filtered) { <a href="@Url(Model.Page.Page + 1)">Trang sau →</a> }
+    </nav> }
+</section>

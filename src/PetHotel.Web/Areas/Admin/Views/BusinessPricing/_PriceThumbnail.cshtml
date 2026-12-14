@@ -1,0 +1,9 @@
+@using PetHotel.Infrastructure.Domain
+@model PetHotel.Infrastructure.Application.Pricing.PriceCatalogOption
+<span class="price-thumb" aria-hidden="true">
+    <svg class="ph-icon"><use href="@(Model.Service == PriceService.Stay ? "#ph-home" : Model.Service == PriceService.Spa ? "#ph-paw" : "#ph-grid")" /></svg>
+    @if (!string.IsNullOrEmpty(Model.ThumbnailUrl))
+    {
+        <img src="@Model.ThumbnailUrl" alt="" width="64" height="52" loading="lazy" decoding="async" data-price-thumbnail />
+    }
+</span>

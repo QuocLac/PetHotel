@@ -1,0 +1,182 @@
+@model AdmissionView
+@using PetHotel.Infrastructure.Application.Pets
+@using PetHotel.Web.Models.Pets
+@using PetHotel.Web.Models.Bookings
+@{
+    var admin = User.IsInRole("ADMIN");
+    var reason = ViewData["CareReason"] as string;
+    var isReceived = Model.Stay is not null;
+    var canReview = !admin && !isReceived;
+    var pet = Model.Care.Pet;
+    var petName = Model.Snapshot?.PetName ?? pet.Name;
+    var area = admin ? "Admin" : "Staff";
+    var bookingUrl = $"/{area}/Bookings/{Model.Booking.Id}";
+    var root = $"{bookingUrl}/Intake/{Model.ItemId}";
+    var intakeMeds = Model.Snapshot?.MedicationInstructions ?? Model.Care.Medications
+        .Where(m => PetCarePolicy.ActiveDuring(m, Model.Booking.CheckInDate, Model.Booking.CheckOutDate)).ToArray();
+    var completeCount = Model.Vaccines.Count(v => v.Status == "READY");
+    var vaccineReady = completeCount > 0 && completeCount == Model.Vaccines.Count;
+    var anchor = ViewData["CareAnchor"] as string;
+    ViewData["Title"] = isReceived ? "Biên nhận của " + petName : "Tiếp nhận " + petName;
+}
+<section class="care-page care-intake" data-care-page aria-labelledby="care-title">
+    <header class="care-hero">
+        <div>
+            <a class="care-back" href="@bookingUrl">← Ca @Model.Booking.BookingCode</a>
+            <h1 id="care-title">@(isReceived ? "Biên nhận của" : "Tiếp nhận") <em>@petName</em></h1>
+            <p>@BookingDisplay.Species(Model.Snapshot?.Species ?? pet.Species) · @if (Model.RoomCode is {} room) { <span>Phòng @room · </span> } @BookingDisplay.Date(Model.Booking.CheckInDate) – @BookingDisplay.Date(Model.Booking.CheckOutDate)</p>
+        </div>
+        @if (!admin && pet.AvatarMediaAssetId is not null)
+        {
+            <img class="care-portrait" src="@($"/Staff/Pets/{pet.Id}/Portrait/BOOKING/{Model.Booking.Id}")" alt="" width="112" height="112" />
+        }
+        else
+        {
+            <div class="care-portrait care-portrait-fallback" aria-hidden="true"><svg class="ph-icon"><use href="#ph-paw"/></svg></div>
+        }
+    </header>
+    <div class="care-status-line">
+        <span class="care-tag" data-tone="@(isReceived ? "ready" : "quiet")">@(isReceived ? "Đã tiếp nhận" : Model.LastBlock is null ? "Chờ tiếp nhận" : "Đang tạm dừng")</span>
+        <span>Mã bé @(Model.Snapshot?.PetCode ?? pet.PetCode)</span>
+        @if ((Model.Snapshot?.MicrochipNumber ?? pet.MicrochipNumber) is { Length: > 0 } microchip)
+        {
+            <span>Vi mạch @microchip</span>
+        }
+    </div>
+    <partial name="~/Views/Shared/Components/MyPet/PetCare/_Feedback.cshtml" />
+    @if (Model.LastBlock is { } hold && ViewData["CareError"] is null)
+    {
+        <div class="care-message"><p><strong>Lần tạm dừng gần nhất.</strong> @hold</p>
+            @if (Model.HoldObservation is {} observation) { <p class="care-note">@observation</p> }
+        </div>
+    }
+    @if (isReceived)
+    {
+        <partial name="~/Areas/Staff/Views/Intake/_Receipt.cshtml" model="Model" />
+    }
+    else
+    {
+        @if (canReview)
+        {
+            <nav class="care-journey" aria-label="Các bước tiếp nhận">
+                <a href="#intake-vaccines" aria-current="location"><svg class="ph-icon" aria-hidden="true"><use href="#ph-check"/></svg><span>Vaccine <small>@(vaccineReady ? "Đủ điều kiện" : "Cần đối chiếu")</small></span></a>
+                <a href="#intake-care"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg><span>Dặn dò <small>@(intakeMeds.Count > 0 ? $"{intakeMeds.Count} hướng dẫn thuốc" : "Lịch ăn và chăm sóc")</small></span></a>
+                <a href="#intake-form"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg><span>Bàn giao <small>Người giao và đồ dùng</small></span></a>
+            </nav>
+        }
+        <div class="care-deck">
+            <div class="care-stack">
+                <section class="care-card" aria-labelledby="intake-vaccine-title" id="intake-vaccines">
+                    <div class="care-section-head">
+                        <h2 id="intake-vaccine-title">Đối chiếu vaccine</h2>
+                        @if (Model.Vaccines.Count > 0)
+                        {
+                            <span class="care-tag" data-tone="@(completeCount == Model.Vaccines.Count ? "ready" : "quiet")">@completeCount/@Model.Vaccines.Count mũi đủ điều kiện</span>
+                        }
+                    </div>
+                    <p class="care-muted">Đủ mũi đã xác minh và còn hạn đến @BookingDisplay.Date(Model.Booking.CheckOutDate).</p>
+                    @if (Model.Vaccines.Count == 0)
+                    {
+                        <p class="care-message">Chưa có cấu hình vaccine cho loài này. Báo Admin kiểm tra.</p>
+                    }
+                    else
+                    {
+                        <progress class="care-progress" value="@completeCount" max="@Model.Vaccines.Count" aria-label="Mũi vaccine đủ điều kiện"></progress>
+                        <ul class="care-checklist">
+                            @foreach (var vaccine in Model.Vaccines)
+                            {
+                                <li><strong>@PetCarePolicy.VaccineLabel(vaccine.Code)</strong><span class="care-tag" data-tone="@(vaccine.Status == "READY" ? "ready" : "quiet")">@PetCareLabels.VaccineCheck(vaccine.Status)</span></li>
+                            }
+                        </ul>
+                    }
+                    <div class="care-records">
+                        @foreach (var vaccine in Model.Care.Vaccinations)
+                        {
+                            var id = "vaccine-" + vaccine.Id;
+                            var hasProof = vaccine.CertificateMediaAssetId is Guid asset && Model.Care.Certificates.Contains(asset);
+                            var proofUrl = $"{root}/Vaccine/{vaccine.Id}/Certificate";
+                            var review = anchor == id ? ViewData["CareAttempt"] as VaccineReviewInput : null;
+                            <details class="care-record" id="@id" open="@(anchor == id)">
+                                <summary><span><strong>@vaccine.VaccineName</strong><small>@PetCarePolicy.VaccineLabel(vaccine.VaccineTypeCode) · @BookingDisplay.Date(vaccine.AdministeredDate)</small></span><span class="care-tag" data-tone="@(vaccine.VerificationStatus == "VERIFIED" ? "ready" : "quiet")">@PetCareLabels.VaccineStatus(vaccine.VerificationStatus)</span></summary>
+                                <div class="care-record-content">
+                                    <p>Hết hạn: @(vaccine.ExpiresOnDate is {} expiry ? BookingDisplay.Date(expiry) : "Chưa ghi")</p>
+                                    @if (vaccine.ClinicOrVetName is { } clinic) { <p>Phòng khám: @clinic</p> }
+                                    @if (vaccine.BatchOrLotNumber is { } lot) { <p>Số lô: @lot</p> }
+                                    @if (vaccine.VerificationSource is {} source) { <p>Nguồn đã ghi: @(source == "PAPER" ? "Sổ giấy" : "Ảnh chứng từ")</p> }
+                                    @if (vaccine.VerificationNote is {} note) { <p class="care-note">@note</p> }
+                                    @if (hasProof && admin)
+                                    {
+                                        <form method="post" action="@proofUrl" target="_blank">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="reason" value="@reason" />
+                                            <button class="care-text-action" type="submit">Mở chứng từ ↗</button>
+                                        </form>
+                                    }
+                                    else if (hasProof)
+                                    {
+                                        <a class="care-proof" href="@proofUrl" target="_blank" rel="noopener"><img src="@proofUrl" alt="" loading="lazy" width="48" height="48" />Mở ảnh chứng từ <span aria-hidden="true">↗</span></a>
+                                    }
+                                    @if (canReview && vaccine.VerificationStatus != "VERIFIED")
+                                    {
+                                        <form class="care-form" method="post" action="@root/Vaccine/@vaccine.Id/Review">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="Version" value="@(review?.Version ?? vaccine.UpdatedAtUtc.Ticks)" />
+                                            <div class="care-fields">
+                                                <label class="care-wide">Nguồn đối chiếu
+                                                    <select name="Source" required>
+                                                        <option value="">Chọn nguồn</option>
+                                                        <option value="PAPER" selected="@(review?.Source == "PAPER")">Sổ tiêm giấy</option>
+                                                        @if (hasProof) { <option value="CERTIFICATE" selected="@(review?.Source == "CERTIFICATE")">Ảnh chứng từ</option> }
+                                                    </select>
+                                                </label>
+                                                <label>Ngày tiêm<input name="AdministeredDate" type="date" value="@((review?.AdministeredDate ?? vaccine.AdministeredDate).ToString("yyyy-MM-dd"))" /></label>
+                                                <label>Ngày hết hạn<input name="ExpiresOnDate" type="date" value="@((review?.ExpiresOnDate ?? vaccine.ExpiresOnDate)?.ToString("yyyy-MM-dd"))" /></label>
+                                                <label class="care-wide">Ghi chú <small>Cần điền khi yêu cầu bổ sung.</small><textarea name="Note" rows="2" maxlength="500">@review?.Note</textarea></label>
+                                            </div>
+                                            <div class="care-buttons">
+                                                <button name="Approved" value="true" class="ws-button ws-button-dark" type="submit">Lưu đã đối chiếu</button>
+                                                <button name="Approved" value="false" class="ws-button" type="submit">Yêu cầu bổ sung</button>
+                                            </div>
+                                        </form>
+                                    }
+                                </div>
+                            </details>
+                        }
+                    </div>
+                    @if (canReview)
+                    {
+                        ViewData["PaperIntake"] = true;
+                        <details class="care-record care-add" id="paper-vaccine" open="@(anchor == "paper-vaccine")">
+                            <summary><span>Ghi mũi từ sổ giấy</span></summary>
+                            <form class="care-form care-record-content" method="post" action="@root/Vaccine/Paper">
+                                @Html.AntiForgeryToken()
+                                <datalist id="care-vaccine-codes">
+                                    @foreach (var code in Model.Care.RequiredVaccines) { <option value="@code">@PetCarePolicy.VaccineLabel(code)</option> }
+                                </datalist>
+                                <partial name="~/Views/Shared/Components/MyPet/PetCare/_VaccineFields.cshtml" model="@(anchor == "paper-vaccine" && ViewData["CareAttempt"] is VaccineInput paper ? paper : new VaccineInput(null,null,null,null,null,null,0))" />
+                                <label class="care-check"><input type="checkbox" name="paperSeen" value="true" required /> Tôi đã đối chiếu trực tiếp sổ giấy.</label>
+                                <button class="ws-button ws-button-dark" type="submit">Lưu mũi từ sổ giấy</button>
+                            </form>
+                        </details>
+                    }
+                </section>
+                <section class="care-card" id="intake-care" aria-labelledby="intake-care-title">
+                    <h2 id="intake-care-title">Lịch ăn và hướng dẫn dùng thuốc</h2>
+                    <partial name="~/Views/Shared/Components/MyPet/PetCare/_CareSummary.cshtml" model="Model.Care.Profile" />
+                    <partial name="~/Areas/Staff/Views/Intake/_MedicationSummary.cshtml" model="intakeMeds" />
+                </section>
+            </div>
+            @if (canReview)
+            {
+                <partial name="_IntakeForm" model="Model" />
+            }
+            else
+            {
+                <aside class="care-card"><h2>Điều phối tại quầy</h2><p>Kiểm tra thông tin cần bổ sung và trao đổi với nhân viên phụ trách. Nhân viên sẽ đối chiếu lại trước khi tiếp nhận.</p></aside>
+            }
+        </div>
+    }
+</section>
+@section Scripts {
+    <script type="module" async src="~/js/mypet/pet-care.js" asp-append-version="true"></script>
+}

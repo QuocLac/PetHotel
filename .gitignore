@@ -1,0 +1,48 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+*.rsuser
+*.userosscache
+*.sln.docstates
+TestResults/
+**/TestResults/
+*.trx
+*.coverage
+*.coveragexml
+artifacts/
+.env
+.env.*
+!.env.example
+secrets/
+*.pfx
+*.key
+
+# Local upload scaffold: retain instructions and directory marker, never user files.
+/src/PetHotel.Web/App_Data/uploads/**
+!/src/PetHotel.Web/App_Data/uploads/README.md
+!/src/PetHotel.Web/App_Data/uploads/avatars/
+!/src/PetHotel.Web/App_Data/uploads/avatars/.gitkeep
+
+# Browser tooling: dependencies, transient evidence and authenticated state stay local.
+**/node_modules/
+**/playwright-report/
+**/test-results/
+**/blob-report/
+**/.playwright-cli/
+/tests/e2e/.auth/
+
+# Verified downloaded public room covers; regenerate using tools/Prepare-MyPetRoomCovers.ps1.
+/src/PetHotel.Web/wwwroot/images/mypet/rooms/*.jpg
+/src/PetHotel.Web/wwwroot/images/mypet/rooms/*.pending
+
+# Transient runtime debug log.
+/debug.log
+
+# Locally rendered illustrative video; generate before publishing if desired.
+/src/PetHotel.Web/wwwroot/media/mypet/brand-film.mp4
+
+# Generated analysis and transient browser captures (recreate locally).
+/graphify-out/
+/.playwright-mcp/

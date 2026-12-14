@@ -1,0 +1,11 @@
+@model PetHotel.Web.Models.Payments.SandboxPaymentOffer
+@inject PetHotel.Infrastructure.Persistence.Payments.SqlVnPaySandboxPayments Payments
+@if (Payments.CanOpenCheckout)
+{
+    <form action="/Customer/OnlinePayments/Start" method="post" class="mp-vnpay-checkout" data-assistant-step="payment">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="target" value="@Model.Target">
+        <input type="hidden" name="purpose" value="@Model.Purpose">
+        <button class="ph-button" type="submit"><span>@(Model.Resume ? "Tiếp tục thanh toán" : Model.Purpose == "DEPOSIT" ? "Đặt cọc trực tuyến" : "Thanh toán trực tuyến")</span><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right" /></svg></button>
+    </form>
+}

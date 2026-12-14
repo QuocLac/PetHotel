@@ -1,0 +1,26 @@
+@model PetHotel.Web.Areas.Admin.Models.Pets.AdminSearchPage
+@{ ViewData["Title"] = "Hỗ trợ hồ sơ thú cưng"; }
+<section class="pet-support-workspace">
+<header class="pet-page-heading"><div><h1>Hỗ trợ hồ sơ thú cưng</h1><p>Đúng chủ hồ sơ, đúng mục đích, giữ nguyên lịch sử.</p></div><a class="ph-button ph-button-secondary" href="/Admin/Pets/New">Tạo hồ sơ hỗ trợ</a></header>
+<partial name="~/Views/Shared/Components/MyPet/PetJournal/_Feedback.cshtml" model="string.Empty" />
+<form class="mp-surface pet-search-form" method="post" action="/Admin/Pets/Search">@Html.AntiForgeryToken()
+<div class="field"><label for="pet-query">Mã thú cưng, tên bé hoặc tên chủ</label><input id="pet-query" name="Query" value="@Model.Form.Query" class="ph-input" maxlength="150" required /></div>
+<div class="field"><label for="pet-reason">Lý do hỗ trợ</label><input id="pet-reason" name="Reason" value="@Model.Form.Reason" class="ph-input" maxlength="500" required /></div><button class="ph-button" type="submit">Tra cứu hỗ trợ</button></form>
+@if (Model.List is { } list)
+{
+ <p role="status">Tìm thấy @list.Total hồ sơ phù hợp.</p><div class="pet-support-results">
+ @foreach (var pet in list.Items)
+ {
+  <article class="mp-surface pet-support-result"><div><h2>@pet.Name</h2><p>@pet.PetCode · @(pet.Species == "DOG" ? "Chó" : "Mèo")</p><span class="pet-state">@(pet.IsActive ? "Đang dùng" : "Đã lưu trữ")</span></div>
+  <form method="post" action="/Admin/Pets/@pet.Id/Detail">@Html.AntiForgeryToken()<input type="hidden" name="OwnerId" value="@pet.OwnerId" /><input type="hidden" name="Reason" value="@Model.Form.Reason" /><button class="ph-button ph-button-secondary" type="submit">Mở hồ sơ hỗ trợ</button></form></article>
+ }
+ </div><nav class="pet-pagination" aria-label="Trang tra cứu">
+ @foreach(var next in new[] { list.Page - 1, list.Page + 1 })
+ {
+  if (next >= 1 && (next < list.Page || list.Page * list.PageSize < list.Total))
+  {
+   <form method="post" action="/Admin/Pets/Search">@Html.AntiForgeryToken()<input type="hidden" name="Query" value="@Model.Form.Query" /><input type="hidden" name="Reason" value="@Model.Form.Reason" /><input type="hidden" name="Page" value="@next" /><button class="text-link" type="submit">@(next < list.Page ? "Trang trước" : "Trang sau")</button></form>
+  }
+ }</nav>
+}
+</section>

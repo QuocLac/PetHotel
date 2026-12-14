@@ -1,0 +1,15 @@
+@model (Guid BookingId, Guid ItemId, int Page)
+@{ ViewData["Title"] = "Xem hồ sơ chăm sóc"; }
+<section class="booking-page">
+    <header class="booking-page-head">
+        <a class="booking-back" href="/Admin/Bookings/@Model.BookingId">← Chi tiết kỳ lưu trú</a>
+        <h1>Xem hồ sơ chăm sóc</h1>
+    </header>
+    @if (ViewData["CareError"] is string error) { <p class="booking-alert" role="alert">@error</p> }
+    <form class="booking-surface booking-form" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="page" value="@Model.Page" />
+        <label>Lý do truy cập hồ sơ<textarea name="reason" maxlength="500" rows="3" required></textarea></label>
+        <button class="ws-button ws-button-dark booking-button" type="submit">Mở hồ sơ</button>
+    </form>
+</section>

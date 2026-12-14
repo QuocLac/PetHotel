@@ -1,0 +1,78 @@
+{
+  "release": "G02-2026-11-11-v1.0",
+  "approvalRecord": "docs/agents/tasks/PUB-001/G02_EXECUTION_APPROVAL_AND_GO_RECORD.md",
+  "assumedDevelopmentProfile": true,
+  "dataStatus": "ASSUMED_DEVELOPMENT_NOT_PRODUCTION_EVIDENCE",
+  "verifiedDestinations": [],
+  "developmentDestinations": [
+    "PHONE_CALL",
+    "EMAIL",
+    "ZALO",
+    "DIRECTIONS"
+  ],
+  "supportedChannels": [
+    "PHONE_CALL",
+    "EMAIL"
+  ],
+  "purposeCode": "G02_SUPPORT_PURPOSE",
+  "profile": {
+    "hotelName": "MyPet — Khách sạn thú cưng",
+    "addressText": "Công viên Tao Đàn, Quận 1, Thành phố Hồ Chí Minh",
+    "openingHoursText": "Đón tiếp khách 08:00–20:00 hằng ngày. Vui lòng liên hệ trước khi đến.",
+    "standardCheckInTime": "14:00:00",
+    "standardCheckOutTime": "12:00:00",
+    "hotlinePhone": "0000000000",
+    "supportEmail": "support@mypet.invalid",
+    "zaloContactUrl": "https://zalo.me/0353905365",
+    "googleMapsDirectionsUrl": "https://www.google.com/maps/dir/?api=1&destination=C%C3%B4ng%20vi%C3%AAn%20Tao%20%C4%90%C3%A0n%2C%20Qu%E1%BA%ADn%201%2C%20Th%C3%A0nh%20ph%E1%BB%91%20H%E1%BB%93%20Ch%C3%AD%20Minh",
+    "latitude": null,
+    "longitude": null
+  },
+  "policies": [
+    {
+      "entryCode": "G02_LODGING_OVERVIEW",
+      "versionTag": "v1.0",
+      "contentType": "SERVICE_POLICY",
+      "category": "GENERAL",
+      "sortOrder": 100,
+      "titleOrQuestion": "Lưu trú dành cho chó và mèo",
+      "approvedBodyOrAnswer": "Bạn có thể xem các loại phòng dành cho chó và mèo, tiện nghi, điều kiện phù hợp và bảng giá được công bố trên website. Nếu cần trao đổi về nhu cầu của bé, hãy gửi yêu cầu qua trang Liên hệ. Yêu cầu hỗ trợ không phải là xác nhận đặt phòng hoặc giữ chỗ."
+    },
+    {
+      "entryCode": "G02_SAME_OWNER_SHARING",
+      "versionTag": "v1.0",
+      "contentType": "FAQ_ITEM",
+      "category": "BOOKING",
+      "sortOrder": 110,
+      "titleOrQuestion": "Hai bé cùng chủ có thể ở chung không?",
+      "approvedBodyOrAnswer": "Việc ở chung cần được nhân viên trao đổi và đánh giá theo loài, đặc điểm của từng bé, khả năng hòa hợp và sức chứa phù hợp của phòng. Cùng chủ không mặc nhiên có nghĩa là các bé có thể ở chung. Bạn có thể hỏi MyPet trước khi chọn phương án lưu trú."
+    },
+    {
+      "entryCode": "G02_PREPARE_FOR_STAY",
+      "versionTag": "v1.0",
+      "contentType": "FAQ_ITEM",
+      "category": "CARE",
+      "sortOrder": 120,
+      "titleOrQuestion": "Tôi cần trao đổi những gì trước khi gửi bé?",
+      "approvedBodyOrAnswer": "Hãy chuẩn bị thông tin về thói quen ăn uống, dị ứng, điều cần lưu ý khi chăm sóc, thuốc đang dùng và lịch sử tiêm phòng để trao đổi với nhân viên. Không gửi giấy tờ hoặc thông tin sức khỏe chi tiết qua biểu mẫu hỗ trợ. Biểu mẫu này chỉ dùng để nêu câu hỏi và nhận liên hệ; điều kiện tiếp nhận được xác nhận theo quy trình lưu trú của khách sạn."
+    },
+    {
+      "entryCode": "G02_SUPPORT_PURPOSE",
+      "versionTag": "v1.0",
+      "contentType": "SERVICE_POLICY",
+      "category": "PRIVACY",
+      "sortOrder": 130,
+      "titleOrQuestion": "Thông tin liên hệ trong yêu cầu hỗ trợ",
+      "approvedBodyOrAnswer": "MyPet sử dụng tên, số điện thoại, email nếu bạn chọn liên hệ qua email, kênh liên hệ và nội dung câu hỏi để tiếp nhận, phân công và trả lời yêu cầu này. Nhân sự được phân công chỉ tiếp cận thông tin cần thiết để xử lý. Thông tin này không được dùng để đăng ký nhận quảng cáo. Vui lòng không gửi mật khẩu, giấy tờ cá nhân hoặc hồ sơ sức khỏe chi tiết. Bạn có thể liên hệ MyPet về yêu cầu của mình và các quyền liên quan dữ liệu theo Chính sách riêng tư."
+    },
+    {
+      "entryCode": "G02_SUPPORT_FOLLOWUP",
+      "versionTag": "v1.0",
+      "contentType": "FAQ_ITEM",
+      "category": "GENERAL",
+      "sortOrder": 140,
+      "titleOrQuestion": "Sau khi gửi yêu cầu, tôi cần làm gì?",
+      "approvedBodyOrAnswer": "Sau khi gửi, bạn nhận được mã yêu cầu để dùng khi trao đổi với MyPet. Nếu đã đăng nhập khi gửi, bạn có thể xem trạng thái trong Hỗ trợ của tôi. Nhân viên tiếp nhận sẽ liên hệ qua kênh bạn chọn. Nếu cần trao đổi ngay, hãy sử dụng kênh liên hệ trực tiếp được hiển thị trên trang Liên hệ."
+    }
+  ]
+}

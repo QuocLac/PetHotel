@@ -1,0 +1,61 @@
+@model PetHotel.Infrastructure.Application.Catalog.PublicCatalogPage
+@using PetHotel.Web.Models.Bookings
+@{
+    ViewData["Title"] = "Không gian lưu trú";
+    var pages = Math.Max(1, (Model.Total + Model.Size - 1) / Model.Size);
+}
+<section class="booking-page" aria-labelledby="room-heading" data-booking-page>
+    <header class="booking-masthead">
+        <div class="booking-masthead-copy" data-booking-enter>
+            <a class="booking-back" href="/Stay/Search"><span aria-hidden="true">←</span> Đặt kỳ lưu trú</a>
+            <h1 id="room-heading">Không gian lưu trú</h1>
+            <p>Xem ảnh, tiện nghi và kích thước của từng loại phòng.</p>
+            <div class="booking-catalog-actions"><a class="ws-button ws-button-dark" href="/Stay/Search#stay-filter-title">Kiểm tra phòng trống <span aria-hidden="true">→</span></a><a class="ws-button" href="/Pricing">Xem bảng giá</a></div>
+        </div>
+        <figure class="booking-masthead-photo">
+            <img src="/images/design-demo/pet-lounge.jpg" width="1440" height="1920" alt="Chú chó nằm nghỉ bên cửa sổ nhiều ánh sáng" fetchpriority="high" />
+        </figure>
+    </header>
+    <section id="room-collection" class="booking-section" aria-label="Danh sách loại phòng">
+        <p class="booking-image-context">Một số hình ảnh gợi ý phong cách lưu trú, không phải ảnh phòng thực tế.</p>
+        <nav class="booking-queue-nav" aria-label="Loại phòng theo thú cưng">
+            <a href="/Rooms#room-collection" aria-current="@(Model.Species is null ? "page" : null)">Tất cả phòng</a>
+            <a href="/Rooms?species=DOG#room-collection" aria-current="@(Model.Species == "DOG" ? "page" : null)">Dành cho chó</a>
+            <a href="/Rooms?species=CAT#room-collection" aria-current="@(Model.Species == "CAT" ? "page" : null)">Dành cho mèo</a>
+        </nav>
+        @if (Model.Items.Count == 0)
+        {
+            <div class="booking-empty"><h2>Chưa có phòng trong danh mục này</h2><a class="booking-text-link" href="/Rooms#room-collection">Xem tất cả loại phòng</a></div>
+        }
+        else
+        {
+            <div class="booking-room-grid">
+                @foreach (var room in Model.Items)
+                {
+                    var photo = room.Photos.FirstOrDefault(item => item.Primary) ?? room.Photos.FirstOrDefault();
+                    var cover = new RoomCover(photo, room.Name, room.Constraints.Species, room.Constraints.MaxSlots) { ShowSourceNote = true };
+                    <article class="booking-room" data-booking-reveal>
+                        <a href="/Rooms/@room.Slug" class="booking-room-photo" aria-label="Xem ảnh và tiện nghi của @RoomCover.DisplayName(room.Name)">
+                            <partial name="~/Views/Shared/Components/MyPet/_RoomCover.cshtml" model="cover" />
+                            <span class="booking-pill">@BookingDisplay.Species(room.Constraints.Species)</span>
+                        </a>
+                        <div class="booking-room-body">
+                            <h2><a href="/Rooms/@room.Slug">@RoomCover.DisplayName(room.Name)</a></h2>
+                            <p>@RoomCover.Summary(room.Summary, room.Constraints.Species)</p>
+                            <div class="booking-room-meta"><span>@room.Constraints.Area.ToString("0.##", BookingDisplay.Culture) m²</span><span>Tối đa @room.Constraints.MaxSlots bé</span></div>
+                            <div class="booking-catalog-actions"><a class="ws-button" href="/Rooms/@room.Slug">Chi tiết phòng</a><a class="ws-button" href="/Pricing?typeId=@room.Id">Xem giá</a></div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        @if (Model.Total > Model.Size)
+        {
+            <nav class="booking-pagination" aria-label="Phân trang loại phòng">
+                @if (Model.Page > 1) { <a href="/Rooms?species=@Model.Species&amp;page=@(Model.Page - 1)&amp;size=@Model.Size#room-collection">Trang trước</a> }
+                <span>Trang @Model.Page / @pages</span>
+                @if (Model.Page < pages) { <a href="/Rooms?species=@Model.Species&amp;page=@(Model.Page + 1)&amp;size=@Model.Size#room-collection">Trang sau</a> }
+            </nav>
+        }
+    </section>
+</section>

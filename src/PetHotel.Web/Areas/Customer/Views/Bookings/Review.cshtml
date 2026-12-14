@@ -1,0 +1,238 @@
+@model PetHotel.Web.Areas.Customer.Models.Bookings.StayBookingReviewPage
+@using PetHotel.Infrastructure.Domain
+@using PetHotel.Infrastructure.Application.Bookings
+@using PetHotel.Web.Models.Bookings
+@{
+    ViewData["AssistantContext"] = "stay-quote";
+    ViewData["Title"] = "Xem chi phí và gửi yêu cầu";
+    ViewData["WorkspaceNavigationPath"] = "/Customer/Bookings/Quote";
+    var form = Model.Form;
+    var quote = Model.Quote;
+    var timing = quote.Timing;
+    var duration = timing?.DurationText ?? $"{quote.Nights} đêm";
+    var pets = (ViewData["Pets"] as IReadOnlyList<Pet> ?? Array.Empty<Pet>()).ToDictionary(pet => pet.Id);
+}
+<section class="booking-page" aria-labelledby="booking-review-title" data-booking-page>
+    <header class="booking-page-head" data-booking-enter>
+        <ol class="booking-steps" aria-label="Tiến trình đặt kỳ lưu trú">
+            <li>Chọn bé</li><li aria-current="step">Xem chi phí và gửi</li>
+        </ol>
+        <h1 id="booking-review-title">Xem lại kỳ lưu trú</h1>
+        <a class="booking-text-link booking-price-jump" href="#booking-quote-summary">Tổng @BookingDisplay.Money(quote.Total) · Xem cọc và điều kiện ↓</a>
+    </header>
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <p class="booking-alert" role="alert">@Model.Error</p>
+    }
+    <form method="post" action="/Customer/Bookings" class="booking-split">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="RoomTypeId" value="@form.RoomTypeId" />
+        <input type="hidden" name="From" value="@BookingDisplay.InputDate(form.From)" />
+        <input type="hidden" name="To" value="@BookingDisplay.InputDate(form.To)" />
+        @if (timing is not null)
+        {
+            <input type="hidden" name="DropOff" value="@timing.DropOff.ToString("HH:mm")" />
+            <input type="hidden" name="PickUp" value="@timing.PickUp.ToString("HH:mm")" />
+        }
+        <input type="hidden" name="SubmissionKey" value="@form.SubmissionKey" />
+        <input type="hidden" name="QuoteToken" value="@form.QuoteToken" />
+        <input type="hidden" name="Note" value="@form.Note" />
+        @foreach (var petId in form.PetIds)
+        {
+            <input type="hidden" name="PetIds" value="@petId" />
+        }
+
+        <div class="booking-surface booking-review" data-booking-reveal>
+            <h2>Dịch vụ và chi phí cho @duration</h2>
+            <table class="booking-quote-table">
+                <thead><tr><th scope="col">Bé lưu trú</th><th scope="col">Đơn giá</th><th scope="col">Thành tiền</th></tr></thead>
+                <tbody>
+                    @foreach (var line in quote.Lines)
+                    {
+                        <tr>
+                            <th scope="row">
+                                <div class="booking-quote-pet">
+                                    @if (pets.TryGetValue(line.PetId, out var pet))
+                                    {
+                                        <partial name="~/Areas/Customer/Views/Bookings/_PetPortrait.cshtml" model="pet" />
+                                    }
+                                    <span><strong>@line.PetName</strong><small>@(line.Shared ? "Giá ở ghép" : "Đơn giá phòng")</small></span>
+                                </div>
+                            </th>
+                            <td>
+                                @BookingDisplay.Money(line.ChargedNightlyRate) / @(timing is null ? "đêm" : "24 giờ")
+                                @if (timing is { FullDays: 0 })
+                                {
+                                    <br /><small>@line.HourlyRate.ToString("N2", BookingDisplay.Culture) ₫/giờ, tối đa bằng giá ngày</small>
+                                }
+                                else if (timing is not null)
+                                {
+                                    <br /><small>Tính theo tỷ lệ thời gian lưu trú</small>
+                                }
+                            </td>
+                            <td>
+                                @BookingDisplay.Money(quote.LineAmount(line))
+                                @if (line.Rate is { Programs.Count: > 0 } agreed)
+                                {
+                                    <br /><small>@string.Join(" · ", agreed.Programs.Select(p => p.Name))</small>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (quote.AddonOptions.Count != 0)
+            {
+                <details open="@(quote.Addons.Count != 0 || !Model.CanSubmit)">
+                    <summary>Dịch vụ cho từng bé</summary>
+                    @foreach (var pet in quote.Lines)
+                    {
+                        <fieldset class="booking-surface booking-review">
+                            <legend>@pet.PetName</legend>
+                            @foreach (var option in quote.AddonOptions.Where(o => o.PetId == pet.PetId))
+                            {
+                                var key = $"{option.PetId:N}:{option.ServiceId:N}";
+                                <div class="booking-extra-option booking-extra-field">
+                                    @if (option.Included)
+                                    {
+                                        <strong>@option.Name · Đã bao gồm</strong>
+                                    }
+                                    else
+                                    {
+                                        <label><input type="checkbox" name="AddonKeys" value="@key" checked="@form.AddonKeys.Contains(key)" />
+                                            @option.Name · @BookingDisplay.Money(option.Price) / @BookingDisplay.AddonUnit(option.Unit)
+                                        </label>
+                                        @if (option.Unit == "PER_OCCURRENCE")
+                                        {
+                                            <label>Số lần <input type="number" min="1" max="10" name="Quantities[@key]" value="@form.Quantities.GetValueOrDefault(key, 1)" /></label>
+                                        }
+                                        @if (option.Unit != "PER_NIGHT")
+                                        {
+                                            <label>Ngày dự kiến <input type="date" name="ServiceDates[@key]" min="@BookingDisplay.InputDate(quote.From)" max="@BookingDisplay.InputDate(quote.To.AddDays(-1))" value="@(form.ServiceDates.GetValueOrDefault(key)?.ToString("yyyy-MM-dd"))" /></label>
+                                        }
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(option.Description)) { <p>@option.Description</p> }
+                                </div>
+                            }
+                        </fieldset>
+                    }
+                </details>
+            }
+            <section class="booking-surface booking-review" aria-labelledby="booking-offers-title">
+                <h3 id="booking-offers-title">Ưu đãi cho kỳ lưu trú</h3>
+                @if (quote.Promotion is { } promotion)
+                {
+                    <p role="status"><strong>@promotion.Name</strong> · Tiết kiệm @BookingDisplay.Money(promotion.Discount)</p>
+                    <p>@promotion.Conditions</p>
+                }
+                else if (form.AutoPromotion && string.IsNullOrWhiteSpace(form.Promo) && string.IsNullOrWhiteSpace(form.PublicPromo) && Model.CanSubmit)
+                {
+                    <p role="status">Chưa có ưu đãi tự động phù hợp. Bạn có thể chọn ưu đãi công khai hoặc nhập mã riêng.</p>
+                }
+                <fieldset class="booking-extra-field">
+                    <legend>Cách chọn ưu đãi</legend>
+                    <label><input type="radio" name="AutoPromotion" value="true" checked="@form.AutoPromotion" /> Tự áp dụng ưu đãi được MyPet thiết lập tự động</label>
+                    <label><input type="radio" name="AutoPromotion" value="false" checked="@(!form.AutoPromotion)" /> Không tự chọn ưu đãi</label>
+                </fieldset>
+                <div class="booking-extra-field">
+                    <label for="booking-public-promo">Chọn ưu đãi phù hợp</label>
+                    <select id="booking-public-promo" name="PublicPromo">
+                        <option value="">Không chọn mã cụ thể</option>
+                        @if(!string.IsNullOrWhiteSpace(form.PublicPromo) && !quote.AvailablePromotions.Any(p=>p.Code==form.PublicPromo))
+                        {<option value="@form.PublicPromo" selected>Mã đã chọn cần kiểm tra lại (@form.PublicPromo)</option>}
+                        @foreach(var offer in quote.AvailablePromotions)
+                        {<option value="@offer.Code" selected="@(form.PublicPromo==offer.Code)">@offer.Name · Giảm @BookingDisplay.Money(offer.Discount)</option>}
+                    </select>
+                    <small>Hiển thị tối đa 12 ưu đãi có giá trị giảm phù hợp. Mã được chọn sẽ thay thế ưu đãi tự động.</small>
+                </div>
+                <details open="@(!string.IsNullOrWhiteSpace(form.Promo))">
+                    <summary>Nhập mã ưu đãi riêng</summary>
+                    <div class="booking-extra-field">
+                        <label for="booking-promo">Mã ưu đãi</label>
+                        <input id="booking-promo" name="Promo" value="@form.Promo" maxlength="40" />
+                        <small>Mã riêng được ưu tiên. Để không dùng ưu đãi, xóa mã riêng, bỏ chọn mã công khai và tắt tự động.</small>
+                    </div>
+                </details>
+                <button type="submit" class="ws-button" formaction="/Customer/Bookings/Quote" formnovalidate>Cập nhật chi phí</button>
+            </section>
+            @if (!string.IsNullOrWhiteSpace(form.Note))
+            {
+                <div class="booking-review-note"><h3>Lời nhắn cho MyPet</h3><p>@form.Note</p></div>
+            }
+            <button class="ws-button" type="submit" formaction="/Customer/Bookings/Edit" formnovalidate><span aria-hidden="true">←</span> Chỉnh sửa bé và lời nhắn</button>
+        </div>
+
+        <aside id="booking-quote-summary" class="booking-itinerary mp-booking-checkpoint" aria-label="Tóm tắt và gửi yêu cầu" data-booking-enter>
+            <svg class="ph-icon" aria-hidden="true"><use href="#ph-home" /></svg>
+            <h2>@quote.RoomName</h2>
+            <dl class="booking-itinerary-facts">
+                <div><dt>Ngày gửi bé</dt><dd>@BookingDisplay.Date(quote.From)</dd></div>
+                <div><dt>Ngày đón bé</dt><dd>@BookingDisplay.Date(timing?.DepartureDate ?? quote.To)</dd></div>
+            </dl>
+            @if (quote.Terms?.DropOff is { } drop && quote.Terms.PickUp is { } pick)
+            {
+                <p>Nhận bé @drop.ToString("HH:mm") · Trả bé @pick.ToString("HH:mm")</p>
+            }
+            @if (quote.Addons.Count > 0 || quote.Fees.Count > 0 || quote.Promotion is not null)
+            {
+                <dl class="booking-itinerary-facts">
+                    <div><dt>Tiền phòng</dt><dd>@BookingDisplay.Money(quote.RoomAmount)</dd></div>
+                    @foreach (var addon in quote.Addons)
+                    {
+                        <div>
+                            <dt>@addon.Option.Name · @quote.Lines.First(p => p.PetId == addon.Option.PetId).PetName
+                                <small>@addon.Quantity × @BookingDisplay.Money(addon.Option.Price) / @BookingDisplay.AddonUnit(addon.Option.Unit)
+                                    · @(addon.Date is { } date ? BookingDisplay.Date(date) : "Theo toàn kỳ")
+                                </small>
+                            </dt>
+                            <dd>@BookingDisplay.Money(addon.Total)</dd>
+                        </div>
+                    }
+                    @foreach (var fee in quote.Fees)
+                    {
+                        <div><dt>@fee.Name</dt><dd>@BookingDisplay.Money(fee.Total)</dd></div>
+                    }
+                    @if (quote.Promotion is { } promo)
+                    {
+                        <div><dt>Ưu đãi · @promo.Code</dt><dd>−@BookingDisplay.Money(promo.Discount)</dd></div>
+                    }
+                </dl>
+            }
+            <div class="booking-total"><span>Tổng cho @duration</span><strong>@BookingDisplay.Money(quote.Total)</strong></div>
+            <dl class="booking-review-terms" aria-label="Điều kiện đặt chỗ">
+                <div>
+                    <dt>Tiền cọc</dt>
+                    <dd>
+                        @if (quote.RequiredDeposit > 0)
+                        {
+                            <strong>@BookingDisplay.Money(quote.RequiredDeposit)</strong>
+                            <text> sau khi MyPet xác nhận và trước khi gửi bé. Cọc được trừ vào tổng phí.</text>
+                        }
+                        else
+                        {
+                            <text>Báo giá này không yêu cầu cọc.</text>
+                        }
+                    </dd>
+                </div>
+                <div><dt>Đổi lịch hoặc hủy</dt><dd>Gửi yêu cầu để MyPet xem xét. Khoản đã thu được đối chiếu riêng.</dd></div>
+                <div><dt>Phụ thu và dịch vụ thêm</dt><dd>Dịch vụ thêm tính theo lựa chọn của bạn. Chi phí phát sinh do đổi giờ cần được xác nhận trước.</dd></div>
+            </dl>
+            <details>
+                <summary>Chính sách áp dụng cho đặt chỗ này</summary>
+                <ul>
+                    @if (quote.RequiredDeposit > 0) { <li>@AcceptedStayTerms.Deposit</li> }
+                    <li>@AcceptedStayTerms.Changes</li>
+                    <li>@AcceptedStayTerms.Extras</li>
+                </ul>
+                <a class="booking-on-dark" href="/Policies" target="_blank" rel="noopener">Xem chính sách công khai</a>
+                @foreach (var policy in quote.Terms?.Policies ?? [])
+                {
+                    <p><a class="booking-on-dark" href="/Policies/@policy.Code/@policy.Version" target="_blank" rel="noopener">@policy.Title</a></p>
+                }
+            </details>
+            <label class="booking-consent"><input type="checkbox" name="PriceAccepted" value="true" required /> Tôi đồng ý với báo giá này và đã đọc điều kiện cọc, đổi lịch và chi phí phát sinh.</label>
+            <button class="ws-button booking-button booking-button-light" type="submit" disabled="@(!Model.CanSubmit)">Gửi yêu cầu <span aria-hidden="true">→</span></button>
+            <small>MyPet sẽ báo khi xác nhận phòng. Bạn chưa cần thanh toán khi gửi yêu cầu.</small>
+        </aside>
+    </form>
+</section>

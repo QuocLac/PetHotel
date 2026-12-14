@@ -1,0 +1,7 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.PetJournalPage
+@{ViewData["Title"]="Chuyện của "+Model.Detail.Pet.Name;}
+<partial name="~/Views/Shared/Components/MyPet/PetJournal/_Storybook.cshtml" model="Model" />
+@section Scripts {
+    <script src="~/js/pet-storybook.js" type="module" asp-append-version="true"></script>
+    <script src="~/js/pet-media.js" type="module" asp-append-version="true"></script>
+}

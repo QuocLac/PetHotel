@@ -1,0 +1,142 @@
+@using PetHotel.Web.Areas.Customer.Models.Pets
+@model PetJournalPage
+@{
+    var pet = Model.Detail.Pet;
+    ViewData["Title"] = "Hồ sơ " + pet.Name;
+    ViewData["PetContacts"] = Model.Detail.Contacts.Items;
+    var ready = pet.Readiness == "CONTACT_READY";
+    var submitted = ViewData["SubmittedPetForm"] as PetForm;
+    var edit = submitted ?? PetForm.From(pet, Model.PetVersion);
+    edit.Reason ??= Model.Reason;
+    var initial = string.IsNullOrWhiteSpace(pet.Name) ? "P" : System.Globalization.StringInfo.GetNextTextElement(pet.Name).ToUpperInvariant();
+    Guid? proposedContact = pet.PreferredContactId;
+    if (Context.Response.StatusCode >= 400 && Context.Request.HasFormContentType && Context.Request.Form.ContainsKey("ContactId"))
+    {
+        proposedContact = Guid.TryParse(Context.Request.Form["ContactId"], out var proposed) ? proposed : null;
+    }
+}
+<article class="pet-admin-detail">
+    <a class="pet-admin-back" href="/Admin/Pets"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-left" /></svg> Hỗ trợ hồ sơ thú cưng</a>
+
+    <header class="pet-admin-heading">
+        <div class="pet-admin-identity">
+            <span class="pet-admin-initial" aria-hidden="true">@initial</span>
+            <div>
+                <h1>@pet.Name</h1>
+                <p>@(pet.Species == "DOG" ? "Chó" : "Mèo") <span aria-hidden="true">·</span> @pet.WeightKg.ToString("0.##") kg <span aria-hidden="true">·</span> <span class="pet-admin-code">@pet.PetCode</span></p>
+            </div>
+        </div>
+        <div class="pet-admin-heading-actions">
+            <span class="pet-state" data-active="@pet.IsActive.ToString().ToLowerInvariant()">@(pet.IsActive ? "Đang sử dụng" : "Đã lưu trữ")</span>
+            @if (pet.IsActive) { <a class="ph-button" href="#pet-edit">Chỉnh sửa hồ sơ</a> }
+        </div>
+    </header>
+
+    <partial name="~/Views/Shared/Components/MyPet/PetJournal/_Feedback.cshtml" model="Model.Message" />
+    @if (Context.Response.StatusCode == 409)
+    {
+        <form class="pet-admin-reload" method="post" action="/Admin/Pets/@pet.Id/Detail">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="OwnerId" value="@pet.OwnerId" />
+            <input type="hidden" name="Reason" value="@Model.Reason" />
+            <button class="text-link" type="submit">Tải lại hồ sơ hiện tại để đối chiếu</button>
+        </form>
+    }
+    @if (Model.Detail.DuplicateName) { <p class="pet-feedback">Có thú cưng cùng tên. Hãy đối chiếu mã <strong>@pet.PetCode</strong> trước khi hỗ trợ.</p> }
+    @if (pet.HasActiveStay)
+    {
+        <p class="pet-feedback">Bé đang có kỳ lưu trú chưa hoàn tất. Thông tin nhận diện và cân nặng được giữ nguyên; thay đổi liên hệ cần nêu lý do và báo nhân viên.</p>
+    }
+
+    <div class="pet-admin-layout">
+        <section class="pet-admin-section" id="pet-information" tabindex="-1" aria-labelledby="pet-admin-information-title">
+            <h2 id="pet-admin-information-title">Thông tin của bé</h2>
+            <dl class="pet-admin-facts">
+                <div><dt>Loài</dt><dd>@(pet.Species == "DOG" ? "Chó" : "Mèo")</dd></div>
+                <div><dt>Giống</dt><dd>@(pet.Breed ?? "Chưa cung cấp")</dd></div>
+                <div><dt>Giới tính</dt><dd>@(pet.Sex == "MALE" ? "Đực" : pet.Sex == "FEMALE" ? "Cái" : "Chưa rõ")</dd></div>
+                <div><dt>Triệt sản</dt><dd>@(pet.IsNeutered == true ? "Đã triệt sản" : pet.IsNeutered == false ? "Chưa triệt sản" : "Chưa rõ")</dd></div>
+                <div><dt>Cân nặng</dt><dd>@pet.WeightKg.ToString("0.##") kg</dd></div>
+                <div><dt>Ngày sinh / tuổi ước tính</dt><dd>@(pet.BirthDate?.ToString("dd/MM/yyyy") ?? (pet.EstimatedAgeMonths is int age ? age + " tháng (ước tính)" : "Chưa cung cấp"))</dd></div>
+                <div><dt>Màu lông</dt><dd>@(pet.CoatColor ?? "Chưa cung cấp")</dd></div>
+                <div><dt>Microchip</dt><dd>@(pet.MicrochipNumber ?? "Chưa cung cấp")</dd></div>
+            </dl>
+        </section>
+
+        <section class="pet-admin-section" id="pet-contacts" tabindex="-1" aria-labelledby="pet-admin-contacts-title">
+            <h2 id="pet-admin-contacts-title">Liên hệ ưu tiên</h2>
+            @if (pet.PreferredContact is { IsActive: true } contact)
+            {
+                <div class="pet-admin-contact">
+                    <strong>@contact.FullName</strong><span>@contact.Relationship</span>
+                    <a href="tel:@contact.PhoneNumber"><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone" /></svg> @contact.PhoneNumber</a>
+                    @if (!string.IsNullOrWhiteSpace(contact.AlternatePhone)) { <p>Dự phòng: <a href="tel:@contact.AlternatePhone">@contact.AlternatePhone</a></p> }
+                </div>
+            }
+            else
+            {
+                <p class="pet-admin-muted">Chưa có người liên hệ ưu tiên hợp lệ. Chọn từ danh sách của chủ nuôi khi đã xác minh thông tin.</p>
+            }
+            <p class="pet-admin-readiness" data-readiness="@pet.Readiness">@(ready ? "Đã có liên hệ ưu tiên hợp lệ." : "Cần kiểm tra thông tin liên hệ.")</p>
+            @if (pet.IsActive)
+            {
+                <details class="pet-admin-disclosure">
+                    <summary>Đổi liên hệ ưu tiên <svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron" /></svg></summary>
+                    <form method="post" action="/Admin/Pets/@pet.Id/PreferredContact">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Version" value="@Model.PetVersion" />
+                        <input type="hidden" name="OwnerVersion" value="@Model.OwnerVersion" />
+                        <input type="hidden" name="OwnerId" value="@pet.OwnerId" />
+                        <div class="field"><label for="pet-admin-contact-choice">Người liên hệ</label><select class="ph-input" id="pet-admin-contact-choice" name="ContactId"><option value="">Bỏ lựa chọn ưu tiên</option>@foreach (var choice in Model.Detail.Contacts.Items.Where(c => c.IsActive)) { <option value="@choice.Id" selected="@(choice.Id == proposedContact)">@choice.FullName — @choice.Relationship</option> }</select></div>
+                        <div class="field"><label for="pet-admin-contact-reason">Lý do thay đổi</label><input class="ph-input" id="pet-admin-contact-reason" name="Reason" value="@Model.Reason" maxlength="500" required /></div>
+                        <button class="ph-button ph-button-secondary" type="submit">Lưu liên hệ ưu tiên</button>
+                    </form>
+                </details>
+            }
+            <form class="pet-admin-contact-link" method="post" action="/Admin/Customers/@pet.OwnerId/Contacts/View">
+                @Html.AntiForgeryToken()<input type="hidden" name="Reason" value="@Model.Reason" />
+                <button class="text-link" type="submit">Xem danh sách liên hệ của chủ nuôi</button>
+            </form>
+        </section>
+
+        @if (pet.IsActive)
+        {
+            <section class="pet-admin-section pet-admin-editor" id="pet-edit" tabindex="-1" aria-labelledby="pet-admin-edit-title">
+                <header class="pet-admin-section-heading"><h2 id="pet-admin-edit-title">Chỉnh sửa hồ sơ</h2><p>Cập nhật theo thông tin của chủ nuôi và ghi rõ lý do hỗ trợ.</p></header>
+                <form method="post" action="/Admin/Pets/@pet.Id/Update" data-pet-dirty>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Version" value="@edit.Version" />
+                    <input type="hidden" name="OwnerId" value="@pet.OwnerId" />
+                    <partial name="~/Views/Shared/Components/MyPet/PetJournal/_PetFields.cshtml" model="edit" />
+                    <div class="field pet-admin-reason">
+                        <label for="pet-admin-edit-reason">Lý do hỗ trợ <span aria-hidden="true">*</span></label>
+                        <textarea id="pet-admin-edit-reason" name="Reason" class="ph-input" rows="3" maxlength="500" required>@edit.Reason</textarea>
+                        @Html.ValidationMessage("Reason")
+                    </div>
+                    <div class="pet-admin-form-actions"><button class="ph-button" type="submit">Lưu hồ sơ</button><a class="text-link" href="#pet-information">Về thông tin của bé</a><span>Các trường có * là bắt buộc.</span></div>
+                </form>
+            </section>
+        }
+
+        <aside class="pet-admin-aside" aria-label="Phiên hỗ trợ và trạng thái hồ sơ">
+            <section class="pet-admin-section pet-admin-context" aria-labelledby="pet-admin-context-title">
+                <h2 id="pet-admin-context-title">Phiên hỗ trợ</h2>
+                <p>Đang làm việc trên hồ sơ của chủ nuôi đã xác định. Quyền sở hữu và lịch sử của bé được giữ nguyên.</p>
+                @if (!string.IsNullOrWhiteSpace(Model.Reason)) { <p class="pet-admin-support-reason">@Model.Reason</p> }
+                <details class="pet-admin-disclosure"><summary>Mã hồ sơ chủ nuôi <svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron" /></svg></summary><p class="pet-admin-reference">@pet.OwnerId</p></details>
+            </section>
+
+            <section class="pet-admin-section pet-admin-status" id="pet-status" aria-labelledby="pet-admin-status-title">
+                <h2 id="pet-admin-status-title">@(pet.IsActive ? "Lưu trữ hồ sơ" : "Khôi phục hồ sơ")</h2>
+                <p>@(pet.IsActive ? "Dùng khi chủ nuôi không còn sử dụng hồ sơ này. Thông tin và lịch sử vẫn được giữ lại." : "Khôi phục để tiếp tục sử dụng hồ sơ. Hãy kiểm tra lại liên hệ ưu tiên sau khi khôi phục.")</p>
+                <form method="post" action="/Admin/Pets/@pet.Id/@(pet.IsActive ? "Archive" : "Restore")">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Version" value="@Model.PetVersion" />
+                    <input type="hidden" name="OwnerId" value="@pet.OwnerId" />
+                    <input type="hidden" name="Reason" value="@Model.Reason" />
+                    <button class="ph-button ph-button-secondary" type="submit">@(pet.IsActive ? "Lưu trữ hồ sơ" : "Khôi phục hồ sơ")</button>
+                </form>
+            </section>
+        </aside>
+    </div>
+</article>

@@ -1,0 +1,57 @@
+@model GroomingOfferEditor
+@{
+    var offer = Model.Offer;
+    var media = offer is null ? null : new GroomingServiceCard(offer);
+}
+<form action="/Admin/Grooming/Settings/Service" method="post" class="groom-form groom-offer-form">
+    @Html.AntiForgeryToken()
+    @if (offer is not null) { <input type="hidden" name="id" value="@offer.Id"> }
+    <div class="groom-fields">
+        <label>Tên dịch vụ <input name="name" required maxlength="120" value="@offer?.Name"></label>
+        <label>Danh mục <select name="categoryId" required>
+            <option value="">Chọn danh mục</option>
+            @foreach (var category in Model.Settings.Categories)
+            { <option value="@category.Id" selected="@(offer?.CategoryId == category.Id)">@category.Name</option> }
+        </select></label>
+    </div>
+    <label>Mô tả <textarea name="description" maxlength="650" rows="2">@offer?.Description</textarea></label>
+    <div class="groom-fields">
+        <label>Ảnh đại diện <select name="cover">
+            <option value="">Không chọn ảnh</option>
+            @foreach (var cover in SqlGroomingCatalog.Covers)
+            { <option value="@cover.Key" selected="@(media?.SelectedCover == cover.Key)">@cover.Value</option> }
+        </select></label>
+        <label>Dịch vụ đi kèm kỳ lưu trú <select name="hotelAddonId">
+            <option value="">Chỉ bán độc lập</option>
+            @foreach (var addon in Model.Settings.HotelAddons)
+            { <option value="@addon.Id" selected="@(offer?.HotelAddonServiceId == addon.Id)">@addon.Name</option> }
+        </select></label>
+    </div>
+    @if (media is not null)
+    {
+        <figure class="groom-offer-preview">
+            <img src="@media.Cover" alt="" width="144" height="108" loading="lazy" decoding="async" />
+            <figcaption>Ảnh giới thiệu đang hiển thị cho khách</figcaption>
+        </figure>
+    }
+    @if (offer is null)
+    {
+        <label class="groom-check"><input type="checkbox" name="package" value="true"> Là gói gồm nhiều dịch vụ</label>
+    }
+    else
+    {
+        <input type="hidden" name="package" value="@offer.IsPackage.ToString().ToLowerInvariant()">
+    }
+    @if (offer is null || offer.IsPackage)
+    {
+        <fieldset class="groom-choices">
+            <legend>Thành phần của gói</legend>
+            @foreach (var component in Model.Settings.Services.Where(x => !x.IsPackage && (x.IsActive || offer?.Components.Any(c => c.ServiceId == x.Id) == true)))
+            {
+                <label class="groom-check"><input type="checkbox" name="componentIds" value="@component.Id" checked="@(offer?.Components.Any(c => c.ServiceId == component.Id) == true)"> @component.Name</label>
+            }
+        </fieldset>
+    }
+    <label class="groom-check"><input type="checkbox" name="active" value="true" checked="@(offer?.IsActive ?? true)"> Mở dịch vụ</label>
+    <button type="submit" class="groom-button">@(offer is null ? "Tạo dịch vụ" : "Lưu dịch vụ")</button>
+</form>

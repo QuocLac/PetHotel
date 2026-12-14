@@ -1,0 +1,4 @@
+@model PetHotel.Infrastructure.Application.Workspaces.WorkspaceSnapshot
+@{ViewData["Title"]="Hồ sơ thú cưng được giao";}
+<section class="ws-home staff-workspace"><header class="ws-page-heading"><div><h1>Hồ sơ thú cưng được giao</h1><p>Xem thông tin của bé và người liên hệ trong phạm vi phân công.</p></div><div class="staff-page-links"><a class="ws-button" href="/Staff/Rooms"><svg class="ph-icon" aria-hidden="true"><use href="#ph-home"/></svg>Phòng &amp; khu vực</a><a class="ws-subtle-link" href="/Home/Staff">Về tổng quan</a></div></header>
+@if(Model.Status==200){<partial name="~/Views/Shared/Components/MyPet/_AssignedWork.cshtml" model="Model"/>}else{<div class="ws-empty" role="alert"><h2>Chưa thể tải hồ sơ</h2><p>Vui lòng thử lại sau.</p><a class="ws-button" href="/Staff/Pets/Assigned">Thử lại</a></div>}</section>

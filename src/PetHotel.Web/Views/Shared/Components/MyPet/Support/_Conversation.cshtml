@@ -1,0 +1,44 @@
+@model PetHotel.Web.Models.Support.SupportScreen
+@{
+    var ticket = Model.Detail!.Row;
+    var role = Model.Role;
+    var embedded = ViewData["EmbeddedSupportChat"] is true;
+    var prefix = embedded ? "dock-chat" : "support-chat";
+    var titleId = embedded ? "dock-chat-title" : "chat-title";
+}
+@if (ticket.HasConversation)
+{
+<section class="sp-chat" data-support-chat data-ticket="@ticket.Id" data-role="@role" aria-labelledby="@titleId">
+    <header class="sp-chat-header"><div><p class="sp-chat-kicker">MYPET · HỖ TRỢ RIÊNG</p><h2 id="@titleId">@(embedded ? "Nhân viên MyPet" : "Hội thoại hỗ trợ")</h2><p class="pi-quiet">Chỉ khách hàng, nhân viên được giao và quản trị viên có quyền mới được xem.</p></div><span class="sp-chat-connection" role="status" data-chat-status>Đang kết nối…</span></header>
+    <div data-chat-reviews class="sp-chat-related" hidden></div>
+    <button type="button" class="ws-button ws-button-light sp-chat-older" data-chat-older hidden>Tải tin nhắn trước</button>
+    <div class="sp-chat-scroll" data-chat-scroll tabindex="0" aria-label="Lịch sử hội thoại"><ol class="sp-chat-list" data-chat-list aria-live="polite" aria-relevant="additions"></ol><p data-chat-empty class="sp-chat-empty">Bạn có thể gửi tin nhắn tại đây. Nhân viên sẽ phản hồi sau khi tiếp nhận.</p></div>
+    <p class="sp-chat-receipt" data-chat-presence role="status"></p>
+    <p class="sp-chat-receipt" data-chat-receipt aria-live="polite"></p>
+    <form data-chat-form method="post" class="sp-chat-form" action="/SupportChat/@ticket.Id/Send">
+        @Html.AntiForgeryToken()
+        @if (role != "ADMIN")
+        {
+            <div data-chat-preview class="sp-chat-preview" hidden></div>
+            <div class="sp-chat-composer">
+                <input id="@(prefix)-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden disabled />
+                <button type="button" class="sp-chat-icon sp-chat-attach" data-chat-attach title="Đính kèm ảnh (JPG, PNG, WebP tối đa 2 MB)" aria-label="Đính kèm ảnh" disabled>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-9.2 9.2a6 6 0 0 1-8.5-8.5L14 1.6a4 4 0 0 1 5.7 5.7L9.1 17.9a2 2 0 0 1-2.8-2.8l9.2-9.2"/></svg>
+                </button>
+                <label class="visually-hidden" for="@(prefix)-body">Tin nhắn</label>
+                <textarea id="@(prefix)-body" name="body" maxlength="2000" rows="1" placeholder="Nhập tin nhắn…" aria-describedby="@(prefix)-hint" disabled></textarea>
+                <button type="submit" class="sp-chat-icon sp-chat-send" aria-label="Gửi tin nhắn" title="Gửi tin nhắn" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button>
+            </div>
+            <small id="@(prefix)-hint" class="sp-chat-composer-hint">Enter gửi · Shift+Enter xuống dòng · Ctrl+V hoặc kéo thả ảnh (tối đa 2 MB). Không gửi mật khẩu.</small>
+        }
+        else { <p class="pi-quiet">Quản trị viên xem lịch sử để điều phối; nhân viên được giao trực tiếp trả lời khách.</p> }
+        @if (role == "CUSTOMER")
+        {
+            <div class="sp-chat-share" data-chat-share hidden><p>Bạn có đoạn hỏi đáp với Mây muốn chuyển cho nhân viên không? Chỉ chia sẻ khi bạn đồng ý.</p><button type="button" class="ws-button ws-button-light" data-chat-share-button disabled>Chia sẻ đoạn hỏi đáp với Mây</button></div>
+        }
+    </form>
+    <p data-chat-error class="sp-error" role="alert" hidden></p>
+    <noscript><p>Hội thoại cần JavaScript. Bạn vẫn có thể chọn kênh liên hệ trong yêu cầu này.</p></noscript>
+</section>
+}
+else { <p class="pi-quiet">Yêu cầu được gửi khi chưa đăng nhập. Vui lòng liên hệ qua kênh đã chọn; không có hội thoại trực tuyến cho yêu cầu này.</p> }

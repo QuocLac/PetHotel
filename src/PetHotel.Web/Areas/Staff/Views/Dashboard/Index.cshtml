@@ -1,0 +1,76 @@
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Models.Analytics
+@model StaffDashboard
+@{ ViewData["Title"] = "Tổng quan công việc"; var timelineTotal = Model.ArrivalQueue + Model.DepartureQueue + Model.SpaQueue; }
+<section class="m7 m7-staff" data-role-dashboard="STAFF" data-dashboard-overview>
+    <header class="m7-hero"><div><p class="m7-eyebrow">CA LÀM · @Model.Date.ToString("dd/MM/yyyy")</p><h1>Công việc của tôi</h1><p>Chào @Model.Name. Ưu tiên các bé cần chăm sóc và các lịch đến hạn.</p><div class="m7-hero-actions"><a class="m7-primary" href="/Staff/Work">Mở hàng đợi công việc <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a><a class="m7-secondary" href="/Staff/Grooming">Lịch Spa</a></div></div><span class="m7-hero-marker"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg></span></header>
+    @if (Model.UrgentCare is int urgent && urgent > 0)
+    {
+        <a class="m7-urgent-banner" href="/Staff/Work?filter=urgent"><svg class="ph-icon" aria-hidden="true"><use href="#ph-shield"/></svg><span><strong>@urgent bé cần xử lý khẩn</strong><small>Mở hàng đợi để xem việc chưa giải quyết.</small></span><span aria-hidden="true">→</span></a>
+    }
+    <nav class="m7-section-shortcuts" aria-label="Đi tới công việc">
+        <a href="#m7-staff-priority">Chăm sóc hiện tại</a><a href="#m7-staff-timeline">Lịch đón &amp; trả</a><a href="/Staff/Grooming">Lịch Spa</a><a href="/Staff/Rooms">Phòng phụ trách</a><a href="/Staff/Support">Hỗ trợ</a>
+    </nav>
+    <div class="m7-kpi-grid" aria-label="Công việc đến hạn">
+        <a class="m7-kpi" href="/Staff/Work"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></span><small>Đơn cần đón bé</small><strong>@(Model.ArrivalQueue?.ToString() ?? "—")</strong><span>Đến hạn hôm nay hoặc trước đó</span></a>
+        <a class="m7-kpi" href="/Staff/Work"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-home"/></svg></span><small>Đơn cần bàn giao</small><strong>@(Model.DepartureQueue?.ToString() ?? "—")</strong><span>Đến hạn hôm nay hoặc trước đó</span></a>
+        <a class="m7-kpi" href="/Staff/Pets/Assigned"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg></span><small>Bé đang lưu trú</small><strong>@(Model.CareTotal ?? Model.InProgress.Count)</strong><span>Trong phạm vi phụ trách</span></a>
+        <a class="m7-kpi" href="/Staff/Grooming"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg></span><small>Lịch Spa cần xử lý</small><strong>@(Model.SpaQueue?.ToString() ?? "—")</strong><span>Chưa kết thúc</span></a>
+        <a class="m7-kpi @((Model.UrgentCare ?? 0) > 0 ? "m7-kpi-alert" : "")" href="/Staff/Work?filter=urgent"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-shield"/></svg></span><small>Bé có sự cố khẩn</small><strong>@(Model.UrgentCare?.ToString() ?? "—")</strong><span>Chưa được giải quyết</span></a>
+        <a class="m7-kpi" href="/Staff/Support"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone"/></svg></span><small>Tin nhắn chưa đọc</small><strong>@(Model.UnreadSupport?.ToString() ?? "—")</strong><span>Hỗ trợ được giao</span></a>
+    </div>
+    <div class="m7-work-grid">
+        <section class="m7-panel" aria-labelledby="m7-staff-priority"><header><div><p class="m7-eyebrow">ƯU TIÊN CHĂM SÓC</p><h2 id="m7-staff-priority">Ca đang chăm sóc</h2><p>@(Model.CareTotal ?? Model.InProgress.Count) bé · @(Model.UrgentCare?.ToString() ?? "—") cần chú ý khẩn</p></div><a class="m7-more" href="/Staff/Work">Xem tất cả <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a></header>
+            @if (Model.InProgress.Count == 0) { <div class="m7-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg><p>Chưa có ca lưu trú đang chăm sóc được giao.</p></div> }
+            <partial name="~/Areas/Staff/Views/Dashboard/_Tasks.cshtml" model="Model.InProgress"/>
+        </section>
+        <section class="m7-panel" aria-labelledby="m7-staff-timeline"><header><div><p class="m7-eyebrow">LỊCH VẬN HÀNH</p><h2 id="m7-staff-timeline">Lịch đón, trả và Spa</h2><p>@(timelineTotal is int count ? $"{count} lịch đến hạn hoặc còn tồn" : "Chưa đủ dữ liệu tổng hợp lịch")</p></div><a class="m7-more" href="/Staff/Work">Lưu trú</a><a class="m7-more" href="/Staff/Grooming">Spa</a></header>
+            @if (Model.Timeline.Count == 0) { <div class="m7-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg><p>Chưa có lịch cần xử lý.</p></div> }
+            <partial name="~/Areas/Staff/Views/Dashboard/_Tasks.cshtml" model="Model.Timeline"/>
+
+        </section>
+    </div>
+    <div class="m7-work-grid">
+        <section class="m7-panel" aria-labelledby="staff-shifts">
+            <header><div><h2 id="staff-shifts">Ca Spa của tôi</h2><p>Ca đang diễn ra và lịch bảy ngày tới.</p></div><a href="/Staff/Grooming" class="m7-more">Mở lịch Spa</a></header>
+            @if (Model.Shifts.Count == 0) { <p class="m7-caption">Chưa có ca Spa được xếp lịch.</p> }
+            else
+            {
+                <ul class="m7-personal-list">
+                @foreach (var shift in Model.Shifts)
+                {
+                    <li><strong>@(shift.Unavailable ? "Không nhận lịch" : "Ca phục vụ")</strong><span>@AnalyticsDisplay.DateTimeLocal(shift.StartsAtUtc) – @AnalyticsDisplay.DateTimeLocal(shift.EndsAtUtc)</span></li>
+                }
+                </ul>
+            }
+        </section>
+        <section class="m7-panel" aria-labelledby="staff-week">
+            <header><div><h2 id="staff-week">Công việc đã ghi nhận</h2><p>Bảy ngày gần đây theo người thực hiện.</p></div></header>
+            @if (Model.Week.Count > 0)
+            {
+                var activity = new DashboardBarChart("Hoạt động theo ngày", "Nhật ký chăm sóc", "Lượt bàn giao", Model.Week.Select(day =>
+                    new DashboardBar(day.Date.ToString("dd/MM"), day.CareEntries, day.Handoffs)).ToArray());
+                <partial name="~/Views/Shared/Components/MyPet/_DashboardBars.cshtml" model="activity" />
+            }
+            else { <p class="m7-caption">Chưa ghi nhận hoạt động trong tuần.</p> }
+        </section>
+    </div>
+    <div class="m7-work-grid">
+        <section class="m7-panel" aria-labelledby="m7-staff-support"><header><div><p class="m7-eyebrow">CHĂM SÓC KHÁCH HÀNG</p><h2 id="m7-staff-support">Hỗ trợ được giao</h2><p>@(Model.SupportTotal ?? Model.Support.Count) yêu cầu đang mở</p></div><a class="m7-more" href="/Staff/Support">Xem tất cả</a></header>
+            @if (Model.Support.Count == 0) { <div class="m7-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone"/></svg><p>Chưa có yêu cầu đang mở được giao.</p></div> }
+            <partial name="~/Areas/Staff/Views/Dashboard/_Tasks.cshtml" model="Model.Support"/>
+        </section>
+        <partial name="~/Views/Shared/Components/MyPet/_DashboardNotices.cshtml" model="Model.Notices"/>
+    </div>
+    <div class="m7-work-grid">
+        <section class="m7-panel"><header><div><h2>Khối lượng lịch cần xử lý</h2><p>Đón bé, trả bé và Spa trong phạm vi phụ trách</p></div></header>
+            @if (Model.ArrivalQueue.HasValue && Model.DepartureQueue.HasValue && Model.SpaQueue.HasValue)
+            {
+                var queue = new DashboardBarChart("Khối lượng theo nhóm lịch", "Số lịch đến hạn hoặc còn tồn", null, new DashboardBar[] { new("Đón bé", Model.ArrivalQueue.Value), new("Trả bé", Model.DepartureQueue.Value), new("Spa", Model.SpaQueue.Value) });
+                <partial name="~/Views/Shared/Components/MyPet/_DashboardBars.cshtml" model="queue"/>
+            }
+            else { <div class="m7-empty"><p>Chưa đủ dữ liệu nhóm lịch.</p></div> }
+        </section>
+        <section class="m7-panel"><header><div><h2>Kết quả công việc hôm nay</h2><p>Nhật ký và lượt bàn giao lưu trú do bạn thực hiện</p></div></header><div class="m7-stat-strip"><div><small>Nhật ký chăm sóc đã ghi</small><strong>@Model.CareEntries</strong></div><div><small>Lượt bàn giao đã thực hiện</small><strong>@Model.CompletedHandoffs</strong></div></div></section>
+    </div>
+</section>

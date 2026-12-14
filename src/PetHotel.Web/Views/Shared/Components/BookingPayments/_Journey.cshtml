@@ -1,0 +1,27 @@
+@model PetHotel.Web.Models.Payments.PaymentJourney
+<section class="payment-journey" aria-labelledby="payment-journey-title">
+    <h3 id="payment-journey-title">Tiến trình giao dịch</h3>
+    <ol class="payment-journey-steps" role="list">
+        @foreach (var step in Model.Steps)
+        {
+            <li data-state="@step.State" aria-current="@(step.State == "current" ? "step" : null)">
+                <span class="payment-journey-marker" aria-hidden="true">
+                    @if (step.State == "done") { <span>✓</span> }
+                    else if (step.State == "closed") { <span>–</span> }
+                    else { <span class="payment-journey-dot"></span> }
+                </span>
+                <div class="payment-journey-copy">
+                    <strong>@step.Title</strong>
+                    <span>@step.Detail</span>
+                </div>
+            </li>
+        }
+    </ol>
+    <div class="payment-journey-next">
+        <p>@Model.Next</p>
+        @if (Model.Action is { } label && Model.Href is { } href)
+        {
+            <a class="booking-text-link" href="@href">@label <span aria-hidden="true">→</span></a>
+        }
+    </div>
+</section>

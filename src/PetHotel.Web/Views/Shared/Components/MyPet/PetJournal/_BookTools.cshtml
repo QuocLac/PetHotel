@@ -1,0 +1,17 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.PetJournalPage
+@{var pet=Model.Detail.Pet;Guid? selected=pet.PreferredContactId;if(Context.Response.StatusCode>=400&&Context.Request.HasFormContentType&&Context.Request.Form.ContainsKey("ContactId"))selected=Guid.TryParse(Context.Request.Form["ContactId"],out var id)?id:null;}
+<div class="sb-tools">
+    @if(pet.IsActive)
+    {
+    <details id="book-photo-tools" class="sb-tool"><summary>Ảnh của bé<svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron"/></svg></summary><div>
+    <p>Thêm ảnh yêu thích để lưu giữ những khoảnh khắc của bé.</p>
+    @if(Model.MediaVersion is not null){<form method="post" action="/Customer/Pets/@pet.Id/Photos" enctype="multipart/form-data" data-pet-dirty data-pet-media-form>@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.MediaVersion"/><label for="pet-photo-files">Chọn ảnh của bé</label><input id="pet-photo-files" type="file" name="Files" accept="image/jpeg,image/png" multiple required data-photo-files/><div data-photo-previews class="sb-upload-preview" aria-live="polite"></div><label for="pet-photo-caption">Ghi chú (không bắt buộc)</label><textarea id="pet-photo-caption" name="Caption" maxlength="500" rows="3"></textarea><label class="sb-checkbox"><input type="checkbox" name="UseAsAvatar" value="true"/>Đặt làm ảnh bìa</label><p data-photo-validation role="status"></p><button type="submit">Lưu ảnh</button></form>
+    @if(pet.AvatarMediaAssetId is not null){<form method="post" action="/Customer/Pets/@pet.Id/Avatar">@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.MediaVersion"/><button type="submit">Bỏ ảnh bìa</button></form>}}
+    else{<p>Chưa thể thay đổi ảnh lúc này. Hãy tải lại để thử tiếp.</p>}
+    </div></details>
+    }
+    <details id="book-contact-tools" class="sb-tool"><summary>Người liên hệ khi bé cần<svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron"/></svg></summary><div>
+    @if(pet.IsActive){<form method="post" action="/Customer/Pets/@pet.Id/PreferredContact" data-pet-dirty>@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.PetVersion"/><input type="hidden" name="OwnerVersion" value="@Model.OwnerVersion"/><label for="book-contact">Người liên hệ ưu tiên</label><select id="book-contact" name="ContactId"><option value="">Không chọn liên hệ</option>@foreach(var contact in Model.Detail.Contacts.Items.Where(c=>c.IsActive)){<option value="@contact.Id" selected="@(contact.Id==selected)">@contact.FullName — @contact.Relationship</option>}</select><label for="book-contact-reason">Lý do @(pet.HasActiveStay?"(bắt buộc)":"(nếu cần)")</label><input id="book-contact-reason" name="Reason" maxlength="500" required="@pet.HasActiveStay"/><button type="submit">Lưu lựa chọn liên hệ</button></form>}
+    <a href="/Customer/Contacts?petId=@pet.Id">Quản lý danh sách người liên hệ</a></div></details>
+</div>
+<dialog class="sb-photo-dialog" data-photo-dialog aria-labelledby="photo-dialog-title"><div><button type="button" data-photo-close aria-label="Đóng ảnh"><svg class="ph-icon" aria-hidden="true"><use href="#ph-close"/></svg></button><h2 id="photo-dialog-title">Khoảnh khắc của bé</h2><img data-photo-large alt=""/><p data-photo-full-caption></p></div></dialog>

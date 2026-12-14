@@ -1,0 +1,42 @@
+@model PetHotel.Infrastructure.Application.Catalog.PublicRoomDetail
+@using PetHotel.Infrastructure.Application.Catalog
+@{
+    ViewData["Title"]="Bảng giá lưu trú";
+    var catalog=ViewData["Catalog"] as PublicCatalogPage;
+    var arrival=Model?.ReferenceDate??(ViewData["ArrivalDate"] as DateOnly?);
+    var date=arrival?.ToString("yyyy-MM-dd");
+}
+<section class="rc-page rc-price-page">
+    <header class="rc-pricing-hero" data-hospitality-reveal>
+        <div class="rc-detail-heading"><p class="rc-pricing-kicker">LƯU TRÚ TẠI MYPET</p><h1>Bảng giá lưu trú</h1><p>Chọn loại phòng và ngày dự kiến gửi bé để xem giá cơ sở. Khi đặt lịch, MyPet sẽ tính các dịch vụ, phụ thu và ưu đãi phù hợp trước khi bạn xác nhận.</p>
+            <div class="rc-pricing-actions"><a class="ws-button ws-button-dark" href="/Stay/Search">Kiểm tra phòng trống</a><a class="ws-button" href="/Rooms">Khám phá các loại phòng</a></div>
+        </div>
+        <aside class="rc-pricing-guide" aria-label="Cách tính chi phí"><h2>Chi phí gồm những gì?</h2><ol><li>Giá phòng theo cân nặng và thời gian lưu trú.</li><li>Giá ở cùng nếu các bé đủ điều kiện chung phòng.</li><li>Phụ thu, dịch vụ bổ sung và ưu đãi theo lịch.</li></ol></aside>
+    </header>
+    @if(Model is not null||catalog?.Items.Count>0){
+        <form method="get" class="rc-date-form rc-pricing-filter" aria-label="Chọn bảng giá">
+            <div><label for="typeId">Loại phòng</label><select id="typeId" name="typeId">
+                @if(Model is not null && catalog?.Items.All(t=>t.Id!=Model.Type.Id)==true){<option value="@Model.Type.Id" selected>@Model.Type.Name</option>}
+                @foreach(var type in catalog?.Items??[]){<option value="@type.Id" selected="@(type.Id==Model?.Type.Id)">@type.Name</option>}
+            </select></div>
+            <div><label for="arrivalDate">Ngày dự kiến nhận phòng</label><input name="arrivalDate" id="arrivalDate" type="date" value="@date" /></div>
+            <button class="ws-button ws-button-dark">Xem bảng giá</button>
+        </form>
+    }
+    @if(Model is null){
+        <div class="rc-empty"><h2>Chưa có biểu giá được công bố</h2><p>Liên hệ MyPet để được tư vấn chi phí phù hợp với lịch của bé. Chưa công bố giá không có nghĩa là miễn phí.</p><div class="rc-pricing-actions"><a href="/Rooms" class="ws-button ws-button-dark">Khám phá không gian</a><a class="ws-button" href="/Contact?context=PRICING">Hỏi về chi phí</a></div></div>
+    }else{
+        <section class="rc-pricing-sheet" aria-labelledby="rc-pricing-title">
+            <header class="rc-pricing-sheet-head"><div><p class="rc-pricing-kicker">GIÁ CƠ SỞ</p><h2 id="rc-pricing-title">@Model.Type.Name</h2></div><a class="ws-button" href="/Rooms/@(Model.Type.Slug)?arrivalDate=@date">Chi tiết loại phòng</a></header>
+            <partial name="~/Views/Shared/Components/MyPet/_RoomRateTable.cshtml" model="Model" />
+            <div class="rc-pricing-actions"><a class="ws-button ws-button-dark" href="/Stay/Search?roomTypeId=@Model.Type.Id#stay-filter-title">Chọn lịch và xem tổng tiền</a><a class="ws-button" href="/Contact?context=PRICING&amp;room=@Uri.EscapeDataString(Model.Type.Slug)&amp;arrivalDate=@date">Hỏi MyPet về chi phí</a></div>
+        </section>
+    }
+    @if(catalog is not null&&catalog.Total>catalog.Size){
+        <nav class="rc-pagination" aria-label="Phân trang không gian">
+            @if(catalog.Page>1){<a href="/Pricing?page=@(catalog.Page-1)&amp;arrivalDate=@date">Nhóm phòng trước</a>}
+            <span>Trang @catalog.Page</span>
+            @if(catalog.Page*catalog.Size<catalog.Total){<a href="/Pricing?page=@(catalog.Page+1)&amp;arrivalDate=@date">Nhóm phòng tiếp theo</a>}
+        </nav>
+    }
+</section>

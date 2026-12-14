@@ -1,0 +1,36 @@
+@model PetHotel.Web.Models.Reviews.ReviewIndexPage
+@using PetHotel.Web.Models.Reviews
+@{
+    var customer = Model.Role == "CUSTOMER";
+    var root = $"/{(customer ? "Customer" : Model.Role == "ADMIN" ? "Admin" : "Staff")}/Reviews";
+    ViewData["Title"] = customer ? "Đánh giá của tôi" : "Quản lý đánh giá";
+    string Url(int page) => root + "?page=" + page + (Model.Kind is null ? "" : "&kind=" + Model.Kind) + (Model.Filter is null ? "" : "&filter=" + Model.Filter);
+    string FilterUrl(string? kind, string? filter) => root + "?page=1" + (kind is null ? "" : "&kind=" + kind) + (filter is null ? "" : "&filter=" + filter);
+    (string Key,string Label)[] filters = customer ? [("pending","Có thể đánh giá"),("submitted","Đã đánh giá"),("expired","Hết hạn")] :
+        Model.Role=="ADMIN" ? [("low","1–2 sao"),("unanswered","Chưa phản hồi"),("answered","Đã phản hồi"),("reported","Có báo cáo"),("hidden","Đã ẩn"),("withdrawn","Đã thu hồi")] :
+        [("low","1–2 sao"),("unanswered","Chưa phản hồi"),("answered","Đã phản hồi")];
+}
+<section class="rv-page rv-workspace">
+    <header class="rv-section-head"><div><span class="rv-eyebrow">MY PET · PHẢN HỒI</span><h1>@ViewData["Title"]</h1>
+        <p>@(customer ? "Chia sẻ cảm nhận sau khi bé đã hoàn thành dịch vụ. Bạn có 14 ngày gửi và 7 ngày chỉnh sửa." : "Theo dõi trải nghiệm thực tế, phản hồi khách hàng và xử lý vi phạm minh bạch.")</p></div>
+        @if (Model.Role == "ADMIN") { <a class="ws-button ws-button-light" href="/Admin/Reviews/Responders">Phân quyền phản hồi</a> }
+        @if (customer) { <a class="ws-button ws-button-light" href="/Reviews">Xem đánh giá công khai</a> }
+    </header>
+    <nav class="rv-tabs" aria-label="Lọc theo dịch vụ"><a href="@FilterUrl(null,Model.Filter)" aria-current="@(Model.Kind is null ? "page" : null)">Tất cả</a><a href="@FilterUrl("stay",Model.Filter)" aria-current="@(Model.Kind=="stay" ? "page" : null)">Lưu trú</a><a href="@FilterUrl("spa",Model.Filter)" aria-current="@(Model.Kind=="spa" ? "page" : null)">Spa &amp; Grooming</a></nav>
+    <nav class="rv-tabs" aria-label="Lọc trạng thái"><a href="@FilterUrl(Model.Kind,null)" aria-current="@(Model.Filter is null ? "page" : null)">Tất cả trạng thái</a>@foreach(var filter in filters){<a href="@FilterUrl(Model.Kind,filter.Key)" aria-current="@(Model.Filter==filter.Key ? "page" : null)">@filter.Label</a>}</nav>
+    <div class="rv-review-grid">
+        @foreach(var item in Model.Queue.Items)
+        {
+            <article class="rv-panel rv-card">
+                <span class="rv-eyebrow">@ReviewDisplay.Label(item.Source)</span><h2>@item.Label</h2>
+                <small>@ReviewDisplay.Time(item.Date)</small>
+                <span class="rv-status">@(item.ReviewId.HasValue ? ReviewDisplay.Status(item.Status,item.Withdrawn) : item.Eligibility?.CanSubmit == true ? "Có thể đánh giá" : item.Eligibility?.State == PetHotel.Infrastructure.Application.Reviews.ReviewEligibilityState.Expired ? "Hết hạn" : "Chưa đủ điều kiện")</span>@if(item.Eligibility?.DeadlineUtc is DateTime deadline && item.Eligibility.CanSubmit){<small>Hạn gửi: @ReviewDisplay.Time(deadline)</small>}
+                @if(item.Rating is byte stars) { <span class="rv-stars" aria-label="@stars trên 5 sao">@ReviewDisplay.Stars(stars)</span> @if(stars <= 2){<small class="rv-attention">Cần quan tâm</small>} }
+                @if(item.ReviewId.HasValue){ <small>@(item.Replied ? "Đã có phản hồi" : "Chưa có phản hồi")</small> }
+                <a class="ws-button ws-button-light" href="@root/@ReviewDisplay.Kind(item.Source)/@item.SourceId">@(item.ReviewId.HasValue ? "Xem chi tiết" : "Kiểm tra quyền đánh giá") →</a>
+            </article>
+        }
+        @if(Model.Queue.Items.Count==0){<div class="rv-panel"><h2>Chưa có mục nào</h2><p>@(customer ? "Các dịch vụ đã hoàn thành sẽ được hiển thị ở đây." : "Không có đánh giá phù hợp.")</p></div>}
+    </div>
+    <nav class="rv-pagination" aria-label="Phân trang">@if(Model.Queue.Page>1){<a href="@Url(Model.Queue.Page-1)">← Trang trước</a>}<span>Trang @Model.Queue.Page</span>@if(Model.Queue.More){<a href="@Url(Model.Queue.Page+1)">Trang sau →</a>}</nav>
+</section>

@@ -1,0 +1,10 @@
+@model (PetHotel.Infrastructure.Application.Bookings.BookingView Booking, string Area)
+@if (PetHotel.Infrastructure.Application.Bookings.BookingCareJourney.IsTrackable(Model.Booking.Status))
+{
+    var title = Model.Area == "Customer" ? "Theo dõi bé" : "Theo dõi lưu trú";
+    <a class="booking-text-link booking-journey-link" href="/@Model.Area/Bookings/@Model.Booking.Id/Journey"
+       aria-label="@title · @Model.Booking.Code">
+        <svg class="ph-icon" aria-hidden="true"><use href="#ph-paw" /></svg>
+        @title
+    </a>
+}

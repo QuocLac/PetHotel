@@ -1,0 +1,87 @@
+@using PetHotel.Infrastructure.Application.Pricing
+@using PetHotel.Infrastructure.Domain
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@model PromotionRegister
+@{
+    ViewData["Title"] = "Ưu đãi lưu trú";
+    const string path = "/Admin/BusinessPricing/Promotions";
+    var today = BusinessDisplay.Date(DateOnly.FromDateTime(Model.NowUtc.AddHours(7)));
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero">
+        <div><h1>Ưu đãi lưu trú</h1><p>Đặt điều kiện sử dụng, số lượt và ngân sách cho từng mã.</p></div>
+        <div class="m7-hero-actions"><a class="m7-primary" href="#voucher-create">Tạo ưu đãi</a><a class="m7-secondary" href="/Admin/BusinessPricing">Về biểu giá</a><a class="m7-secondary" href="/Admin/OperatingResults/Trends#offers">Hiệu quả ưu đãi</a></div>
+    </header>
+    <partial name="~/Views/Shared/Components/MyPet/_BusinessFeedback.cshtml" />
+    <section class="m7-panel">
+        <header><div><h2>Quản lý ưu đãi</h2><p>Theo dõi mức giảm, phạm vi, lượt sử dụng và cách khách nhận ưu đãi.</p></div></header>
+        @if (Model.Offers.Count == 0) { <p>Chưa có ưu đãi lưu trú.</p> }
+        else
+        {
+            <div class="m7-table" tabindex="0" role="region" aria-label="Ưu đãi đang theo dõi">
+                <table>
+                    <thead><tr><th scope="col">Ưu đãi</th><th scope="col">Cách áp dụng</th><th scope="col">Trạng thái</th><th scope="col">Lượt đã dùng</th><th scope="col">Lượt đang giữ</th><th scope="col">Ngân sách đã dùng và đang giữ</th><th scope="col">Hiệu lực</th><th scope="col">Hành động</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in Model.Offers)
+                    {
+                        var p = item.Offer;
+                        var status = !p.IsActive ? "Đã ngừng" : p.ValidFromUtc > Model.NowUtc ? "Chờ áp dụng" : p.ValidToUtc <= Model.NowUtc ? "Hết hiệu lực" : "Đang áp dụng";
+                        <tr><th scope="row"><div class="business-voucher-name"><span class="business-voucher-art"><svg viewBox="0 0 48 48" class="ph-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 13h34v8a4 4 0 0 0 0 8v6H7v-6a4 4 0 0 0 0-8z"/><path d="m19 30 10-12"/></svg></span><span><strong>@p.Name</strong><small>@p.Code</small><small>@(p.DiscountType=="PERCENTAGE" ? $"Giảm {AnalyticsDisplay.Number(p.RatePercent)}%" : $"Giảm {AnalyticsDisplay.Cash(p.FlatAmountVnd)}")</small></span></div></th><td>@(p.AutoApply ? "Tự động" : p.IsPubliclyListed ? "Khách lựa chọn" : "Mã riêng")</td><td>@status</td><td>@item.Applied</td><td>@item.Reserved</td>
+                            <td>@AnalyticsDisplay.Cash(item.BudgetUsed) @(p.BudgetVnd.HasValue ? $"/ {AnalyticsDisplay.Cash(p.BudgetVnd)}" : "")</td>
+                            <td>@BusinessDisplay.LocalDate(p.ValidFromUtc) – @BusinessDisplay.LocalDate(p.ValidToUtc)</td>
+                            <td>
+                            @if (p.IsActive && p.ValidToUtc > Model.NowUtc)
+                            {
+                                <details><summary>Ngừng áp dụng</summary>
+                                    <form method="post" action="@path/@p.Id/Stop" class="business-form">
+                                        @Html.AntiForgeryToken()<label>Lý do<input name="reason" minlength="10" maxlength="500" required /></label>
+                                        <button class="ws-button ws-button-dark" type="submit">Xác nhận</button>
+                                    </form>
+                                </details>
+                            }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="m7-panel" id="voucher-create">
+        <header><div><h2>Tạo ưu đãi lưu trú</h2><p>Hoàn thành từng nhóm thông tin trước khi công bố.</p></div></header>
+        <form method="post" action="@path" class="business-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="RequestId" value="@Guid.NewGuid()" />
+            <fieldset class="business-wide business-form-group"><legend>1. Thông tin ưu đãi</legend><label>Mã khách nhập<input name="Code" maxlength="40" minlength="2" required /></label>
+            <label>Tên ưu đãi<input name="Name" maxlength="150" required /></label>
+            <label class="business-wide">Mô tả<textarea name="Description" maxlength="500"></textarea></label>
+            </fieldset><fieldset class="business-wide business-form-group"><legend>2. Giá trị và phạm vi</legend><label>Cách giảm<select name="Percent"><option value="true">Theo phần trăm</option><option value="false">Theo số tiền</option></select></label>
+            <label>Mức giảm<input name="Discount" type="number" min="0.01" step="0.01" required /></label>
+            <label>Giảm tối đa (₫) <small>Dùng với mức giảm phần trăm.</small><input name="Cap" type="number" min="1" /></label>
+            <label>Tiền phòng tối thiểu (₫)<input name="Minimum" type="number" min="0" value="0" required /></label>
+            <label>Số đêm tối thiểu<input name="MinimumNights" type="number" min="1" max="60" value="1" required /></label>
+            <label>Loại phòng<select name="RoomTypeId"><option value="">Tất cả loại phòng</option>
+                @foreach (var item in Model.RoomTypes) { <option value="@item.CatalogId">@item.Name</option> }
+            </select></label>
+            </fieldset><fieldset class="business-wide business-form-group"><legend>3. Hiệu lực và ngân sách</legend><label>Từ ngày<input type="date" name="StartsOn" min="@today" value="@today" required /></label>
+            <label>Đến hết ngày<input type="date" name="EndsOn" min="@today" required /></label>
+            <label>Tổng lượt sử dụng<input name="TotalUses" type="number" min="1" /></label>
+            <label>Lượt mỗi khách<input name="UsesPerCustomer" type="number" min="1" value="1" required /></label>
+            <label>Ngân sách ưu đãi (₫)<input name="Budget" type="number" min="1" /></label>
+            </fieldset><fieldset class="business-wide business-form-group"><legend>4. Đối tượng và cách áp dụng</legend><label>Đối tượng<select name="Audience">
+                @foreach (var value in Enum.GetValues<PromotionAudience>()) { <option value="@value">@BusinessDisplay.Audience(value)</option> }
+            </select></label>
+            <label class="business-check"><input type="checkbox" name="Holiday" value="true" /> Áp dụng ngày lễ</label>
+            <label class="business-check"><input type="checkbox" name="WithPrograms" value="true" /> Dùng cùng chương trình giá</label>
+            <label class="business-check business-wide"><input type="checkbox" name="Public" value="true" /> Công khai trong Ưu đãi của tôi và báo giá</label>
+            <label class="business-check business-wide"><input type="checkbox" name="AutoApply" value="true" /> Tự động chọn khi đủ điều kiện (chỉ với ưu đãi công khai)</label>
+            <p class="business-wide">Mã riêng không xuất hiện trong danh sách khách. Ưu đãi tự động được so sánh theo số tiền giảm thực tế, không cộng nhiều mã vào một đơn. Đơn đã được khách chấp thuận không bị đổi giá hồi tố.</p></fieldset>
+            <div class="business-wide"><button class="ws-button ws-button-dark" type="submit">Công bố mã</button></div>
+        </form>
+    </section>
+    <nav class="business-tabs" aria-label="Trang ưu đãi">
+        @if (Model.Page > 1) { <a href="@path?page=@(Model.Page - 1)">Trang trước</a> }
+        @if (Model.More && Model.Page < 500) { <a href="@path?page=@(Model.Page + 1)">Trang tiếp theo</a> }
+    </nav>
+</section>

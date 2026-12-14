@@ -1,0 +1,31 @@
+@model PetHotel.Web.Models.Account.EmailForm
+@{
+    ViewData["Title"] = "Xác thực email";
+    ViewData["LoginActionInContent"] = true;
+}
+<div class="auth-shell auth-grid">
+    <section class="auth-panel auth-desk mp-surface" id="auth-desk" aria-labelledby="account-title">
+        <h1 id="account-title">Kiểm tra email của bạn</h1>
+        @if (TempData["VerificationNotice"] is string notice)
+        {
+            <p class="receipt-copy" role="status">@notice</p>
+        }
+        else
+        {
+            <p class="auth-intro">Mở liên kết MyPet gửi đến email của bạn để xác thực tài khoản.</p>
+        }
+        <form class="auth-form" method="post" asp-action="VerifyEmail" data-auth-form novalidate>
+            <partial name="_FormErrors" />
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input class="ph-input" asp-for="Email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="Email-error" />
+                <span class="field-error" asp-validation-for="Email" id="Email-error"></span>
+            </div>
+            <partial name="~/Views/Shared/Components/MyPet/_AuthSubmit.cshtml" model='"Gửi lại email xác thực"' />
+            <p class="form-status" role="status" aria-live="polite" data-submit-status></p>
+        </form>
+        <p class="auth-intro">Chưa thấy thư? Hãy kiểm tra mục thư rác.</p>
+        <a class="text-link" asp-action="Login">Quay lại đăng nhập</a>
+    </section>
+    <partial name="_AuthEditorial" />
+</div>

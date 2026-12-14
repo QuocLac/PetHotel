@@ -1,0 +1,16 @@
+@model string
+@using PetHotel.Web.Models.Bookings
+<div class="mp-cancellation-reason" data-cancellation-reason>
+    <label for="cancellation-choice">Lý do hủy</label>
+    <select id="cancellation-choice" name="reasonChoice" required>
+        <option value="">Chọn lý do</option>
+        @foreach (var choice in CancellationReasons.Choices)
+        {
+            <option value="@choice.Key">@choice.Value</option>
+        }
+    </select>
+    <div data-cancellation-other>
+        <label for="cancellation-detail">Lý do khác</label>
+        <textarea id="cancellation-detail" name="@Model" placeholder="Mô tả ngắn lý do hủy" maxlength="500" rows="3"></textarea>
+    </div>
+</div>

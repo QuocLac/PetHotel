@@ -1,0 +1,26 @@
+@if (ViewData.ModelState.ErrorCount > 0)
+{
+    var visibleFields = new HashSet<string> { "Email", "Password", "ConfirmPassword", "FullName", "PhoneNumber", "AcceptPrivacyPolicy", "AcceptMarketing", "Token" };
+    <div class="validation-summary validation-summary-errors" role="alert" tabindex="-1" aria-labelledby="form-errors-title" data-auth-errors>
+        <h2 id="form-errors-title">Vui lòng kiểm tra lại thông tin</h2>
+        <ul>
+            @foreach (var entry in ViewData.ModelState)
+            {
+                @foreach (var error in entry.Value!.Errors)
+                {
+                    var message = string.IsNullOrWhiteSpace(error.ErrorMessage) ? "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại." : error.ErrorMessage;
+                    <li>
+                        @if (visibleFields.Contains(entry.Key))
+                        {
+                            <a href="#@entry.Key">@message</a>
+                        }
+                        else
+                        {
+                            @message
+                        }
+                    </li>
+                }
+            }
+        </ul>
+    </div>
+}

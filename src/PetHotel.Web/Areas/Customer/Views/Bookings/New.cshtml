@@ -1,0 +1,185 @@
+@model PetHotel.Web.Areas.Customer.Models.Bookings.StayBookingForm
+@using PetHotel.Infrastructure.Domain
+@using PetHotel.Infrastructure.Application.Bookings
+@using PetHotel.Web.Models.Bookings
+@using System.Globalization
+@{
+    ViewData["Title"] = "Chọn bé đi lưu trú";
+    ViewData["AssistantContext"] = "stay-pets";
+    ViewData["WorkspaceNavigationPath"] = "/Customer/Bookings/New";
+    var pets = ViewData["Pets"] as IReadOnlyList<Pet> ?? Array.Empty<Pet>();
+    var room = ViewData["RoomType"] as RoomType;
+    var notices = ViewData["PetStayNotices"] as IReadOnlyDictionary<Guid, PetStayNotice>
+        ?? new Dictionary<Guid, PetStayNotice>();
+    var eligible = room is null ? Array.Empty<Pet>() : pets.Where(pet => StayPricing.Fits(room, new[] { pet })).ToArray();
+    var selectable = eligible.Where(pet => notices.GetValueOrDefault(pet.Id)?.BlocksSelection != true).ToArray();
+    var unavailable = pets.Except(eligible).ToArray();
+    var nights = Model.To.DayNumber - Model.From.DayNumber;
+    var timing = Model.Timing;
+    var searchUrl = $"/Stay/Search?roomTypeId={Model.RoomTypeId:D}#stay-filter-title";
+    var bookingUrl = $"/Customer/Bookings/New?roomTypeId={Model.RoomTypeId:D}&from={BookingDisplay.InputDate(Model.From)}&to={BookingDisplay.InputDate(Model.To)}" + timing?.QueryParameters;
+    var addPetUrl = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("/Customer/Pets/New", "returnUrl", bookingUrl);
+}
+<section class="booking-page" aria-labelledby="booking-title" data-booking-page>
+    <header class="booking-page-head" data-booking-enter>
+        <a class="booking-back" href="@searchUrl"><span aria-hidden="true">←</span> Đổi phòng hoặc ngày ở</a>
+        <ol class="booking-steps" aria-label="Tiến trình đặt kỳ lưu trú">
+            <li aria-current="step">Chọn bé</li><li>Xem chi phí và gửi</li>
+        </ol>
+        <h1 id="booking-title">Bé nào sẽ đi lưu trú?</h1>
+    </header>
+    @if (TempData["BookingPetAdded"] is string saved) { <p class="booking-note" role="status">@saved</p> }
+
+    <form class="booking-split" method="post" action="/Customer/Bookings/Quote" data-pet-picker
+          data-max-pets="@(room?.MaxSlotsPerRoom ?? 0)" data-max-weight="@room?.MaxCombinedWeightKg?.ToString(CultureInfo.InvariantCulture)">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="RoomTypeId" />
+        <input type="hidden" name="From" value="@BookingDisplay.InputDate(Model.From)" />
+        <input type="hidden" name="To" value="@BookingDisplay.InputDate(Model.To)" />
+        @if (timing is not null)
+        {
+            <input type="hidden" name="DropOff" value="@timing.DropOff.ToString("HH:mm")" />
+            <input type="hidden" name="PickUp" value="@timing.PickUp.ToString("HH:mm")" />
+        }
+        <input type="hidden" asp-for="SubmissionKey" />
+        <input type="hidden" name="AutoPromotion" value="@Model.AutoPromotion.ToString().ToLowerInvariant()" />
+        <input type="hidden" name="Promo" value="@Model.Promo" />
+        <input type="hidden" name="PublicPromo" value="@Model.PublicPromo" />
+        <div class="booking-form-stack">
+            <div asp-validation-summary="All" class="booking-alert" role="alert"></div>
+            @if (room is null)
+            {
+                <div class="booking-empty"><h2>Loại phòng này không còn mở đặt</h2><a class="booking-text-link" href="/Stay/Search">Xem các loại phòng khác</a></div>
+            }
+            else if (pets.Count == 0)
+            {
+                <div class="booking-empty"><h2>Thêm hồ sơ của bé</h2><p>Phòng và ngày đã chọn sẽ được giữ trên biểu mẫu đặt phòng.</p><a class="booking-text-link" href="@addPetUrl">Thêm bé để tiếp tục</a></div>
+            }
+            else
+            {
+                <fieldset class="booking-pet-fieldset">
+                    <legend>Bé phù hợp với phòng này</legend>
+                    @if (eligible.Length == 0)
+                    {
+                        <div class="booking-empty"><p>Chưa có bé phù hợp với loài hoặc cân nặng của phòng này.</p><a class="booking-text-link" href="/Stay/Search#stay-rooms">Chọn phòng khác <span aria-hidden="true">→</span></a></div>
+                    }
+                    else if (selectable.Length == 0)
+                    {
+                        <p class="booking-alert">Các bé phù hợp đều trùng lịch trong khung giờ này. <a class="booking-text-link" href="@searchUrl">Đổi ngày giờ gửi và đón</a>.</p>
+                    }
+                    <div class="booking-pet-grid">
+                        @foreach (var pet in eligible)
+                        {
+                            var petKey = "booking-pet-" + pet.Id.ToString("N");
+                            var notice = notices.GetValueOrDefault(pet.Id);
+                            var blocked = notice?.BlocksSelection == true;
+                            <article class="booking-pet-card" data-booking-reveal data-stay-conflict="@blocked.ToString().ToLowerInvariant()">
+                                <div class="booking-pet-card-header">
+                                    <partial name="~/Areas/Customer/Views/Bookings/_PetPortrait.cshtml" model="pet" />
+                                    <div class="booking-pet-copy"><h3 title="@pet.Name">@pet.Name</h3><p>@BookingDisplay.Species(pet.Species) · @BookingDisplay.Weight(pet.WeightKg)</p></div>
+                                </div>
+                                <div id="@(petKey + "-stay")" class="booking-pet-status-slot">
+                                    @if (notice is not null)
+                                    {
+                                        <div class="booking-pet-stay">
+                                            <partial name="_PetStayNotice" model="notice" />
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="booking-pet-clear-status">
+                                            <strong>Không có cảnh báo lịch</strong>
+                                            <small>Bé có thể được chọn cho kỳ lưu trú này.</small>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="booking-pet-actions">
+                                    <label for="@petKey"><input id="@petKey" type="checkbox" name="PetIds" value="@pet.Id"
+                                        checked="@(!blocked && Model.PetIds.Contains(pet.Id))" disabled="@blocked"
+                                        aria-describedby="@(petKey + "-stay")"
+                                        data-pet-weight="@pet.WeightKg.ToString(CultureInfo.InvariantCulture)" /> @(blocked ? "Không thể chọn" : "Chọn bé")</label>
+                                    <a href="/Customer/Pets/@pet.Id" class="booking-text-link" data-pet-preview="@(petKey + "-dialog")" aria-label="Xem nhanh @pet.Name">Xem nhanh</a>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </fieldset>
+                @if (unavailable.Length > 0)
+                {
+                    <details class="booking-quiet-details">
+                        <summary>@unavailable.Length bé cần loại phòng khác</summary>
+                        <ul class="booking-compact-pets">
+                            @foreach (var pet in unavailable)
+                            {
+                                var petKey = "booking-pet-" + pet.Id.ToString("N");
+                                <li>
+                                    <partial name="~/Areas/Customer/Views/Bookings/_PetPortrait.cshtml" model="pet" />
+                                    <div><strong>@pet.Name</strong><small>@BookingDisplay.Species(pet.Species) · @BookingDisplay.Weight(pet.WeightKg)</small>
+                                        @if (notices.TryGetValue(pet.Id, out var notice))
+                                        {
+                                            <div class="booking-pet-stay"><partial name="_PetStayNotice" model="notice" /></div>
+                                        }
+                                    </div>
+                                    <a href="/Customer/Pets/@pet.Id" class="booking-text-link" data-pet-preview="@(petKey + "-dialog")" aria-label="Xem nhanh @pet.Name">Xem nhanh</a>
+                                </li>
+                            }
+                        </ul>
+                    </details>
+                }
+            }
+            @if (selectable.Length > 0)
+            {
+                <details class="booking-quiet-details" open="@(!string.IsNullOrWhiteSpace(Model.Note))">
+                    <summary>Thêm lời nhắn cho MyPet <small>Không bắt buộc</small></summary>
+                    <label class="visually-hidden" for="Note">Lời nhắn cho MyPet</label>
+                    <textarea asp-for="Note" maxlength="1000" rows="3" placeholder="Ví dụ: bé hay mang theo chiếc chăn nhỏ quen thuộc."></textarea>
+                </details>
+            }
+        </div>
+        <aside class="booking-itinerary mp-booking-checkpoint" aria-label="Thông tin kỳ lưu trú" data-booking-enter>
+            <svg class="ph-icon" aria-hidden="true"><use href="#ph-home" /></svg>
+            <h2>@(room?.Name ?? "Kỳ lưu trú của bé")</h2>
+            <dl class="booking-itinerary-facts">
+                <div><dt>Gửi bé</dt><dd>@(timing?.Start.ToString("HH:mm dd/MM/yyyy") ?? BookingDisplay.Date(Model.From))</dd></div>
+                <div><dt>Đón bé</dt><dd>@(timing?.End.ToString("HH:mm dd/MM/yyyy") ?? BookingDisplay.Date(Model.To))</dd></div>
+            </dl>
+            <p>@(timing?.DurationText ?? $"{nights} đêm") @if (room is not null) { <text>· Tối đa @room.MaxSlotsPerRoom bé</text> }</p>
+            @if (selectable.Length > 0)
+            {
+                <p class="booking-picker-status" data-pet-count aria-live="polite">Đã chọn @selectable.Count(pet => Model.PetIds.Contains(pet.Id)) bé</p>
+                <p class="booking-picker-alert" data-pet-feedback role="status"></p>
+                <button class="ws-button booking-button booking-button-light" type="submit">Xem tổng tiền <span aria-hidden="true">→</span></button>
+            }
+        </aside>
+    </form>
+
+    @if (room is not null)
+    {
+        foreach (var pet in pets)
+        {
+            var key = "booking-pet-" + pet.Id.ToString("N");
+            <dialog id="@(key + "-dialog")" class="booking-pet-dialog" aria-labelledby="@(key + "-title")">
+                <div class="booking-dialog-inner">
+                    <form method="dialog">
+                        <button class="booking-dialog-close" type="submit" aria-label="Đóng xem nhanh" autofocus><svg class="ph-icon" aria-hidden="true"><use href="#ph-close" /></svg></button>
+                    </form>
+                    <partial name="~/Areas/Customer/Views/Bookings/_PetPortrait.cshtml" model="pet" />
+                    <h2 id="@(key + "-title")">@pet.Name</h2>
+                    <dl class="booking-facts">
+                        <div><dt>Loài</dt><dd>@BookingDisplay.Species(pet.Species)</dd></div>
+                        <div><dt>Cân nặng</dt><dd>@BookingDisplay.Weight(pet.WeightKg)</dd></div>
+                        @if (!string.IsNullOrWhiteSpace(pet.Breed))
+                        {
+                            <div><dt>Giống</dt><dd>@pet.Breed</dd></div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(pet.CoatColor))
+                        {
+                            <div><dt>Màu lông</dt><dd>@pet.CoatColor</dd></div>
+                        }
+                    </dl>
+                    <a class="booking-text-link" href="/Customer/Pets/@pet.Id">Mở hồ sơ của bé <span aria-hidden="true">→</span></a>
+                </div>
+            </dialog>
+        }
+    }
+</section>

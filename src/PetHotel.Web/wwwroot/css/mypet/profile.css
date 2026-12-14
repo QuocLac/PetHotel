@@ -1,0 +1,143 @@
+/* Common Account/Profile page geometry; all roles, never an Admin-only profile.
+ * Extracted without changing rule values; source order is retained within each owner. */
+.profile-page {
+max-width:1080px;margin:40px auto 72px;min-width:0
+}
+
+.profile-page>.mp-profile-header {
+margin:1.5rem 0
+}
+
+.profile-columns {
+display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.5rem;align-items:start
+}
+
+.profile-stack {
+display:grid;gap:1.5rem;min-width:0
+}
+
+.profile-section {
+padding:clamp(1.25rem,3vw,2rem);min-width:0;overflow-wrap:anywhere
+}
+
+.profile-section h2 {
+margin-top:0
+}
+
+.profile-help {
+color:var(--mp-ink-secondary);font-size:.875rem;line-height:1.7
+}
+
+.profile-personal-form,
+.profile-avatar-form {
+display:grid;gap:1.25rem;min-width:0
+}
+
+.profile-personal-form .field,
+.profile-avatar-form .field {
+min-width:0
+}
+
+.profile-personal-form .ph-input {
+width:100%;min-width:0;margin-top:.5rem;box-sizing:border-box
+}
+
+.profile-personal-form>button {
+justify-self:start;white-space:normal
+}
+
+.profile-avatar-form input[type=file] {
+display:block;width:100%;box-sizing:border-box;min-width:0;margin-top:10px;padding:12px;font:inherit;font-size:.875rem;overflow:hidden
+}
+
+.profile-avatar-form [hidden],
+.profile-avatar-form input[type=file][hidden] {
+display:none
+}
+
+.profile-avatar-form input[type=file]::file-selector-button {
+font:inherit;border:0;border-radius:8px;padding:10px 12px;margin-right:12px;background:var(--mp-glass-strong);color:var(--mp-ink);cursor:pointer
+}
+
+.profile-avatar-form .field p {
+font-size:.875rem;color:var(--mp-ink-secondary);margin:12px 0 0;overflow-wrap:anywhere
+}
+
+.profile-avatar-frame {
+display:flex;align-items:center;gap:1rem;padding:.85rem;border-radius:1rem;background:var(--mp-glass-strong);
+font-size:.875rem;color:var(--mp-ink-secondary)
+}
+
+.profile-avatar-frame img {
+display:block;
+width:6rem;height:6rem;border-radius:50%;object-fit:cover;background:#fff;flex-shrink:0
+}
+
+.profile-avatar-preview {
+display:flex;align-items:center;gap:1rem;font-size:.875rem;color:var(--mp-ink-secondary)
+}
+
+.profile-avatar-preview img {
+border-radius:50%;object-fit:cover;flex-shrink:0
+}
+
+.profile-avatar-actions {
+display:flex;align-items:center;gap:.65rem;flex-wrap:wrap
+}
+
+.profile-avatar-actions button {
+min-height:44px;white-space:normal
+}
+
+.profile-avatar-status {
+margin:0;font-size:.875rem
+}
+
+.profile-avatar-status:empty {
+position:absolute
+}
+
+.profile-avatar-status[data-error] {
+color:#8c332a
+}
+
+.profile-avatar-delete {
+margin-top:24px
+}
+
+.profile-avatar-delete .text-link {
+white-space:normal;text-align:left;line-height:1.5;min-height:44px
+}
+
+.profile-return {
+margin-top:1.5rem
+}
+
+@media(max-width:800px) {
+.profile-columns {
+grid-template-columns:minmax(0,1fr)
+}
+}
+
+@media(max-width:600px) {
+.profile-page {
+margin-top:24px
+}
+}
+
+@media(max-width:600px) {
+.profile-personal-form>button {
+width:100%;box-sizing:border-box
+}
+}
+
+/* Personal profile shares the same navigation and panel rhythm as later modules. */
+.profile-heading{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.profile-heading p{margin:.4rem 0 0;color:var(--mp-ink-secondary)}
+.profile-section-nav{display:flex;flex-wrap:wrap;gap:.6rem;padding:.7rem;border:1px solid var(--mp-surface-line);border-radius:14px;background:var(--mp-surface-bg);margin:0 0 1.25rem}
+.profile-section-nav a{text-decoration:none}
+.profile-page .profile-section{border:1px solid var(--mp-surface-line);border-radius:16px}
+.profile-page .profile-section h2{font:700 1.15rem/1.4 var(--mp-font-sans);scroll-margin-top:1.5rem}
+.profile-page .profile-section :is(a,button,input,summary):focus-visible{outline:2px solid var(--mp-sapphire);outline-offset:3px}
+.profile-page .profile-avatar-delete .text-link,.profile-page .profile-avatar-actions .text-link{display:inline-flex;align-items:center;padding:.5rem .85rem;border:1px solid var(--mp-surface-line);border-radius:10px;text-decoration:none;background:#fff}
+@media(max-width:600px){.profile-section-nav>a{flex:1 1 10rem}.profile-heading>a{width:100%}}

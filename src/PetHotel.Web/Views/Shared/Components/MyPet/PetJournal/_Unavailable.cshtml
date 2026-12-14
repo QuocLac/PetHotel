@@ -1,0 +1,8 @@
+@model string
+@{ ViewData["Title"] = "Hồ sơ chưa sẵn sàng"; }
+<section class="mp-surface pet-unavailable" aria-labelledby="pet-unavailable-title">
+    <h1 id="pet-unavailable-title">Chưa thể mở hồ sơ</h1>
+    <p role="alert">@Model</p>
+    <p>Thay đổi chưa được xác nhận. Hãy xem lại dữ liệu hiện tại trước khi gửi lại biểu mẫu.</p>
+    <a class="ph-button ph-button-secondary" href="@(User.IsInRole("CUSTOMER") ? "/Customer/Pets" : User.IsInRole("STAFF") ? "/Staff/Pets/Lookup" : "/Admin/Pets")">Về danh sách của tôi</a>
+</section>

@@ -1,0 +1,208 @@
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@model BusinessTrends
+@{
+    ViewData["Title"] = "Giá, ưu đãi và khách hàng";
+    const string path = "/Admin/OperatingResults";
+    var from = BusinessDisplay.Date(Model.Period.From);
+    var to = BusinessDisplay.Date(Model.Period.To);
+    var filter = $"from={from}&to={to}&service={Model.Service}";
+    var customers = Model.Customers;
+    var dates = Enumerable.Range(0, Model.Period.Days).Select(i => Model.Period.From.AddDays(i)).ToArray();
+    var width = Math.Max(1, (dates.Length + 23) / 24);
+    var prices = Model.UnitPrices.ToLookup(p => (p.Day, p.Service));
+    FinancialSeries PriceSeries(string source)
+    {
+        var points = dates.Chunk(width).Select(days =>
+        {
+            var selected = days.SelectMany(d => prices[(d, source)]).ToArray();
+            var units = selected.Sum(p => p.Units);
+            var label = days.Length == 1 ? $"{days[0]:dd/MM}" : $"{days[0]:dd/MM} – {days[^1]:dd/MM}";
+            return new FinancialPoint(label, units <= 0 ? null : selected.Sum(p => p.FinalTotal) / units,
+                units <= 0 ? null : selected.Sum(p => p.BaseTotal) / units);
+        }).ToArray();
+        return new(source == "stay" ? "Lưu trú · đơn giá phòng mỗi đêm" : "Spa · đơn giá mỗi dịch vụ",
+            "Đơn giá thực hiện", "Đơn giá trước chương trình", points);
+    }
+    var cohorts = new DashboardBarChart("Khách đã sử dụng dịch vụ trong kỳ theo tháng sử dụng lần đầu",
+        "Đã sử dụng trong kỳ", "Đã từng sử dụng trước kỳ", Model.Cohorts.Reverse().Select(c =>
+            new DashboardBar(c.FirstMonth.ToString("MM/yyyy"), c.CustomersServed, c.ReturningInSelectedPeriod)).ToArray());
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero">
+        <div><h1>Giá, ưu đãi và khách hàng</h1><p>Đối chiếu chương trình đã áp dụng và hành vi quay lại của khách.</p></div>
+        <div class="m7-hero-actions"><a class="m7-secondary" href="@path?@filter">Kết quả kinh doanh</a><a class="m7-secondary" href="/Admin/BusinessPricing">Quản trị biểu giá</a></div>
+    </header>
+    <form class="m7-filter" method="get" action="@path/Trends" aria-label="Lọc giá và khách hàng">
+        <label>Từ ngày<input type="date" name="from" value="@from" required /></label>
+        <label>Đến ngày<input type="date" name="to" value="@to" required /></label>
+        <label>Dịch vụ<select name="service">
+            <option value="all" selected="@(Model.Service == "all")">Tất cả dịch vụ</option>
+            <option value="stay" selected="@(Model.Service == "stay")">Lưu trú</option>
+            <option value="spa" selected="@(Model.Service == "spa")">Spa &amp; Grooming</option>
+        </select></label>
+        <button class="ws-button ws-button-dark" type="submit">Áp dụng</button>
+    </form>
+    <nav class="business-tabs" aria-label="Nội dung báo cáo"><a href="#prices">Biến động đơn giá</a>@if (Model.Service != "spa") { <a href="#price-capacity">Giá và công suất phòng</a> }<a href="#people">Khách hàng</a><a href="#retention">Khách quay lại theo tháng</a><a href="#programs">Chương trình giá</a>@if (Model.Service != "spa") { <a href="#offers">Ưu đãi lưu trú</a> }</nav>
+    <section class="m7-panel" id="prices">
+        <header><div><h2>Biến động đơn giá trên dịch vụ đã bàn giao</h2><p>Các mức bình quân dùng số đêm phòng chính và số dòng Spa đã thực hiện làm trọng số.</p></div><a class="business-link" href="/Admin/BusinessPricing#versions">Lịch sử biểu giá</a></header>
+        <div class="business-report-grid">
+            @if (Model.Service != "spa") { <partial name="~/Views/Shared/Components/MyPet/_FinancialSeries.cshtml" model="@PriceSeries("stay")" /> }
+            @if (Model.Service != "stay") { <partial name="~/Views/Shared/Components/MyPet/_FinancialSeries.cshtml" model="@PriceSeries("spa")" /> }
+        </div>
+        <p>Đơn giá thực hiện đã gồm chương trình giá. Mức bình quân còn phụ thuộc vào loại phòng và dịch vụ khách đã chọn.</p>
+    </section>
+    @if (Model.Service != "spa")
+    {
+        <section class="m7-panel" id="price-capacity" aria-labelledby="price-capacity-title">
+            <header><div><h2 id="price-capacity-title">Đơn giá và công suất phòng theo ngày</h2><p>Đối chiếu giá phòng chính trên các đêm đã quyết toán với tỷ lệ giờ phòng được sử dụng trong cùng ngày.</p></div><a class="business-link" href="/Admin/Analytics?from=@from&amp;to=@to&amp;service=stay&amp;report=operations">Xem vận hành phòng</a></header>
+            @if (Model.Period.Days > RoomPriceCapacityRules.MaximumDays)
+            {
+                <p>Chọn khoảng thời gian tối đa @RoomPriceCapacityRules.MaximumDays ngày để đối chiếu chi tiết từng ngày.</p>
+            }
+            else if (Model.PriceCapacity.Count == 0)
+            {
+                <p>Chưa có ngày có đủ cả đơn giá phòng theo đêm và lịch sử công suất trọn ngày. Không thay dữ liệu thiếu bằng 0.</p>
+            }
+            else
+            {
+                var maximum = Math.Max(1m, Model.PriceCapacity.Max(p => p.AveragePrice) * 1.1m);
+                <figure class="business-series price-capacity-chart">
+                    <figcaption><strong>@Model.PriceCapacity.Count ngày có đủ dữ liệu</strong><span>Mỗi điểm là một ngày, không phải một đơn.</span></figcaption>
+                    @if (Model.PriceCapacity.Count >= 2)
+                    {
+                        <svg viewBox="0 0 640 260" aria-hidden="true" focusable="false">
+                            @foreach (var tick in new[] { 0, 25, 50, 75, 100 })
+                            {
+                                var y = FormattableString.Invariant($"{210 - tick * 1.8m:0.##}");
+                                <g class="business-series-grid"><line x1="65" x2="615" y1="@y" y2="@y" /><text x="55" y="@y" dy=".32em" text-anchor="end">@tick%</text></g>
+                            }
+                            @foreach (var tick in new[] { 0m, .25m, .5m, .75m, 1m })
+                            {
+                                var x = FormattableString.Invariant($"{65 + tick * 550:0.##}");
+                                <g class="business-series-grid"><line x1="@x" x2="@x" y1="30" y2="210" /><text x="@x" y="230" text-anchor="@(tick == 0 ? "start" : tick == 1 ? "end" : "middle")">@AnalyticsDisplay.Number(maximum * tick / 1000m)</text></g>
+                            }
+                            <g class="business-series-grid"><text x="65" y="15">Công suất (%)</text><text x="340" y="251" text-anchor="middle">Đơn giá bình quân (nghìn đồng/đêm)</text></g>
+                            @foreach (var point in Model.PriceCapacity)
+                            {
+                                <circle cx="@FormattableString.Invariant($"{65 + 550 * point.AveragePrice / maximum:0.##}")" cy="@FormattableString.Invariant($"{210 - 1.8m * point.Percent:0.##}")" r="5" class="price-capacity-dot"><title>@point.Day.ToString("dd/MM/yyyy") · @AnalyticsDisplay.Cash(point.AveragePrice) · @AnalyticsDisplay.Number(point.Percent)%</title></circle>
+                            }
+                        </svg>
+                    }
+                    else { <p>Cần ít nhất hai ngày đủ dữ liệu để so sánh trên biểu đồ.</p> }
+                    <details class="business-edit"><summary>Đối chiếu giá và giờ phòng từng ngày</summary>
+                        <div class="m7-table" tabindex="0" role="region" aria-label="Giá và công suất từng ngày"><table><thead><tr><th scope="col">Ngày</th><th scope="col">Giá bình quân/đêm</th><th scope="col">Đêm tính giá</th><th scope="col">Giờ sử dụng</th><th scope="col">Giờ khai thác</th><th scope="col">Công suất</th></tr></thead><tbody>
+                            @foreach (var point in Model.PriceCapacity)
+                            {
+                                <tr><th scope="row">@point.Day.ToString("dd/MM/yyyy")</th><td>@AnalyticsDisplay.Cash(point.AveragePrice)</td><td>@AnalyticsDisplay.Number(point.Nights)</td><td>@AnalyticsDisplay.Number(point.OccupiedHours)</td><td>@AnalyticsDisplay.Number(point.AvailableHours)</td><td>@AnalyticsDisplay.Number(point.Percent)%</td></tr>
+                            }
+                        </tbody></table></div>
+                    </details>
+                </figure>
+                <p class="m7-caption">Đơn giá chỉ gồm phòng chính tính theo đêm, không gồm giá theo giờ, thú cưng ở cùng, phụ thu hoặc mã ưu đãi. Công suất gồm mọi giờ phòng sử dụng hợp lệ, kể cả lưu trú theo giờ. Chỉ xét ngày có đầy đủ lịch sử sức chứa; kết quả mô tả cùng biến động, không chứng minh giá làm tăng hoặc giảm nhu cầu.</p>
+            }
+        </section>
+    }
+    <section class="m7-panel" id="people">
+        <header><div><h2>Khách hàng sử dụng dịch vụ</h2><p>Tính trên dịch vụ đã bàn giao. “Khách quay lại” đã sử dụng dịch vụ trước kỳ đang xem.</p></div></header>
+        @if (!Model.UsageComplete)
+        {
+            <p>Phạm vi có quá nhiều khách hàng. Chọn khoảng ngày ngắn hơn để đối chiếu.</p>
+        }
+        else
+        {
+            <dl class="m7-metrics">
+                <div><dt>Khách đã phục vụ</dt><dd>@customers.Served</dd></div>
+                <div><dt>Khách lần đầu</dt><dd>@customers.FirstTime</dd></div>
+                <div><dt>Khách quay lại</dt><dd>@customers.Returning</dd><small>@(customers.ReturnPercent.HasValue ? $"{AnalyticsDisplay.Number(customers.ReturnPercent)}% số khách trong kỳ" : "Chưa có lượt để tính tỷ lệ")</small></div>
+                @if (Model.Service == "all") { <div><dt>Khách dùng cả lưu trú và Spa</dt><dd>@customers.UsedBoth</dd></div> }
+                <div><dt>Lượt sử dụng mỗi khách</dt><dd>@AnalyticsDisplay.Number(customers.VisitsPerCustomer)</dd></div>
+                <div><dt>Giá trị bình quân mỗi lượt</dt><dd>@AnalyticsDisplay.Cash(customers.OrderAverage)</dd></div>
+            </dl>
+            <p>Hiển thị 12 nhóm gần nhất có khách đã sử dụng trong kỳ, dựa trên tháng sử dụng dịch vụ lần đầu.</p>
+            <partial name="~/Views/Shared/Components/MyPet/_DashboardBars.cshtml" model="cohorts" />
+        }
+    </section>
+    <section class="m7-panel" id="retention" aria-labelledby="retention-title">
+        <header><div><h2 id="retention-title">Khách quay lại theo tháng</h2><p>So sánh từng nhóm khách sử dụng dịch vụ lần đầu trong các tháng trọn vẹn thuộc kỳ đang xem.</p></div></header>
+        @if (Model.Retention is not { } retention)
+        {
+            <p>Chọn khoảng thời gian có ít nhất một tháng đã kết thúc để xem tỷ lệ quay lại.</p>
+        }
+        else if (retention.Rows.Count == 0)
+        {
+            <p>Chưa có khách sử dụng lần đầu trong các tháng đủ điều kiện.</p>
+        }
+        else
+        {
+            <div class="m7-table retention-table" tabindex="0" role="region" aria-label="Tỷ lệ quay lại theo tháng kể từ lần đầu">
+                <table>
+                    <caption>Khách quay lại trong từng tháng / toàn bộ khách sử dụng lần đầu cùng tháng</caption>
+                    <thead><tr><th scope="col">Tháng đầu tiên</th><th scope="col">Số khách</th>
+                    @for (var i = 0; i < retention.Months; i++)
+                    { <th scope="col">@(i == 0 ? "Tháng đầu" : $"Sau {i} tháng")</th> }
+                    </tr></thead>
+                    <tbody>
+                    @foreach (var row in retention.Rows)
+                    {
+                        <tr><th scope="row">@row.FirstMonth.ToString("MM/yyyy")</th><td>@row.Customers</td>
+                        @foreach (var cell in row.Cells)
+                        {
+                            var level = cell.Percent is not decimal value ? "missing" : value >= 75 ? "high" : value >= 40 ? "middle" : value > 0 ? "low" : "zero";
+                            <td class="retention-cell" data-level="@level">
+                                @if (cell.Percent is decimal percent) { <strong>@AnalyticsDisplay.Number(percent)%</strong><small>@cell.Customers / @row.Customers khách</small> }
+                                else { <span>—</span> }
+                            </td>
+                        }
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p class="m7-caption">0% là chưa có khách quay lại trong tháng đã kết thúc; dấu — là chưa đủ thời gian quan sát hoặc dữ liệu không hợp lệ. Một khách chỉ được tính một lần mỗi tháng. Tỷ lệ từng tháng không cộng dồn.</p>
+        }
+    </section>
+    <section class="m7-panel" id="programs">
+        <header><div><h2>Chương trình giá trên đơn đã bàn giao</h2><p>Chênh lệch cộng từ các khoản thực hiện, so với đơn giá ngay trước khi áp dụng từng chương trình.</p></div></header>
+        @if (Model.Programs.Count == 0) { <p>Chưa ghi nhận lượt dùng chương trình giá trong kỳ.</p> }
+        else
+        {
+            <div class="m7-table" tabindex="0" role="region" aria-label="Hiệu quả chương trình giá">
+                <table>
+                    <thead><tr><th scope="col">Chương trình</th><th scope="col">Đơn</th><th scope="col">Khách</th><th scope="col">Chênh lệch đơn giá</th><th scope="col">Đối chiếu</th></tr></thead><tbody>
+                    @foreach (var program in Model.Programs)
+                    {
+                        <tr><th scope="row"><a class="business-link" href="/Admin/BusinessPricing/Program/@program.Id">@program.Name</a></th>
+                            <td>@program.Orders</td><td>@program.Customers</td><td>@AnalyticsDisplay.Cash(program.Difference)</td>
+                            <td><a class="business-link" href="@path/Campaign/@program.Id?@filter">Xem đơn</a></td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p>Một đơn có thể có nhiều chương trình. Chênh lệch là tác động lên giá trên đơn, không đo thay đổi nhu cầu.</p>
+        }
+    </section>
+    @if (Model.Service != "spa")
+    {
+        <section class="m7-panel" id="offers">
+            <header><div><h2>Ưu đãi trên đơn lưu trú đã bàn giao</h2><p>Ngân sách hiển thị là ngân sách cả chương trình. Tổng giảm và doanh thu tính trong kỳ đang xem.</p></div></header>
+            @if (Model.Promotions.Count == 0) { <p>Chưa ghi nhận lượt dùng ưu đãi trong kỳ.</p> }
+            else
+            {
+                <div class="m7-table" tabindex="0" role="region" aria-label="Hiệu quả ưu đãi">
+                    <table>
+                        <thead><tr><th scope="col">Ưu đãi</th><th scope="col">Đơn</th><th scope="col">Khách</th><th scope="col">Tổng ưu đãi</th><th scope="col">Doanh thu thuần</th><th scope="col">Ngân sách ưu đãi</th><th scope="col">Chi tiếp thị đã ghi</th><th scope="col">Đối chiếu</th></tr></thead><tbody>
+                        @foreach (var offer in Model.Promotions)
+                        {
+                            <tr><th scope="row">@offer.Code <small>@offer.Name</small></th><td>@offer.Orders</td><td>@offer.Customers</td>
+                                <td>@AnalyticsDisplay.Cash(offer.Discount)</td><td>@AnalyticsDisplay.Cash(offer.Revenue)</td><td>@AnalyticsDisplay.Cash(offer.Budget)</td><td>@AnalyticsDisplay.Cash(offer.MarketingCost)</td>
+                                <td><a class="business-link" href="@path/Campaign/@offer.Id?@filter&amp;promotion=true">Xem đơn</a></td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</section>

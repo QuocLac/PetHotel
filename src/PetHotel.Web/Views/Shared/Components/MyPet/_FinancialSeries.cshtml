@@ -1,0 +1,57 @@
+@using PetHotel.Web.Models.Analytics
+@model FinancialSeries
+@if (!Model.HasValues)
+{
+    <p class="m7-caption">Chưa có số liệu phù hợp để vẽ biểu đồ trong kỳ này.</p>
+}
+else
+{
+    <figure class="business-series">
+        <figcaption><strong>@Model.Title</strong><div class="business-legend">
+            <span><i class="business-series-first"></i>@Model.First</span>
+            @if (Model.Second is not null) { <span><i class="business-series-second"></i>@Model.Second</span> }
+        </div></figcaption>
+        <svg viewBox="0 0 640 170" aria-hidden="true" focusable="false">
+            @foreach (var tick in Model.AxisTicks)
+            {
+                var y = FormattableString.Invariant($"{Model.Y(tick):0.##}");
+                <g class="business-series-grid">
+                    <line x1="94" x2="620" y1="@y" y2="@y" class="@(tick == 0 ? "business-series-axis" : null)" />
+                    <text x="87" y="@y" dy=".32em" text-anchor="end">@FinancialSeries.AxisLabel(tick)</text>
+                </g>
+            }
+            @foreach (var group in new[] { false, true })
+            {
+                @foreach (var segment in Model.Segments(group))
+                {
+                    <polyline points="@segment" class="@(group ? "business-series-compare" : "business-series-main")" />
+                }
+                @for (var i = 0; i < Model.Points.Count; i++)
+                {
+                    var point = Model.Points[i];
+                    if ((group ? point.Second : point.First) is decimal amount)
+                    {
+                        <circle cx="@FormattableString.Invariant($"{Model.X(i):0.##}")" cy="@FormattableString.Invariant($"{Model.Y(amount):0.##}")"
+                            r="2.8" class="@(group ? "business-series-point-alt" : "business-series-point")"><title>@point.Label · @AnalyticsDisplay.Cash(amount)</title></circle>
+                    }
+                }
+            }
+        </svg>
+        <div class="business-series-dates"><span>@Model.Points[0].Label</span><span>@Model.Points[^1].Label</span></div>
+        <details class="business-edit"><summary>Xem số liệu biểu đồ</summary>
+            <div class="m7-table" role="region" tabindex="0" aria-label="@Model.Title">
+                <table>
+                    <thead><tr><th scope="col">Khoảng ngày</th><th scope="col">@Model.First</th>@if (Model.Second is not null) { <th scope="col">@Model.Second</th> }</tr></thead>
+                    <tbody>
+                    @foreach (var point in Model.Points)
+                    {
+                        <tr><th scope="row">@point.Label</th><td>@AnalyticsDisplay.Cash(point.First)</td>
+                            @if (Model.Second is not null) { <td>@AnalyticsDisplay.Cash(point.Second)</td> }
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    </figure>
+}

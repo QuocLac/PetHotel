@@ -1,0 +1,4 @@
+/* Compatibility URL only. Normal Razor pages load versioned modules directly. */
+@import url("./admin/admin.css");
+@import url("./admin/users.css");
+@import url("./admin/audit.css");

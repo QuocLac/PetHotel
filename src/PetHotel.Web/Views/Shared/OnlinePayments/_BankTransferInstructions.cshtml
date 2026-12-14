@@ -1,0 +1,14 @@
+@model BankTransferInstructions
+@using PetHotel.Web.Models.Bookings
+@using System.Globalization
+<dl class="mp-bank-details">
+    <div><dt>Số tiền chuyển</dt><dd><strong>@BookingDisplay.Money(Model.Amount)</strong><button type="button" class="mp-bank-copy" data-bank-copy="@Model.Amount.ToString("0", CultureInfo.InvariantCulture)" aria-label="Sao chép số tiền">Sao chép</button></dd></div>
+    <div><dt>Ngân hàng</dt><dd>@Model.Destination.Bank</dd></div>
+    <div><dt>Số tài khoản</dt><dd><strong>@Model.Destination.AccountNumber</strong><button type="button" class="mp-bank-copy" data-bank-copy="@Model.Destination.AccountNumber" aria-label="Sao chép số tài khoản">Sao chép</button></dd></div>
+    <div><dt>Chủ tài khoản</dt><dd>@Model.Destination.AccountHolder</dd></div>
+    @if (Model.Reference is { Length: > 0 } reference)
+    {
+        <div><dt>Nội dung chuyển khoản</dt><dd><strong>@reference</strong><button type="button" class="mp-bank-copy" data-bank-copy="@reference" aria-label="Sao chép nội dung chuyển khoản">Sao chép</button></dd></div>
+    }
+</dl>
+<p class="mp-bank-note">Đối chiếu tên chủ tài khoản trong ứng dụng ngân hàng. Sau khi chuyển, gửi mã giao dịch để MyPet xác nhận.</p>

@@ -1,0 +1,16 @@
+@model ValueTuple<Guid, Guid>
+@{ ViewData["Title"] = "Hồ sơ tiếp nhận"; }
+<section class="care-page" data-care-page aria-labelledby="care-title">
+    <header class="care-hero">
+        <div>
+            <a class="care-back" href="/Admin/Bookings/@Model.Item1">← Chi tiết điều phối</a>
+            <h1 id="care-title">Hồ sơ tiếp nhận</h1>
+        </div>
+    </header>
+    <partial name="~/Views/Shared/Components/MyPet/PetCare/_Feedback.cshtml" />
+    <form class="care-card care-form" method="post" action="/Admin/Bookings/@Model.Item1/Intake/@Model.Item2">
+        @Html.AntiForgeryToken()
+        <label>Lý do xem hồ sơ<textarea name="reason" maxlength="500" rows="3" required></textarea></label>
+        <button type="submit" class="ws-button ws-button-dark">Mở hồ sơ tiếp nhận</button>
+    </form>
+</section>

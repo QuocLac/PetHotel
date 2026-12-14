@@ -1,0 +1,79 @@
+@model PetHotel.Web.Models.Bookings.BookingActionPanel
+@using PetHotel.Web.Models.Bookings
+@using PetHotel.Web.Models.Payments
+@{
+    var stay = Model.Stay;
+    var admin = Model.Area == "Admin";
+    var cancelled = stay.Status == "CANCELLED";
+    var maximum = cancelled ? stay.Balance.NetReceived : stay.Balance.Overpaid;
+    var pending = stay.Refunds.Any(r => r.RefundStatus is "PENDING_APPROVAL" or "APPROVED_PROCESSING");
+    var path = $"/Admin/Bookings/{stay.BookingId}/Refunds";
+}
+@if (stay.Refunds.Count > 0 || maximum > 0)
+{
+    <h3 id="booking-refunds">@(cancelled ? "Khoản tiền được xem xét hoàn" : "Đối chiếu và hoàn tiền")</h3>
+    @if (maximum > 0)
+    {
+        <p>@(cancelled
+            ? $"Khoản có thể xem xét tối đa {BookingDisplay.Money(maximum)}, dựa trên số thực nhận. Kết quả phụ thuộc vào căn cứ MyPet xác minh."
+            : $"Còn {BookingDisplay.Money(maximum)} thu dư cần xử lý. Số tiền được cập nhật khi MyPet xác nhận đã thực chi.")</p>
+    }
+    @if (admin && maximum > 0 && !pending && stay.Balance.Pending == 0 && stay.Receipts.Count > 0)
+    {
+        <details class="payment-history">
+            <summary>Lập phiếu chờ duyệt hoàn</summary>
+            <form method="post" action="@path" class="booking-change-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="operation" value="@Guid.NewGuid()" />
+                <label for="refund-receipt">Khoản đã thực nhận cần đối chiếu</label>
+                <select id="refund-receipt" name="receiptId" required>
+                    @foreach (var receipt in stay.Receipts)
+                    {
+                        <option value="@receipt.Id">@receipt.Code · @BookingDisplay.Money(receipt.Amount) · @PaymentDisplay.Method(receipt.Method)</option>
+                    }
+                </select>
+                <label for="refund-amount">Số tiền đề nghị hoàn (đồng)</label>
+                <input id="refund-amount" name="amount" type="number" min="1" max="@maximum.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" step="1" required />
+                <label for="refund-reason">Căn cứ hoàn tiền</label>
+                <textarea id="refund-reason" name="reason" maxlength="500" rows="2" required></textarea>
+                <button type="submit" class="booking-primary">Lập phiếu chờ duyệt</button>
+            </form>
+        </details>
+    }
+    <ul class="payment-history-list">
+        @foreach (var refund in stay.Refunds)
+        {
+            <li>
+                <div>
+                    <strong>@refund.RefundCode · @BookingDisplay.Money(refund.RefundAmount)</strong>
+                    <p>@BookingChangeDisplay.Refund(refund.RefundStatus)</p>
+                    @if (refund.RefundedAtUtc is { } actualRefund) { <small>Đã thực chi @PaymentDisplay.Time(actualRefund)</small> }
+                    @if (admin)
+                    {
+                        <p>@refund.Reason</p>
+                        @if (refund.RefundStatus is "PENDING_APPROVAL" or "APPROVED_PROCESSING")
+                        {
+                            <form method="post" action="@path/@refund.Id" class="booking-change-form">
+                                @Html.AntiForgeryToken()
+                                <label for="refund-evidence-@refund.Id">@(refund.RefundStatus == "PENDING_APPROVAL" ? "Căn cứ quyết định" : "Mã chứng từ đã thực chi hoặc lý do thất bại")</label>
+                                <input id="refund-evidence-@refund.Id" name="evidence" maxlength="100" required />
+                                <div class="booking-change-buttons">
+                                    @if (refund.RefundStatus == "PENDING_APPROVAL")
+                                    {
+                                        <button type="submit" name="decision" value="APPROVE" class="booking-primary">Duyệt phiếu hoàn</button>
+                                        <button type="submit" name="decision" value="REJECT" class="booking-secondary">Từ chối hoàn</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" name="decision" value="DISBURSE" class="booking-primary">Xác nhận đã thực chi</button>
+                                        <button type="submit" name="decision" value="FAIL" class="booking-secondary">Ghi nhận thực chi thất bại</button>
+                                    }
+                                </div>
+                            </form>
+                        }
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+}

@@ -1,0 +1,15 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.PetEditorPage
+@{ ViewData["Title"] = Model.PetId is null ? "Thêm bé mới" : "Chỉnh sửa hồ sơ"; ViewData["PetContacts"] = Model.Contacts; }
+<section class="pet-editor mp-surface">
+    <header class="pet-page-heading"><div><a class="text-link" href="@Model.Back">@(Model.BookingReturn is null ? "Quay lại hồ sơ" : "Quay lại đặt dịch vụ")</a>@if (Model.OwnerId is not null && Model.PetId is not null) { <h2>@ViewData["Title"]</h2> } else { <h1>@ViewData["Title"]</h1> }<p>Những điều nhỏ giúp MyPet hiểu và chăm sóc bé tốt hơn.</p></div><span class="pet-page-note">Hồ sơ thú cưng</span></header>
+    <partial name="~/Views/Shared/Components/MyPet/PetJournal/_Feedback.cshtml" model="Model.Message" />
+    @if (Context.Response.StatusCode == 409) { <a class="text-link" href="@Model.Back">Mở thông tin hiện tại để đối chiếu</a> }
+    <form method="post" action="@Model.Action" data-pet-dirty>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Version" value="@Model.Form.Version" />
+        @if (Model.BookingReturn is not null) { <input type="hidden" name="returnUrl" value="@Model.BookingReturn" /> }
+        @if (Model.OwnerId is not null) { <input type="hidden" name="OwnerId" value="@Model.OwnerId" /><input type="hidden" name="Reason" value="@Model.Form.Reason" /> }
+        <partial name="~/Views/Shared/Components/MyPet/PetJournal/_PetFields.cshtml" model="Model.Form" />
+        <div class="pet-actions"><button class="ph-button" type="submit">@(Model.BookingReturn is null ? "Lưu hồ sơ" : "Lưu và tiếp tục đặt dịch vụ")</button><a class="text-link" href="@Model.Back">Hủy</a><span>Các trường có * là bắt buộc.</span></div>
+    </form>
+</section>

@@ -1,0 +1,77 @@
+@model PetHotel.Infrastructure.Application.Bookings.BookingView
+@using PetHotel.Web.Models.Bookings
+@{
+    ViewData["Title"] = "Chi tiết kỳ lưu trú";
+    ViewData["AssistantContext"] = Model.Status == "PENDING" ? "stay-pending" : "stay-details";
+}
+<section class="booking-page" aria-labelledby="customer-stay-title" data-booking-page>
+    <header class="booking-page-head">
+        <a class="booking-back" href="/Customer/Bookings"><span aria-hidden="true">←</span> Kỳ lưu trú của tôi</a>
+        <h1 id="customer-stay-title">Kỳ lưu trú của @string.Join(", ", Model.Pets)</h1>
+        <p class="booking-reference">@Model.Code</p>
+    </header>
+    <div class="booking-split">
+        <section class="booking-surface booking-detail">
+            <span class="booking-pill" data-tone="@BookingDisplay.Tone(Model.Status)">@BookingDisplay.Status(Model.Status)</span>
+            @if (Model.Status == "PENDING")
+            {
+                <h2>MyPet đã nhận yêu cầu</h2><p>Phòng sẽ được giữ sau khi MyPet xác nhận. Bạn có thể theo dõi kết quả tại đây.</p>
+            }
+            else if (Model.Status == "CONFIRMED")
+            {
+                <h2>Đã giữ phòng cho bé</h2><p>Khi đưa bé đến, bạn nhớ mang thông tin sức khỏe và tiêm phòng để MyPet đối chiếu.</p>
+            }
+            else if (Model.Status == "REJECTED")
+            {
+                <h2>MyPet chưa thể nhận bé trong kỳ này</h2>
+                @if (!string.IsNullOrWhiteSpace(Model.RejectionReason)) { <p>@Model.RejectionReason</p> }
+                <a class="booking-text-link" href="/Stay/Search">Chọn ngày khác <span aria-hidden="true">→</span></a>
+            }
+            else
+            {
+                <h2>Lịch và thông tin của bé</h2>
+            }
+            <dl class="booking-facts">
+                <div><dt>Ngày gửi bé</dt><dd>@BookingDisplay.Date(Model.From) · @BookingChangeDisplay.Clock(Model.DropOff)</dd></div>
+                <div><dt>Ngày đón bé</dt><dd>@BookingDisplay.Date(Model.To) · @BookingChangeDisplay.Clock(Model.PickUp)</dd></div>
+                <div><dt>Phòng</dt><dd>@(Model.RoomCode ?? "Chưa xác nhận")</dd></div>
+                @if (Model.Timing is { } timing)
+                {
+                    <div><dt>Thời lượng</dt><dd>@timing.DurationText</dd></div>
+                }
+            </dl>
+            <h3>Các bé trong kỳ lưu trú</h3>
+            <partial name="~/Views/Shared/Components/MyPet/_BookingPetList.cshtml" model="Model" />
+        </section>
+        <aside class="booking-itinerary" aria-label="Quản lý kỳ lưu trú">
+            <h2>Quản lý đặt chỗ</h2>
+            @if (Model.ActualCheckOutAtUtc is DateTime checkedOut)
+            {
+                <p>Đã bàn giao lúc @PetHotel.Web.Models.Payments.PaymentDisplay.Time(checkedOut)</p>
+            }
+            <a class="booking-back" href="#booking-payment">Xem chi phí và thanh toán →</a>
+            <a class="booking-back" href="#booking-actions">Dịch vụ và thay đổi đặt chỗ →</a>
+            <a class="booking-back" href="/Customer/Notifications">Mở thông báo MyPet →</a>
+        </aside>
+    </div>
+    @await Component.InvokeAsync("ReviewEntry", new { kind = "stay", sourceId = Model.Id })
+    @await Component.InvokeAsync("BookingPayments", new { bookingId = Model.Id, area = "Customer" })
+    @if (ViewData["BookingActions"] is PetHotel.Infrastructure.Application.Bookings.StayChangePanel stay)
+    {
+        @if (stay.AcceptedTerms is { } receipt)
+        {
+            <details class="booking-surface payment-panel" id="booking-terms">
+                <summary>Điều kiện bạn đã chấp thuận</summary>
+                <p>Bạn đã chấp nhận lúc @PetHotel.Web.Models.Payments.PaymentDisplay.Time(receipt.AcceptedAtUtc).</p>
+                <ul><li>@receipt.Deposit</li><li>@receipt.Changes</li><li>@receipt.Extras</li></ul>
+                @foreach (var policy in receipt.Terms.Policies)
+                {
+                    <a class="booking-back" href="/Policies/@policy.Code/@policy.Version">@policy.Title</a>
+                }
+                <a class="booking-text-link" href="/Customer/Bookings/@Model.Id/Terms">Tải bản điều kiện đã chấp thuận</a>
+            </details>
+        }
+        var panel = new BookingActionPanel(stay, "Customer");
+        <partial name="~/Views/Shared/Components/MyPet/_BookingActions.cshtml" model="panel" />
+    }
+</section>

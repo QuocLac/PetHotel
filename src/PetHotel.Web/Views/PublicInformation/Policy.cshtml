@@ -1,0 +1,24 @@
+@model PetHotel.Infrastructure.Application.PublicInformation.PublicPolicy
+@{
+    ViewData["Title"] = Model.DisplayTitle;
+    var paragraphs = Model.Body.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    var sections = paragraphs.Select((body, index) => new { Body = body, Index = index, Heading = System.Text.RegularExpressions.Regex.Match(body, @"^\s*\d+[.)]\s+[^:\r\n]{1,100}:") }).ToArray();
+}
+<article class="pi-page pi-reading">
+    <nav aria-label="Đường dẫn chính sách"><a class="pi-back" href="/Policies">Thông tin và chính sách</a></nav>
+    <header class="pi-heading">
+        <h1>@Model.DisplayTitle</h1>
+        <p>Phiên bản @Model.Version
+            @if (Model.ApprovedAt is DateTime approved)
+            { <span>· Phê duyệt ngày <time datetime="@approved.AddHours(7).ToString("yyyy-MM-dd")">@approved.AddHours(7).ToString("dd/MM/yyyy")</time></span> }
+        </p>
+    </header>
+    @if (!Model.Current)
+    { <p class="sp-notice">Đây là chính sách áp dụng trước đây. <a href="/Policies/@Model.Code">Xem chính sách hiện hành</a></p> }
+    @if(sections.Count(s => s.Heading.Success) > 1) { <nav class="pi-policy-toc" aria-label="Mục lục"><h2>Nội dung chính sách</h2>@foreach(var policyPart in sections.Where(s => s.Heading.Success)) { <a href="#policy-@policyPart.Index">@policyPart.Heading.Value.TrimEnd(':')</a> }</nav> }
+    <div class="pi-prose pi-policy-document">
+        @foreach (var policyPart in sections)
+        { <p id="policy-@policyPart.Index">@policyPart.Body</p> }
+    </div>
+    <footer class="pi-policy-footer"><a href="/Contact?context=POLICIES">Hỏi MyPet về nội dung này</a><a href="/Help">Hướng dẫn sử dụng MyPet</a></footer>
+</article>

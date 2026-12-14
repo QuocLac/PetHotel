@@ -1,0 +1,102 @@
+@model GroomingDetailPage
+@{
+    var item = Model.Detail.Appointment;
+    var customer = Model.Role == "CUSTOMER";
+    var admin = Model.Role == "ADMIN";
+    var linked = item.BookingAddonItemId is not null;
+    var detailUrl = $"{Model.Root}/{item.Id}";
+    var post = detailUrl + "/Action";
+}
+@if ((admin || customer && !linked) && item.Status is GroomingStatus.Pending or GroomingStatus.Confirmed)
+{
+    <section class="groom-panel">
+        <h2>@(admin ? "Xác nhận & điều phối" : "Đổi giờ hẹn")</h2>
+        @if (item.RequestedStartUtc is DateTime requested) { <p>Giờ đề nghị mới: <strong>@GroomingDisplay.Date(requested)</strong></p> }
+        <form action="@detailUrl" method="get" class="groom-inline">
+            <label>Ngày cần xếp lịch <input type="date" name="day" value="@GroomingDisplay.Day(Model.ScheduleDate)" required></label>
+            <button class="groom-secondary" type="submit">Xem giờ trống</button>
+        </form>
+        @if (Model.Slots.Length == 0)
+        {
+            <p class="groom-empty">Chưa có giờ phù hợp trong ngày. Thử chọn ngày khác.</p>
+        }
+        else
+        {
+            <form action="@post" method="post" class="groom-form" data-groom-assign>
+                @Html.AntiForgeryToken()
+                <label>Giờ bắt đầu <select name="LocalStart" required data-groom-slot>
+                    <option value="">Chọn giờ</option>
+                    @foreach (var slot in Model.Slots)
+                    {
+                        var selection = item.RequestedStartUtc is DateTime proposed ? GroomingRules.InVietnam(proposed) : GroomingRules.InVietnam(item.StartsAtUtc);
+                        <option value="@GroomingDisplay.LocalInput(slot.LocalStart)" selected="@(slot.LocalStart == selection)"
+                            data-staff="@string.Join(" ", slot.Staff.Select(s => s.UserId))">@slot.LocalStart.ToString("HH:mm")</option>
+                    }
+                </select></label>
+                @if (admin)
+                {
+                    <label>Groomer <select name="StaffId" required data-groom-staff>
+                        <option value="">Chọn groomer</option>
+                        @foreach (var staff in Model.Detail.AssignableStaff)
+                        { <option value="@staff.UserId" selected="@(staff.UserId == item.StaffUserId)">@staff.Name</option> }
+                    </select></label>
+                    <button type="submit" name="Action" value="Assign" class="groom-button">@(item.Status == GroomingStatus.Pending ? "Xác nhận và phân công" : "Lưu giờ và groomer")</button>
+                }
+                else
+                {
+                    <label>Ghi chú (nếu cần) <input name="Note" maxlength="400"></label>
+                    <button type="submit" name="Action" value="RequestMove" class="groom-button">Gửi yêu cầu đổi giờ</button>
+                }
+            </form>
+        }
+        @if (customer)
+        {
+            <details class="groom-subdetails grooming-cancel" id="grooming-cancel">
+                <summary>Hủy lịch Spa</summary>
+                <p>Hủy lịch này sẽ giải phóng giờ hẹn của bé.</p>
+                <form action="@post" method="post" class="groom-form">
+                    @Html.AntiForgeryToken()
+                    <partial name="~/Views/Shared/Components/MyPet/_CancellationReason.cshtml" model="@("Note")" />
+                    <button type="submit" name="Action" value="Cancel" class="booking-button-danger">Xác nhận hủy lịch Spa</button>
+                </form>
+            </details>
+        }
+        else
+        {
+        <details class="groom-subdetails">
+            <summary>Thao tác khác</summary>
+            <form action="@post" method="post" class="groom-form">
+                @Html.AntiForgeryToken()
+                <label>Lý do <textarea name="Note" required maxlength="600" rows="2"></textarea></label>
+                <div class="groom-actions">
+                    @if (admin && item.RequestedStartUtc is not null)
+                    { <button type="submit" name="Action" value="DeclineMove" class="groom-secondary">Giữ nguyên giờ</button> }
+                    @if (admin && item.Status == GroomingStatus.Pending)
+                    { <button type="submit" name="Action" value="Reject" class="groom-secondary">Từ chối lịch</button> }
+                    @if (admin && !linked && item.Status == GroomingStatus.Confirmed)
+                    { <button type="submit" name="Action" value="NoShow" class="groom-secondary">Bé không đến</button> }
+                    <button type="submit" name="Action" value="Cancel" class="groom-secondary">Hủy lịch</button>
+                </div>
+            </form>
+        </details>
+        }
+    </section>
+}
+@if (admin && item.Status == GroomingStatus.CheckedIn)
+{
+    <details class="groom-panel groom-subdetails">
+        <summary>Đổi groomer sau tiếp nhận</summary>
+        <form action="@post" method="post" class="groom-form">
+            @Html.AntiForgeryToken()
+            <label>Groomer thay thế <select name="StaffId" required>
+                <option value="">Chọn groomer</option>
+                @foreach (var staff in Model.Detail.AssignableStaff.Where(s => s.UserId != item.StaffUserId))
+                {
+                    <option value="@staff.UserId">@staff.Name</option>
+                }
+            </select></label>
+            <label>Lý do điều phối <input name="Note" maxlength="600" required></label>
+            <button type="submit" name="Action" value="ReassignAfterIntake" class="groom-secondary">Lưu điều phối</button>
+        </form>
+    </details>
+}

@@ -1,0 +1,43 @@
+@model PetHotel.Web.Models.Account.EmailConfirmationPage
+@{ ViewData["Title"] = "Xác thực email"; }
+<div class="mp-journey">
+<section class="auth-panel mp-journey-content">
+    <h1>Xác thực email MyPet</h1>
+    @if (Model.Result is not null)
+    {
+        <p role="status">@Model.Result</p>
+        @if (Model.Verified == false)
+        {
+            <p><a class="text-link" href="/Account/VerifyEmail">Gửi lại email xác thực</a></p>
+        }
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="ph-button" href="/Account/Profile">Về hồ sơ của tôi</a>
+        }
+        else
+        {
+            <a class="ph-button" href="/Account/Login">Về trang đăng nhập</a>
+        }
+    }
+    else if (Model.UserId != Guid.Empty)
+    {
+        <p data-email-link-help>Hãy mở liên kết xác thực trong email của MyPet.</p>
+        <form method="post" action="/Account/ConfirmEmail" class="auth-form" data-auth-form data-account-email-link data-email-confirm hidden>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.UserId">
+            <input type="hidden" name="token">
+            <partial name="~/Views/Shared/Components/MyPet/_AuthSubmit.cshtml" model='"Xác thực email của tôi"' />
+        </form>
+    }
+    else { <p>Hãy mở liên kết xác thực trong email của MyPet.</p> }
+    @if (Model.Result is null)
+    {
+        <p><a class="text-link" href="/Account/VerifyEmail">Chưa nhận được email? Gửi lại</a></p>
+    }
+</section>
+<partial name="~/Views/Shared/Components/MyPet/_JourneyArtwork.cshtml" model='"account"' />
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/mypet/account-email.js" asp-append-version="true"></script>
+}

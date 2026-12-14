@@ -1,0 +1,14 @@
+@using PetHotel.Web.Models.Analytics
+@model PetHotel.Infrastructure.Application.Analytics.DashboardOffer
+<article class="m7-voucher">
+    <div class="m7-voucher-art" aria-hidden="true"><svg viewBox="0 0 48 48" class="ph-icon" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 13h34v8a4 4 0 0 0 0 8v6H7v-6a4 4 0 0 0 0-8z" stroke-linejoin="round"/><path d="m19 30 10-12"/><circle cx="19" cy="20" r="2.5"/><circle cx="29" cy="28" r="2.5"/></svg></div>
+    <div class="m7-voucher-copy">
+        <div class="m7-voucher-value">@(Model.Percent is decimal percent ? $"Giảm {AnalyticsDisplay.Number(percent)}%" : Model.Flat is decimal flat ? $"Giảm {AnalyticsDisplay.Cash(flat)}" : "Ưu đãi lưu trú")</div>
+        <h3>@Model.Name</h3><span class="m7-voucher-code">@Model.Code</span><small>@(Model.Automatic ? "Tự áp dụng khi đủ điều kiện" : "Chọn tại bước xem báo giá")</small>
+        <p>@(Model.RoomType ?? "Các loại phòng đủ điều kiện") · Từ @Model.Nights đêm hoặc ngày đủ 24 giờ · Tiền phòng tối thiểu @AnalyticsDisplay.Cash(Model.Minimum)</p>
+        @if(Model.Cap is decimal cap){<small>Giảm tối đa @AnalyticsDisplay.Cash(cap)</small>}
+        <small>Hết hạn @AnalyticsDisplay.DateTimeLocal(Model.ExpiresAtUtc)</small>
+        <details><summary>Điều kiện sử dụng</summary><p>@(Model.AllowsHoliday ? "Có thể dùng ngày lễ." : "Không áp dụng ngày lễ.") @(Model.AllowsPrograms == false ? "Không kết hợp chương trình giá." : "Việc kết hợp được kiểm tra khi báo giá.") Giá trị giảm và lượt sử dụng được xác nhận theo lịch đã chọn.</p></details>
+        <div class="m7-links"><a class="m7-secondary" href="/Stay/Search">Tìm lịch áp dụng</a></div>
+    </div>
+</article>

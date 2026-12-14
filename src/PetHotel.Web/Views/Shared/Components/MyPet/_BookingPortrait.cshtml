@@ -1,0 +1,8 @@
+@model string
+<span class="booking-pet-portrait mp-list-thumbnail">
+    <span class="mp-list-thumbnail-fallback" aria-hidden="true"><svg class="ph-icon"><use href="#ph-paw" /></svg></span>
+    @if (!string.IsNullOrEmpty(Model))
+    {
+        <img src="@Model" alt="" width="256" height="256" loading="lazy" decoding="async" data-list-thumbnail />
+    }
+</span>

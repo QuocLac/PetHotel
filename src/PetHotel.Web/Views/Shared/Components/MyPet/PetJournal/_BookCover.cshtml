@@ -1,0 +1,7 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.PetJournalPage
+@{var pet=Model.Detail.Pet;}
+<section class="sb-chapter sb-cover-source" data-book-chapter="Bìa nhật ký" data-book-cover>
+    <div data-book-block class="sb-cover-content @(pet.Name.Length>40?"sb-cover-long":"")"><p class="sb-cover-brand">MyPet</p><p class="sb-overline">Một cuộc đời nhỏ, một câu chuyện lớn</p>
+    <div class="sb-cover-portrait">@if(pet.AvatarMediaAssetId is {} photo){<img src="/Customer/Pets/@pet.Id/Photos/@photo?size=full" alt="Ảnh của @pet.Name" width="360" height="360" data-pet-photo/>}<svg class="sb-pet-placeholder" viewBox="0 0 120 120" role="img" aria-label="Bé chưa có ảnh" data-pet-photo-placeholder hidden="@(pet.AvatarMediaAssetId is not null)"><use href="#ph-paw" x="35" y="35" width="50" height="50"/></svg></div>
+    <h2>@pet.Name</h2><p>Được yêu thương, qua từng ngày.</p><span class="sb-cover-code pet-code">@pet.PetCode</span></div>
+</section>

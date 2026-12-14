@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PetHotel.Web/PetHotel.Web.csproj" />
+    <Project Path="src/PetHotel.Infrastructure/PetHotel.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PetHotel.Tests.Unit/PetHotel.Tests.Unit.csproj" />
+    <Project Path="tests/PetHotel.Tests.Integration/PetHotel.Tests.Integration.csproj" />
+  </Folder>
+</Solution>

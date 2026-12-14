@@ -1,0 +1,158 @@
+@model PetHotel.Web.Models.Bookings.BookingActionPanel
+@using PetHotel.Web.Models.Bookings
+@using PetHotel.Web.Models.Payments
+@{
+    var stay = Model.Stay;
+    var customer = Model.Area == "Customer";
+    var admin = Model.Area == "Admin";
+    var path = $"/{Model.Area}/Bookings/{stay.BookingId}";
+    var live = stay.Status is "PENDING" or "CONFIRMED" or "CHECKED_IN";
+}
+<section id="booking-actions" class="booking-surface booking-detail booking-change-panel" aria-labelledby="booking-actions-title">
+    <h2 id="booking-actions-title">@(customer ? "Dịch vụ và thay đổi đặt chỗ" : "Dịch vụ và điều phối")</h2>
+    @if (TempData["BookingChangeSuccess"] is string success)
+    {
+        <p class="booking-pill" data-tone="ready" role="status">@success</p>
+    }
+    @if (TempData["BookingChangeError"] is string error)
+    {
+        <p class="booking-alert" role="alert">@error</p>
+    }
+    @if (customer)
+    {
+        <partial name="~/Views/Shared/Components/MyPet/_CustomerBookingChangeForms.cshtml" model="stay" />
+    }
+    @if (stay.Requests.Count > 0)
+    {
+        <h3>Yêu cầu thay đổi</h3>
+        <ul class="payment-history-list">
+            @foreach (var entry in stay.Requests)
+            {
+                var request = entry.Request;
+                var change = entry.Preview;
+                <li>
+                    <div>
+                        <strong>@BookingChangeDisplay.Kind(request.RequestType)</strong>
+                        <p>@change?.Description</p>
+                        <span class="booking-pill" data-tone="@(request.RequestStatus == "APPROVED" ? "ready" : "wait")">@BookingChangeDisplay.Status(request.RequestStatus)</span>
+                        <small>@PaymentDisplay.Time(request.CreatedAtUtc)</small>
+                        @if (change is { ReviewBlock: null } && request.RequestType != "CANCELLATION")
+                        {
+                            <p>Giá gốc @BookingDisplay.Money(change.Original) · Dự kiến @BookingDisplay.Money(change.Proposed)</p>
+                        }
+                        @if (request.StaffDecisionNote is { } note) { <p>Kết quả từ MyPet: @note</p> }
+                        @if (admin && request.RequestStatus == "PENDING")
+                        {
+                            <p>Lý do của khách: @request.CustomerReason</p>
+                            <p>Đã thực nhận sau hoàn @BookingDisplay.Money(stay.Balance.NetReceived).</p>
+                            @if (change?.ReviewBlock is { } block) { <p class="booking-alert">@block</p> }
+                            <form method="post" action="@path/Changes/@request.Id/Decision" class="booking-change-form">
+                                @Html.AntiForgeryToken()
+                                <label for="reason-@request.Id">Lý do phản hồi cho khách</label>
+                                <textarea id="reason-@request.Id" name="reason" rows="2" maxlength="500" required></textarea>
+                                <div class="booking-change-buttons">
+                                    @if (change is { ReviewBlock: null } && live)
+                                    {
+                                        <button type="submit" name="approve" value="true" class="booking-primary">Chấp thuận</button>
+                                    }
+                                    <button type="submit" name="approve" value="false" class="booking-secondary">Từ chối yêu cầu</button>
+                                </div>
+                            </form>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+    @if (stay.Timing.Count > 0 && stay.Status != "CANCELLED")
+    {
+        <h3>Đối chiếu giờ nhận và trả</h3>
+        <ul class="payment-history-list">
+            @foreach (var timing in stay.Timing)
+            {
+                <li><div>
+                    <strong>@timing.Name</strong>
+                    @if (timing.Result is { } result)
+                    {
+                        <p>@(result.Status == "CHARGED" ? $"Đã tính {BookingDisplay.Money(result.Amount)}" :
+                            result.Status == "COORDINATED" ? "Đã điều phối ngoại lệ · Bảng kê giữ nguyên" : "Không phát sinh phụ thu")
+                            · Giờ đối chiếu @PaymentDisplay.Time(result.ObservedAtUtc)</p>
+                        @if (admin) { <p>@result.Reason</p> }
+                    }
+                    else
+                    {
+                        <p>Chờ đối chiếu giờ thực tế · Mức khách đã đồng ý tối đa @BookingDisplay.Money(timing.Maximum).</p>
+                        @if (admin && stay.Status == "CHECKED_IN")
+                        {
+                            <details class="payment-history">
+                                <summary>Ghi kết quả đối chiếu</summary>
+                                <form method="post" action="@path/Changes/@timing.RequestId/TimeFee" class="booking-change-form">
+                                    @Html.AntiForgeryToken()
+                                    @if (timing.Category == "LATE_CHECKOUT")
+                                    {
+                                        <label for="observed-@timing.RequestId">Giờ khách có mặt để nhận bé</label>
+                                        <input id="observed-@timing.RequestId" name="observed" type="time" required />
+                                        <label for="observed-date-@timing.RequestId">Ngày khách có mặt</label>
+                                        <input id="observed-date-@timing.RequestId" name="observedDate" type="date" value="@BookingDisplay.InputDate(stay.To)" required />
+                                    }
+                                    <label for="fee-reason-@timing.RequestId">Căn cứ đối chiếu</label>
+                                    <input id="fee-reason-@timing.RequestId" name="reason" maxlength="300" required />
+                                    <div class="booking-change-buttons">
+                                        <button type="submit" class="booking-primary">Đối chiếu và lưu kết quả</button>
+                                        <button type="submit" name="resolvedException" value="true" class="booking-secondary">Ghi kết quả điều phối ngoài báo giá</button>
+                                    </div>
+                                    <small>Chỉ chọn điều phối khi đã có quyết định cho trường hợp này. Ghi căn cứ vào ô trên. Số tiền trong bảng kê giữ nguyên.</small>
+                                </form>
+                            </details>
+                        }
+                    }
+                </div></li>
+            }
+        </ul>
+    }
+    @if (stay.Addons.Count > 0)
+    {
+        <h3>Dịch vụ theo từng bé</h3>
+        <ul class="payment-history-list">
+            @foreach (var row in stay.Addons)
+            {
+                var addon = row.Item;
+                <li>
+                    <div>
+                        <strong>@addon.ServiceNameSnapshot · @row.Pet</strong>
+                        <p>@BookingChangeDisplay.Fulfillment(addon.FulfillmentStatus)
+                            @if (addon.ScheduledForDate is { } date) { <span> · @BookingDisplay.Date(date)</span> }
+                            @if (addon.FulfillmentStatus == "COMPLETED")
+                            { <span> · @(addon.FulfilledQuantity ?? addon.Quantity)/@addon.Quantity @BookingDisplay.AddonUnit(addon.PricingUnitSnapshot)</span> }
+                        </p>
+                        @if (!customer && stay.Status == "CHECKED_IN" && addon.FulfillmentStatus is "SCHEDULED" or "IN_PROGRESS")
+                        {
+                            <form method="post" action="@path/Addons/@addon.Id" class="booking-change-form">
+                                @Html.AntiForgeryToken()
+                                @if (addon.Quantity > 1)
+                                {
+                                    <label for="addon-quantity-@addon.Id">Số lượng thực tế (khi hoàn tất)</label>
+                                    <input id="addon-quantity-@addon.Id" name="actualQuantity" type="number" min="1" max="@addon.Quantity" value="@addon.Quantity" />
+                                }
+                                <label for="addon-reason-@addon.Id">Kết quả hoặc lý do không thực hiện</label>
+                                <input id="addon-reason-@addon.Id" name="reason" maxlength="300" required />
+                                <div class="booking-change-buttons">
+                                    @if (addon.FulfillmentStatus == "SCHEDULED")
+                                    {
+                                        <button type="submit" name="stage" value="IN_PROGRESS" class="booking-secondary">Bắt đầu dịch vụ</button>
+                                    }
+                                    <button type="submit" name="stage" value="COMPLETED" class="booking-primary">Đã thực hiện</button>
+                                    <button type="submit" name="stage" value="CANCELLED" class="booking-secondary">Không thực hiện</button>
+                                </div>
+                            </form>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+    @if (customer || admin)
+    {
+        <partial name="~/Views/Shared/Components/MyPet/_BookingRefunds.cshtml" model="Model" />
+    }
+</section>

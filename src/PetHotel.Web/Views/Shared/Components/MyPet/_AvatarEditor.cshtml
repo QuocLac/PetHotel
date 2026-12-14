@@ -1,0 +1,39 @@
+@model PetHotel.Web.Models.Profile.PersonalProfilePage
+@using PetHotel.Infrastructure.Application.Profiles
+<form method="post" action="/Account/Profile/Avatar" enctype="multipart/form-data" class="profile-avatar-form" data-avatar-upload
+      data-max-bytes="@AvatarRules.MaxBytes" data-max-dimension="@AvatarRules.MaxDimension" data-max-pixels="@AvatarRules.MaxPixels">
+    @Html.AntiForgeryToken()
+    <input name="Version" id="avatar-upload-version" type="hidden" value="@Model.Avatar.Version" />
+    <div class="profile-avatar-frame">
+        <img src="@Model.Header.ImageUrl" width="96" height="96" alt="Ảnh hồ sơ hiện tại" data-avatar-current />
+        <span hidden data-avatar-preview><img width="96" height="96" alt="Ảnh hồ sơ xem trước" /></span>
+        <span data-avatar-caption>Ảnh hiện tại</span>
+    </div>
+    <div class="field">
+        <label for="Image" data-avatar-native-label>Chọn ảnh hồ sơ</label>
+        <input class="ph-input" id="Image" name="Image" type="file" accept="image/jpeg,image/png" required
+               disabled="@Model.AvatarReloadRequired" aria-describedby="avatar-help avatar-preview-status"
+               aria-invalid="@(ViewData.ModelState["Image"]?.Errors.Count > 0 ? "true" : "false")" />
+        <button class="ph-button ph-button-secondary" type="button" hidden data-avatar-choose disabled="@Model.AvatarReloadRequired"
+                aria-describedby="avatar-help avatar-preview-status">Chọn ảnh mới</button>
+        <p id="avatar-help">Chọn ảnh yêu thích của bạn.</p>
+    </div>
+    <p class="form-status profile-avatar-status" id="avatar-preview-status" role="status"></p>
+    @if (Model.AvatarReloadRequired)
+    {
+        <p class="profile-help">Tải lại hồ sơ để xem ảnh hiện tại trước khi thử lại.</p>
+        <a class="text-link" href="/Account/Profile#avatar-title">Tải lại ảnh hồ sơ</a>
+    }
+    <div class="profile-avatar-actions">
+        <button class="ph-button" type="submit" disabled="@Model.AvatarReloadRequired" data-avatar-save>Lưu ảnh</button>
+        <button class="text-link" type="button" hidden data-avatar-cancel>Hủy</button>
+    </div>
+</form>
+@if (Model.Avatar.HasAvatar)
+{
+    <form method="post" action="/Account/Profile/Avatar/Delete" class="profile-avatar-delete">
+        @Html.AntiForgeryToken()
+        <input name="Version" id="avatar-delete-version" type="hidden" value="@Model.Avatar.Version" />
+        <button class="text-link" type="submit" disabled="@Model.AvatarReloadRequired">Dùng ảnh mặc định</button>
+    </form>
+}

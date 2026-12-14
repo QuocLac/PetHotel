@@ -1,0 +1,150 @@
+@{
+    var accountPage = ViewContext.RouteData.Values["controller"]?.ToString() is "Account" or "GoogleAccount";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var petPage = ViewContext.RouteData.Values["controller"]?.ToString() is "Pets" or "Contacts";
+    var station = ViewData["SpatialStation"]?.ToString() ?? action;
+    if (petPage) station = "PetJournal";
+    // Area comes from the selected MVC endpoint, including the explicit /Home/Role routes.
+    var endpoint = Context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>();
+    var area = ViewData["BookingActionArea"] as string ?? ViewContext.RouteData.Values["area"]?.ToString()
+        ?? (endpoint?.RouteValues.TryGetValue("area", out var endpointArea) == true ? endpointArea : null)
+        ?? string.Empty;
+    var adminPage = string.Equals(area, "Admin", StringComparison.OrdinalIgnoreCase);
+    if (adminPage) station = "Admin";
+    var profilePage = station == "Profile";
+    var persona = petPage || profilePage || adminPage || !accountPage && action is "Customer" or "Staff" or "Admin";
+    var explorerPage=string.Equals(endpoint?.ControllerName,"Workspace",StringComparison.OrdinalIgnoreCase);
+    var publicPage=area.Length==0&&endpoint?.ControllerName=="Home"&&action=="Index";
+    var careJourneyPage = endpoint?.ControllerName == "StayJourney";
+    var bookingPage=careJourneyPage || endpoint?.ControllerName is "Stay" or "Bookings" or "BookingActions" or "PublicCatalog" or "Payments" or "Checkout" or "StayCare" or "StayOperations"
+        || area=="Admin" && endpoint?.ControllerName=="Inventory" && action=="Preview";
+    var catalogPage=endpoint?.ControllerName is "PublicCatalog" or "PublicPricing";
+    var groomingPage = endpoint?.ControllerName is "Grooming" or "GroomingSettings";
+    var inventoryPage=area=="Admin"&&endpoint?.ControllerName is "Inventory" or "Pricing"||area=="Staff"&&endpoint?.ControllerName=="Rooms";
+    var workspacePage=User.Identity?.IsAuthenticated==true&&(area is "Admin" or "Staff" or "Customer"||profilePage||explorerPage||catalogPage||endpoint?.ControllerName is "Stay" or "Bookings");
+    var controller = endpoint?.ControllerName ?? ViewContext.RouteData.Values["controller"]?.ToString();
+    var assistantPage = controller == "Assistant";
+    var assistantDock = !assistantPage && (User.Identity?.IsAuthenticated != true || PetHotel.Web.Navigation.WorkspaceNavigation.Role(User) == "CUSTOMER");
+    var journeyUi = accountPage || groomingPage || assistantPage || bookingPage || controller is "OnlinePayments" or "PaymentGateway";
+    var assistantContext = ViewData["AssistantContext"] as string ?? (controller switch
+    {
+        "Stay" or "PublicCatalog" or "PublicPricing" => "stay-search",
+        "Bookings" when area == "Customer" => "stay-details",
+        "Grooming" when area == "Customer" => "spa-details",
+        "Grooming" => "spa",
+        "OnlinePayments" or "PaymentGateway" => "payment",
+        "Account" or "GoogleAccount" => "account",
+        "Pets" when action == "New" => "pet-profile",
+        _ => "general"
+    });
+
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — MyPet</title>
+    <script type="importmap"></script>
+    @if (!accountPage && action is "Privacy" or "Error")
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    }
+    <link rel="stylesheet" href="~/fonts/mypet/mypet-fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/PetHotel.Web.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mypet/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mypet/foundation.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mypet/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mypet/layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mypet/motion.css" asp-append-version="true" />
+    @if (groomingPage) { <link rel="stylesheet" href="~/css/mypet/grooming.css" asp-append-version="true" /> }
+    @if (accountPage) { <link rel="stylesheet" href="~/css/auth/auth.css" asp-append-version="true" /> }
+    @if (profilePage) { <link rel="stylesheet" href="~/css/mypet/profile.css" asp-append-version="true" /> }
+    @if (adminPage)
+    {
+        <link rel="stylesheet" href="~/css/admin/admin.css" asp-append-version="true" />
+        @if (string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Users", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "StaffCodeCorrection", StringComparison.OrdinalIgnoreCase))
+        { <link rel="stylesheet" href="~/css/admin/users.css" asp-append-version="true" /> }
+        @if (string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "AuditLogs", StringComparison.OrdinalIgnoreCase))
+        { <link rel="stylesheet" href="~/css/admin/audit.css" asp-append-version="true" /> }
+    }
+    @if (string.Equals(area, "Staff", StringComparison.OrdinalIgnoreCase))
+    { <link rel="stylesheet" href="~/css/staff/staff.css" asp-append-version="true" /> }
+    @if (string.Equals(area, "Customer", StringComparison.OrdinalIgnoreCase))
+    { <link rel="stylesheet" href="~/css/customer/customer.css" asp-append-version="true" /> }
+    @if (petPage)
+    {
+        <link rel="stylesheet" href="~/css/mypet/pet-journal.css" asp-append-version="true" />
+        @if (area == "Customer") { <link rel="stylesheet" href="~/css/customer/pets.css" asp-append-version="true" /> }
+        @if (area == "Staff") { <link rel="stylesheet" href="~/css/staff/pets.css" asp-append-version="true" /> }
+        @if (area == "Admin") { <link rel="stylesheet" href="~/css/admin/pets.css" asp-append-version="true" /> }
+    }
+    <link rel="stylesheet" href="~/css/mypet/workspace.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mypet/hospitality.css" asp-append-version="true" />
+    @if (publicPage)
+    {
+        <link rel="stylesheet" href="~/css/mypet/hospitality-home.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/mypet/brand-home.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/mypet/pet-mascot.css" asp-append-version="true" />
+    }
+    <link rel="stylesheet" href="~/css/mypet/conservatory.css" asp-append-version="true" />
+    @if(catalogPage||area=="Admin"&&endpoint?.ControllerName=="Inventory"&&action=="Preview")
+    { <link rel="stylesheet" href="~/css/mypet/room-catalog.css" asp-append-version="true" /> }
+    @if(inventoryPage)
+    { <link rel="stylesheet" href="~/css/admin/inventory.css" asp-append-version="true" /> }
+    @if (petPage && area == "Customer") { <link rel="stylesheet" href="~/css/mypet/pet-storybook.css" asp-append-version="true" /> }
+    <link rel="stylesheet" href="~/css/mypet/public-information.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mypet/support.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mypet/support-chat.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mypet/reviews.css" asp-append-version="true" />
+    @if (bookingPage) { <link rel="stylesheet" href="~/css/mypet/booking.css" asp-append-version="true" /> }
+    @if (careJourneyPage) { <link rel="stylesheet" href="~/css/mypet/booking-care-journey.css" asp-append-version="true" /> }
+    @if (endpoint?.ControllerName is "Bookings" or "Payments" or "Checkout" or "StayCare" or "StayOperations")
+    { <link rel="stylesheet" href="~/css/mypet/booking-payment.css" asp-append-version="true" /> }
+    @if (bookingPage || endpoint?.ControllerName is "PetCare" or "Intake")
+    { <link rel="stylesheet" href="~/css/mypet/pet-care.css" asp-append-version="true" /> }
+    @if (journeyUi) { <link rel="stylesheet" href="~/css/mypet/customer-journey.css" asp-append-version="true" /> }
+    @if (assistantDock || assistantPage) { <link rel="stylesheet" href="~/css/mypet/assistant.css" asp-append-version="true" /> }
+    @if (controller == "Analytics" || workspacePage && controller == "Home" || controller is "BusinessPricing" or "OperatingCosts" or "OperatingResults")
+    { <link rel="stylesheet" href="~/css/mypet/analytics.css" asp-append-version="true" /> }
+    @if (controller is "BusinessPricing" or "OperatingCosts" or "OperatingResults")
+    { <link rel="stylesheet" href="~/css/mypet/business-workspace.css" asp-append-version="true" /> }
+    <script src="~/js/site.js" asp-append-version="true" type="module"></script>
+</head>
+<body data-public-home="@publicPage.ToString().ToLowerInvariant()" data-dashboard="@((controller == "Analytics" || workspacePage && controller == "Home").ToString().ToLowerInvariant())" data-design="conservatory" data-workspace="@workspacePage.ToString().ToLowerInvariant()" data-area="@area" data-motion-entry="@((Context.Request.Method == "GET" && ViewData.ModelState.IsValid && (adminPage || (!accountPage && action == "Index"))).ToString().ToLowerInvariant())" data-route="@station" data-admin="@adminPage.ToString().ToLowerInvariant()" data-account="@accountPage.ToString().ToLowerInvariant()" data-calm="@persona.ToString().ToLowerInvariant()" data-entry="@((!adminPage && !petPage && Context.Request.Method == "GET" && ViewData.ModelState.IsValid).ToString().ToLowerInvariant())">
+    <a class="skip-link" href="#main-content">Đến nội dung chính</a>
+    <partial name="~/Views/Shared/Components/MyPet/_Icons.cshtml" />
+    @if (!(workspacePage && area is "Admin" or "Staff")) { <partial name="~/Views/Shared/Components/MyPet/_SpatialEnvironment.cshtml" /> }
+    <partial name="~/Views/Shared/Components/MyPet/_BrandNavigation.cshtml" />
+    @if(workspacePage){<partial name="~/Views/Shared/Components/MyPet/_WorkspaceNavigation.cshtml" /><partial name="~/Views/Shared/Components/MyPet/_WorkspaceSidebar.cshtml" />}
+
+    @if(catalogPage&&PetHotel.Web.Navigation.WorkspaceNavigation.Role(User)=="ADMIN"){<aside class="ws-demo-note mp-container"><span>Đang xem website dành cho khách.</span><a href="@(endpoint?.ControllerName=="PublicPricing"?"/Admin/Pricing":"/Admin/Inventory/Types")">Trở về quản lý</a></aside>}
+    <main id="main-content" class="mp-container site-main @(accountPage ? "auth-main" : "")" tabindex="-1">@RenderBody()</main>
+    @if (accountPage) { <footer class="site-footer mp-container"><a href="/">MyPet</a><p>Chút xa nhau. Thật nhiều thương nhớ.</p><span>© @DateTime.UtcNow.Year</span></footer> }
+    else if (workspacePage && area is "Admin" or "Staff") { <footer class="workspace-compact-footer"><span>© @DateTime.UtcNow.Year MyPet</span><a class="ws-button" href="#main-content">Về đầu trang</a></footer> }
+    else { <partial name="~/Views/Shared/Components/MyPet/_HospitalityFooter.cshtml" /> }
+    @if (assistantDock) { <partial name="~/Views/Shared/Components/MyPet/_AssistantDock.cshtml" model="assistantContext" /> }
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/mypet/gsap.min.js" asp-append-version="true"></script>
+    <script src="~/js/workspace.js" asp-append-version="true" type="module"></script>
+    <script src="~/js/conservatory.js" asp-append-version="true" type="module"></script>
+    @if (publicPage)
+    {
+        <script src="~/js/mypet/brand-home.js" asp-append-version="true" type="module"></script>
+        <script src="~/js/pet-mascot.js" asp-append-version="true" type="module"></script>
+    }
+    @if (!adminPage && !accountPage && !petPage && action == "Index") { <script src="~/lib/mypet/ScrollTrigger.min.js" asp-append-version="true"></script> }
+    @if (petPage) { <script src="~/js/pet-journal.js" asp-append-version="true" type="module"></script> }
+    @if (adminPage) { <script src="~/js/admin.js" asp-append-version="true" type="module"></script> }
+    @if(adminPage&&endpoint?.ControllerName is "Inventory" or "Pricing"){<script src="~/js/admin/inventory.js" asp-append-version="true" defer></script>}
+    <script src="~/js/support.js" asp-append-version="true" defer></script>
+    <script src="~/js/mypet/support-chat.js" asp-append-version="true" type="module"></script>
+    <script src="~/js/mypet/reviews.js" asp-append-version="true" type="module"></script>
+    @if (bookingPage) { <script src="~/js/mypet/booking.js" asp-append-version="true" type="module"></script> }
+    @if (careJourneyPage) { <script src="~/js/mypet/booking-care-journey.js" asp-append-version="true" type="module"></script> }
+    @if (journeyUi) { <script src="~/js/mypet/customer-journey.js" asp-append-version="true" type="module"></script> }
+    @if (assistantDock || assistantPage) { <script src="~/js/mypet/assistant.js" asp-append-version="true" type="module"></script> }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

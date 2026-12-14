@@ -1,0 +1,188 @@
+@model GroomingDetailPage
+@using PetHotel.Web.Models.Payments
+@inject PetHotel.Infrastructure.Persistence.Payments.SqlVnPaySandboxPayments OnlinePayments
+@inject TimeProvider Clock
+@inject IConfiguration Configuration
+@{
+    var item = Model.Detail.Appointment;
+    var customer = Model.Role == "CUSTOMER";
+    var staging = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Staging", StringComparison.OrdinalIgnoreCase);
+    var admin = Model.Role == "ADMIN";
+    var form = $"{Model.Root}/{item.Id}/Payment";
+    var destination = customer ? ManualTransferDestination.Read(Configuration) : null;
+    var online = item.BookingAddonItemId is null &&
+        Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var owner)
+        ? await OnlinePayments.ForGroomingOrder(new GroomingActor(owner, Model.Role), item.Id, Context.RequestAborted) : [];
+    if (Guid.TryParse(TempData.Peek(OnlinePaymentDisplay.ReturnedPaymentKey) as string, out var returned) &&
+        online.Any(row => row.Id == returned))
+    {
+        TempData.Remove(OnlinePaymentDisplay.ReturnedPaymentKey);
+}
+    var now = Clock.GetUtcNow().UtcDateTime;
+    var approved = online.Where(row => row.Status == "SUCCEEDED").Sum(row => row.Amount - OnlinePaymentDisplay.Refunded(row));
+    var pending = online.Any(row => row.Status == "PENDING_PROVIDER" && row.ExpiresAtUtc > now);
+    var received = Model.Detail.Received;
+    var due = Model.Detail.Outstanding;
+    var outstanding = Math.Max(0, due - (Model.Detail.IncludesOnlineReceipts ? 0 : approved) - Model.Detail.Pending);
+    var held = Model.Detail.HasOnlineSettlementHold || (!Model.Detail.IncludesOnlineReceipts && approved > 0);
+    var transactions = item.Payments.Select(row => (row.ConfirmedAtUtc ?? row.RecordedAtUtc, (GroomingPayment?)row, (OrderOnlinePayment?)null))
+        .Concat(online.Select(row => (row.ConfirmedAtUtc ?? row.CreatedAtUtc, (GroomingPayment?)null,
+            (OrderOnlinePayment?)OnlinePaymentDisplay.ForOrder(row, now, customer && OnlinePayments.CanQueryProvider))))
+        .OrderByDescending(row => row.Item1);
+}
+<section id="grooming-payment" class="groom-panel groom-settlement" data-assistant-step="payment">
+    <h2>Chi phí và thanh toán</h2>
+    <div class="groom-total"><span>Báo giá ban đầu</span><strong>@GroomingDisplay.Money(item.OriginalQuote)</strong></div>
+    @if (item.BookingAddonItemId is not null)
+    {
+        <p>Khoản này được quyết toán trong kỳ lưu trú.
+            @if (customer && Model.Detail.HotelBookingId is Guid hotel)
+            {
+                <a href="/Customer/Bookings/@hotel#booking-payment">Xem chi phí và thanh toán của kỳ lưu trú</a>
+    }
+        </p>
+    }
+    else if (item.FinalAmount is not decimal final)
+    {
+        <p>Khoản phải trả được chốt sau khi ghi nhận kết quả từng dịch vụ.</p>
+    }
+    else
+    {
+        <dl class="groom-facts">
+            <div><dt>Dịch vụ đã chốt</dt><dd>@GroomingDisplay.Money(final)</dd></div>
+            <div><dt>Giá trị phải trả sau điều chỉnh</dt><dd>@GroomingDisplay.Money(Model.Detail.AmountDue)</dd></div>
+            <div><dt>Đã thanh toán</dt><dd>@GroomingDisplay.Money(received)</dd></div>
+            @if (Model.Detail.Pending > 0) { <div><dt>Chờ đối soát</dt><dd>@GroomingDisplay.Money(Model.Detail.Pending)</dd></div> }
+            <div><dt>Còn phải trả</dt><dd>@GroomingDisplay.Money(due)</dd></div>
+            @if (Model.Detail.Overpaid > 0)
+            {
+                <div><dt>Khoản thu dư cần đối chiếu</dt><dd>@GroomingDisplay.Money(Model.Detail.Overpaid)</dd></div>
+            }
+        </dl>
+        @if (held && !pending)
+        {
+            <p role="status">Đang cập nhật thanh toán. Vui lòng không thanh toán lại.</p>
+        }
+        @if (customer && (!held || pending) && outstanding >= 5000 && OnlinePayments.CanOpenCheckout)
+        {
+            <section class="mp-checkout-method">
+                <div><h3>Thanh toán dịch vụ</h3><p>@(pending ? "Đang chờ xác nhận. Bạn có thể kiểm tra trạng thái bên dưới." : "Thanh toán trực tuyến và xem kết quả tại lịch hẹn này.")</p></div>
+                <partial name="~/Views/Shared/OnlinePayments/_Start.cshtml" model='@(new SandboxPaymentOffer(item.Id, "GROOMING", pending))' />
+            </section>
+        }
+        @if (customer && due > 0 && outstanding > 0 && !held && (staging || OnlinePayments.CanOpenCheckout))
+        {
+            <p class="groom-note">Bạn cũng có thể thanh toán tại quầy khi đón bé.</p>
+        }
+        @if (outstanding > 0 && !held && (!customer || !staging && (destination is not null || !OnlinePayments.CanOpenCheckout)))
+        {
+            @if (customer)
+            {
+                <p>Bạn có thể thanh toán tại quầy khi đón bé.</p>
+                @if (destination is not null)
+        {
+                    <section class="mp-bank-transfer" aria-labelledby="spa-transfer-title">
+                        <h3 id="spa-transfer-title">Chuyển khoản ngân hàng</h3>
+                        <partial name="~/Views/Shared/OnlinePayments/_BankTransferInstructions.cshtml" model="new BankTransferInstructions(destination, outstanding, null)" />
+                    </section>
+                }
+                else if (!OnlinePayments.CanOpenCheckout)
+                { <p class="mp-bank-note">Nếu muốn chuyển khoản, hãy <a href="/Contact">liên hệ MyPet</a> để nhận thông tin tài khoản.</p> }
+            }
+            <form action="@form" method="post" class="groom-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="RequestKey" value="@Guid.NewGuid()">
+                <input type="hidden" name="Action" value="@(customer ? "ReportTransfer" : "RecordCash")">
+                @if (customer) { <p>Báo chuyển khoản nếu bạn đã nhận thông tin thanh toán từ MyPet.</p> }
+                <label>Số tiền (VND) <input type="number" name="Amount" min="1" max="@outstanding.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" step="1" required></label>
+                @if (customer)
+                { <label>Mã tham chiếu giao dịch <input name="Reference" required maxlength="100"></label> }
+                else
+                { <label class="groom-check"><input type="checkbox" name="EvidenceConfirmed" value="true" required> Đã thực nhận tiền mặt.</label> }
+                <button class="groom-button" type="submit">@(customer ? "Báo đã chuyển khoản" : "Ghi nhận tiền mặt")</button>
+            </form>
+        }
+        @if (item.Adjustments.Count > 0)
+        {
+            <details class="groom-subdetails">
+                <summary>Lịch sử điều chỉnh chi phí</summary>
+                @foreach (var adjustment in item.Adjustments.OrderByDescending(x => x.RecordedAtUtc))
+                {
+                    <div class="groom-transaction">
+                        <strong>−@GroomingDisplay.Money(adjustment.Reduction)</strong>
+                        <small>@GroomingDisplay.Date(adjustment.RecordedAtUtc)</small>
+                        @if (admin) { <span>@adjustment.Reason · @adjustment.EvidenceReference</span> }
+                    </div>
+                }
+            </details>
+        }
+        @if (admin && !held && Model.Detail.AmountDue > 0 && Model.Detail.Pending == 0)
+        {
+            <details class="groom-subdetails">
+                <summary>Điều chỉnh giảm chi phí</summary>
+                <form action="@form" method="post" class="groom-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Action" value="ReduceCharge">
+                    <input type="hidden" name="RequestKey" value="@Guid.NewGuid()">
+                    <label>Số giảm (VND) <input type="number" name="Amount" min="1" step="1" required></label>
+                    <label>Lý do <input name="Reason" maxlength="400" required></label>
+                    <label>Mã căn cứ điều chỉnh <input name="Reference" maxlength="100" required></label>
+                    <button class="groom-secondary" type="submit">Lưu điều chỉnh</button>
+                </form>
+            </details>
+        }
+        @if (item.Payments.Count > 0 || online.Length > 0)
+        {
+            <details class="groom-subdetails" open>
+                <summary>Giao dịch của lịch Spa (@(item.Payments.Count + online.Length))</summary>
+                @foreach (var transaction in transactions)
+                {
+                    if (transaction.Item3 is { } vnPay)
+                {
+                        <div class="groom-transaction mp-order-payment" id="@OnlinePaymentDisplay.Anchor(vnPay.Payment.Id)">
+                            <partial name="~/Views/Shared/OnlinePayments/_OrderPayment.cshtml" model="vnPay" />
+                        </div>
+                        continue;
+                    }
+                    var payment = transaction.Item2!;
+                    <div class="groom-transaction">
+                        <strong>@GroomingDisplay.Money(payment.Amount)</strong>
+                        <span>@(payment.Kind == GroomingPaymentKind.Refund ? "Hoàn tiền" : payment.Kind == GroomingPaymentKind.Cash ? "Tiền mặt" : "Chuyển khoản") · @(payment.Status == GroomingPaymentStatus.Pending ? "Chờ đối soát" : payment.Status == GroomingPaymentStatus.Rejected ? "Từ chối" : "Đã xác nhận")</span>
+                        <small>@GroomingDisplay.Date(payment.ConfirmedAtUtc ?? payment.RecordedAtUtc)</small>
+                        @if (payment.Reference is not null && (admin || customer)) { <small>Mã @payment.Reference</small> }
+                        @if (admin && payment.Status == GroomingPaymentStatus.Pending)
+                        {
+                            <form action="@form" method="post" class="groom-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="PaymentId" value="@payment.Id">
+                                <label class="groom-check"><input type="checkbox" name="EvidenceConfirmed" value="true"> Đã đối chiếu sao kê.</label>
+                                <label>Lý do nếu từ chối <input name="Reference" maxlength="100"></label>
+                                <div class="groom-actions">
+                                    <button class="groom-button" type="submit" name="Action" value="VerifyTransfer">Xác nhận</button>
+                                    <button class="groom-secondary" type="submit" name="Action" value="RejectTransfer">Từ chối</button>
+                                </div>
+                            </form>
+                        }
+                        @if (admin && !held && payment.Status == GroomingPaymentStatus.Confirmed && payment.Kind != GroomingPaymentKind.Refund)
+                        {
+                            <details class="groom-subdetails">
+                                <summary>Ghi nhận khoản đã hoàn</summary>
+                                <form action="@form" method="post" class="groom-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="PaymentId" value="@payment.Id">
+                                    <input type="hidden" name="RequestKey" value="@Guid.NewGuid()">
+                                    <label>Số đã hoàn (VND) <input type="number" name="Amount" min="1" step="1" required></label>
+                                    <label>Mã chứng từ hoàn <input name="Reference" required maxlength="100"></label>
+                                    <label>Lý do hoàn <input name="Reason" maxlength="400" required></label>
+                                    <label class="groom-check"><input type="checkbox" name="EvidenceConfirmed" value="true" required> Đã hoàn tiền thực tế.</label>
+                                    <label class="groom-check"><input type="checkbox" name="ReopenBalance" value="true"> Cho phép phát sinh khoản phải thu sau khi hoàn.</label>
+                                    <button class="groom-secondary" type="submit" name="Action" value="RecordRefund">Lưu khoản hoàn</button>
+                                </form>
+                            </details>
+                        }
+                    </div>
+                }
+            </details>
+        }
+    }
+</section>

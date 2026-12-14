@@ -1,0 +1,4 @@
+@model IReadOnlyList<PetHotel.Web.Models.Profile.ProfileInformationItem>
+<dl class="mp-profile-information">
+@foreach (var item in Model) { <div><dt>@item.Label</dt><dd>@(string.IsNullOrWhiteSpace(item.Value) ? "Chưa cập nhật" : item.Value)</dd></div> }
+</dl>

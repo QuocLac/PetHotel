@@ -1,0 +1,48 @@
+@model AdmissionView
+@using PetHotel.Infrastructure.Application.Pets
+@using PetHotel.Web.Models.Bookings
+@{
+    var stay = Model.Stay!;
+    var snapshot = Model.Snapshot;
+    var when = stay.CheckedInAtUtc.AddHours(7);
+}
+<div class="care-deck">
+    <section class="care-card" aria-labelledby="receipt-title">
+        <h2 id="receipt-title">Thông tin lúc nhận bé</h2>
+        <dl class="care-facts">
+            <div><dt>Ngày giờ tiếp nhận</dt><dd>@when.ToString("dd/MM/yyyy HH:mm")</dd></div>
+            <div><dt>Cân nặng tại quầy</dt><dd>@BookingDisplay.Weight(stay.CheckInWeightKg)</dd></div>
+            <div><dt>Người giao</dt><dd>@stay.HandedOverByPersonName</dd></div>
+            <div><dt>Liên hệ khi giao</dt><dd><a href="tel:@stay.HandedOverByPersonPhone">@stay.HandedOverByPersonPhone</a></dd></div>
+            <div><dt>Tình trạng quan sát được</dt><dd class="care-note">@stay.IntakeHealthConditionNote</dd></div>
+        </dl>
+        <h3>Đồ dùng đã nhận</h3>
+        @if (Model.Belongings.Count == 0) { <p class="care-muted">Không có đồ dùng được ghi nhận.</p> }
+        else
+        {
+            <ul class="care-checklist">
+                @foreach (var item in Model.Belongings)
+                {
+                    <li><span class="care-note"><strong>@item.ItemName</strong> @item.ConditionOnIntake</span><span>× @item.Quantity</span></li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="care-card" aria-labelledby="receipt-snapshot-title">
+        <h2 id="receipt-snapshot-title">Hồ sơ lưu cùng biên nhận</h2>
+        <p>@stay.VaccineVerificationSummarySnapshot</p>
+        @if (snapshot is null) { <p class="care-muted">Biên nhận cũ chưa có chi tiết lưu kèm.</p> }
+        else
+        {
+            <ul class="care-checklist">
+                @foreach (var dose in snapshot.VerifiedVaccines)
+                {
+                    <li><strong>@PetCarePolicy.VaccineLabel(dose.VaccineTypeCode)</strong><span>Hạn @dose.ExpiresOnDate?.ToString("dd/MM/yyyy") · @(dose.VerificationSource == "PAPER" ? "Sổ giấy" : "Chứng từ")</span></li>
+                }
+            </ul>
+            <partial name="~/Views/Shared/Components/MyPet/PetCare/_CareSummary.cshtml" model="snapshot.OwnerCare" />
+            <partial name="~/Areas/Staff/Views/Intake/_MedicationSummary.cshtml" model="snapshot.MedicationInstructions" />
+            @if (snapshot.MedicationHandover is {} medicationNote) { <p class="care-note">@medicationNote</p> }
+        }
+    </section>
+</div>

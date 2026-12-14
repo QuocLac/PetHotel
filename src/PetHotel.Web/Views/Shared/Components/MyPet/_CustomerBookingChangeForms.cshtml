@@ -1,0 +1,106 @@
+@model PetHotel.Infrastructure.Application.Bookings.StayChangePanel
+@using PetHotel.Web.Models.Bookings
+@{
+    var action = $"/Customer/Bookings/{Model.BookingId}/Changes/Preview";
+    var beforeArrival = Model.Status is "PENDING" or "CONFIRMED";
+    var insideStay = Model.Status == "CHECKED_IN";
+}
+@if (Model.Requests.Any(r => r.Request.RequestStatus == "PENDING"))
+{
+    <p>MyPet đang xem xét yêu cầu của bạn. Khi có kết quả, bạn có thể gửi yêu cầu tiếp theo.</p>
+}
+else if (beforeArrival || insideStay)
+{
+    <p>Bạn sẽ xem được lịch và chi phí dự kiến trước khi gửi. MyPet cập nhật kết quả ngay trong đặt chỗ này.</p>
+    @if (beforeArrival)
+    {
+        var timing = Model.StayWindow;
+        <details class="payment-history">
+            <summary>@(timing is null ? "Đổi ngày gửi hoặc đón bé" : "Đổi lịch gửi hoặc đón bé")</summary>
+            <form method="post" action="@action" class="booking-change-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Kind" value="DATE_CHANGE" />
+                <label for="change-from">Ngày nhận mới</label>
+                <input id="change-from" name="From" type="date" value="@BookingDisplay.InputDate(Model.From)" required />
+                @if (timing is not null)
+                {
+                    <label for="change-day-dropoff">Giờ gửi bé</label>
+                    <input id="change-day-dropoff" name="DropOff" type="time" value="@timing.DropOff.ToString("HH:mm")" required />
+                }
+                <label for="change-to">Ngày trả mới</label>
+                <input id="change-to" name="To" type="date" value="@BookingDisplay.InputDate(timing?.DepartureDate ?? Model.To)" required />
+                @if (timing is not null)
+                {
+                    <label for="change-day-pickup">Giờ đón bé</label>
+                    <input id="change-day-pickup" name="PickUp" type="time" value="@timing.PickUp.ToString("HH:mm")" required />
+                }
+                <button type="submit" class="booking-secondary">Xem lịch và chi phí dự kiến</button>
+            </form>
+        </details>
+    }
+    @if (Model.StayWindow is null)
+    {
+    <details class="payment-history booking-edit-option">
+        <summary>Đổi giờ trong ngày đã đặt</summary>
+        <form method="post" action="@action" class="booking-change-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Kind" value="TIME_CHANGE" />
+            @if (beforeArrival)
+            {
+                <label for="change-drop">Giờ nhận bé mới</label>
+                <input id="change-drop" name="DropOff" type="time" />
+            }
+            <label for="change-pick">Giờ trả bé mới</label>
+            <input id="change-pick" name="PickUp" type="time" />
+            <small>Điền giờ bạn muốn đổi. Bạn có thể giữ nguyên giờ còn lại bằng cách để trống.</small>
+            <button type="submit" class="booking-secondary">Xem đề nghị đổi giờ</button>
+        </form>
+    </details>
+    }
+    @if (Model.Options.Count > 0)
+    {
+        <details class="payment-history">
+            <summary>Thêm dịch vụ cho bé</summary>
+            @foreach (var group in Model.Options.GroupBy(x => new { x.Item, x.Pet }))
+            {
+                <form method="post" action="@action" class="booking-change-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Kind" value="ADDON" />
+                    <input type="hidden" name="ItemId" value="@group.Key.Item" />
+                    <label for="addon-pick-@group.Key.Item">Dịch vụ cho @group.Key.Pet</label>
+                    <select id="addon-pick-@group.Key.Item" name="AddonId" required>
+                        @foreach (var row in group)
+                        {
+                            <option value="@row.Option.ServiceId">@row.Option.Name · @BookingDisplay.Money(row.Option.Price) / @BookingDisplay.AddonUnit(row.Option.Unit)</option>
+                        }
+                    </select>
+                    <label for="addon-date-@group.Key.Item">Ngày dự kiến</label>
+                    <input id="addon-date-@group.Key.Item" name="ServiceDate" type="date" min="@BookingDisplay.InputDate(Model.From)" max="@BookingDisplay.InputDate(Model.To.AddDays(-1))" required />
+                    <label for="addon-qty-@group.Key.Item">Số lần (dịch vụ theo bé hoặc theo đêm chọn 1)</label>
+                    <input id="addon-qty-@group.Key.Item" name="Quantity" type="number" min="1" max="10" value="1" required />
+                    @if (Model.StayWindow is null) { <small>Dịch vụ theo đêm áp dụng đến hết đêm cuối của kỳ lưu trú.</small> }
+                    <button type="submit" class="booking-secondary">Xem chi phí dịch vụ</button>
+                </form>
+            }
+        </details>
+    }
+    @if (beforeArrival)
+    {
+        <div class="booking-cancel-action">
+            <div><h3>Hủy đặt chỗ</h3><p>Chọn lý do và xem thông tin khoản đã thanh toán trước khi gửi.</p></div>
+            <form method="post" action="@action">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Kind" value="CANCELLATION" />
+                <button type="submit" class="booking-button-danger">Hủy đặt chỗ</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <p>Bé đang lưu trú. Nếu bạn cần đổi ngày hoặc kết thúc sớm, hãy <a href="/Contact">liên hệ MyPet</a> để điều phối bàn giao.</p>
+    }
+}
+else
+{
+    <p>Kỳ lưu trú đã kết thúc hoặc đã đóng. Nếu cần đối chiếu, hãy <a href="/Contact">liên hệ MyPet</a>.</p>
+}

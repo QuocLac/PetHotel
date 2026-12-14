@@ -1,0 +1,23 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.PetJournalPage
+@{ var pet=Model.Detail.Pet; }
+<section class="sb-chapter" data-book-chapter="Giới thiệu" id="pet-information">
+    <div data-book-block><p class="sb-overline">Chương mở đầu</p><h2>Xin chào, <em>@pet.Name</em></h2><p>Một thành viên nhỏ, một chỗ thật riêng trong gia đình.</p></div>
+    <div data-book-block class="sb-fact"><span>Loài</span><strong>@(pet.Species=="DOG"?"Chó":"Mèo")</strong></div>
+    <div data-book-block class="sb-fact"><span>Giống</span><strong>@(pet.Breed??"Chưa ghi lại")</strong></div>
+    <div data-book-block class="sb-fact"><span>Giới tính</span><strong>@(pet.Sex=="MALE"?"Đực":pet.Sex=="FEMALE"?"Cái":"Chưa xác định")</strong></div>
+    <div data-book-block class="sb-fact"><span>Ngày sinh</span><strong>@(pet.BirthDate?.ToString("dd/MM/yyyy")??(pet.EstimatedAgeMonths is int age?$"Khoảng {age} tháng tuổi":"Chưa ghi lại"))</strong></div>
+    <div data-book-block class="sb-fact"><span>Mã hồ sơ</span><strong>@pet.PetCode</strong></div>
+    @if(pet.IsActive){<p data-book-block><a class="sb-paper-link" href="/Customer/Pets/@pet.Id/Edit">Chỉnh sửa thông tin của bé<svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a></p>}
+</section>
+<section class="sb-chapter" data-book-chapter="Câu chuyện của bé" id="pet-biography">
+    <div data-book-block><p class="sb-overline">Chương I</p><h2>Những nét <em>rất riêng</em></h2><p>Những điều nhỏ giúp nhận ra bé giữa bao người bạn khác.</p></div>
+    <div data-book-block class="sb-fact"><span>Màu lông</span><strong>@(pet.CoatColor??"Chưa ghi lại")</strong></div>
+    <div data-book-block class="sb-fact"><span>Microchip</span><strong>@(pet.MicrochipNumber??"Chưa ghi lại")</strong></div>
+    <div data-book-block class="sb-fact"><span>Triệt sản</span><strong>@(pet.IsNeutered==true?"Đã triệt sản":pet.IsNeutered==false?"Chưa triệt sản":"Chưa rõ")</strong></div>
+    <div data-book-block class="sb-note"><h3>Một câu chuyện đang được viết</h3><p>Hồ sơ hiện chưa lưu tiểu sử hay ghi chú tính cách. MyPet sẽ nối thêm những trang này khi có tính năng và dữ liệu phù hợp.</p></div>
+</section>
+<section class="sb-chapter" data-book-chapter="Bé lớn lên từng ngày" id="pet-growth">
+    <div data-book-block><p class="sb-overline">Chương II</p><h2>Từng ngày <em>khôn lớn</em></h2><p>Những thay đổi bé nhỏ, về sau thành kỷ niệm thật lớn.</p></div>
+    <div data-book-block class="sb-growth"><span>Cân nặng hiện tại</span><strong>@pet.WeightKg.ToString("0.##") <small>kg</small></strong></div>
+    <div data-book-block class="sb-note"><h3>Chưa có lịch sử cân đo</h3><p>Đây là cân nặng đang lưu trong hồ sơ. Chưa có các lần đo trước đó, chiều cao hay cột mốc tăng trưởng được liên kết.</p></div>
+</section>

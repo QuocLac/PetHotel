@@ -1,0 +1,70 @@
+@using PetHotel.Infrastructure.Domain
+@using PetHotel.Infrastructure.Application.Pricing
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@inject TimeProvider Clock
+@model PriceProgramPreview
+@{
+    var row = Model.Program;
+    var today = AnalyticsPeriod.HotelDate(Clock.GetUtcNow());
+    var program = $"/Admin/BusinessPricing/Program/{row.Id}";
+    ViewData["Title"] = row.Name;
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero">
+        <div><h1>@row.Name</h1><p>@BusinessDisplay.PriceGroup(row.Service) · @BusinessDisplay.Status(row, today)</p></div>
+        <div class="m7-hero-actions"><a class="m7-secondary" href="/Admin/BusinessPricing">Về biểu giá</a><a class="m7-secondary" href="/Admin/BusinessPricing/New">Tạo bản nháp khác</a></div>
+    </header>
+    <partial name="~/Views/Shared/Components/MyPet/_BusinessFeedback.cshtml" />
+    <section class="m7-panel price-draft-summary">
+        <header><div><h2>Phạm vi và chính sách giá</h2><p>@(row.Targets.Count == 0 ? "Toàn bộ nhóm dịch vụ" : $"{row.Targets.Count} đối tượng được chọn") · @BusinessDisplay.Adjustment(row.Adjustment)</p></div></header>
+        <dl class="price-draft-facts"><div><dt>Mức điều chỉnh</dt><dd>@(row.Adjustment == PriceAdjustment.Percent ? $"{AnalyticsDisplay.Number(row.Value)}%" : AnalyticsDisplay.Cash(row.Value))</dd></div><div><dt>Thời gian</dt><dd>@row.From.ToString("dd/MM/yyyy") – @row.To.ToString("dd/MM/yyyy")</dd></div><div><dt>Kết hợp</dt><dd>@(row.Stackable ? "Cho phép theo chính sách" : "Không kết hợp")</dd></div></dl>
+        <p>Đây là chương trình điều chỉnh giá có thời hạn, không thay thế biểu giá cơ sở hoặc giá trên đơn đã chấp thuận.</p>
+    </section>
+    <section class="m7-panel">
+        <header><div><h2>Thay đổi đơn giá</h2><p>Từ @row.From.ToString("dd/MM/yyyy") đến hết @row.To.ToString("dd/MM/yyyy") · @BusinessDisplay.Adjustment(row.Adjustment)</p></div></header>
+        <p>Bảng này so sánh giá cơ sở với mức giá sau khi áp dụng riêng chương trình đang xem. Tổng tiền thực tế còn phụ thuộc vào các chương trình được phép kết hợp, thời lượng lưu trú, phụ thu và ưu đãi.</p>
+        @if (row.FromTime.HasValue || row.ToTime.HasValue)
+        { <p>Khung giờ @row.FromTime?.ToString("HH:mm") – @row.ToTime?.ToString("HH:mm")</p> }
+        @if (Model.Conflicts.Count > 0)
+        { <p class="business-notice business-notice-error" role="status">Trùng điều kiện với chương trình cùng ưu tiên: @string.Join(", ", Model.Conflicts).</p> }
+        @if (Model.Truncated)
+        { <p class="business-notice business-notice-error" role="status">Phạm vi có quá nhiều mức giá. Chọn phạm vi nhỏ hơn trước khi công bố.</p> }
+        @if (Model.Prices.Count == 0) { <p>Chưa có biểu giá cơ sở phù hợp trong kỳ.</p> }
+        else
+        {
+            <div class="m7-table" tabindex="0" role="region" aria-label="So sánh đơn giá">
+                <table>
+                    <thead><tr><th scope="col">Mức giá</th><th scope="col">Giá trước</th><th scope="col">Sau riêng chương trình này</th><th scope="col">Chênh lệch</th><th scope="col">Tỷ lệ</th><th scope="col">Giá ở cùng sau điều chỉnh</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in Model.Prices)
+                    {
+                        <tr><th scope="row"><div class="price-target-name"><partial name="_PriceThumbnail" model="item.Item" /><span>@item.Item.Name <small>@item.Item.Description</small></span></div></th>
+                            <td>@AnalyticsDisplay.Cash(item.Before)</td><td>@(item.After is null ? "Mức giá không hợp lệ" : AnalyticsDisplay.Cash(item.After))</td>
+                            <td>@AnalyticsDisplay.Cash(item.Difference)</td><td>@(item.Percent.HasValue ? $"{AnalyticsDisplay.Number(item.Percent)}%" : "—")</td>
+                            <td>@(item.Item.Shared.HasValue && !item.SharedAfter.HasValue ? "Mức giá không hợp lệ" : AnalyticsDisplay.Cash(item.SharedAfter))</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (row.PublishedAtUtc is null && Model.CanPublish)
+        {
+            <form method="post" action="@program/Publish" class="business-action">
+                @Html.AntiForgeryToken()<button class="ws-button ws-button-dark" type="submit">@(row.From > today ? "Công bố và lên lịch" : "Công bố áp dụng")</button>
+            </form>
+        }
+        else if (row.PublishedAtUtc is not null && row.StoppedAtUtc is null && row.To >= today)
+        {
+            <details class="business-edit"><summary>Ngừng áp dụng</summary>
+                <form method="post" action="@program/Stop" class="business-form">
+                    @Html.AntiForgeryToken()
+                    <label class="business-wide">Lý do<textarea name="reason" minlength="10" maxlength="500" required></textarea></label>
+                    <div class="business-wide"><button class="ws-button ws-button-dark" type="submit">Xác nhận ngừng</button></div>
+                </form>
+            </details>
+        }
+        @if (!string.IsNullOrWhiteSpace(row.StopReason)) { <p>Lý do đã ngừng: @row.StopReason</p> }
+    </section>
+</section>

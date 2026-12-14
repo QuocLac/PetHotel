@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Không có quyền truy cập";
+    ViewData["LoginActionInContent"] = true;
+}
+<div class="auth-shell auth-grid">
+    <section class="auth-panel auth-desk mp-surface" id="auth-desk" aria-labelledby="account-title">
+        <div class="mobile-sanctuary-strip" aria-hidden="true"><img class="mobile-strip-photo" src="/images/mypet/mypet-photo-dog-companion.jpg" alt="" width="640" height="360" /><div class="mobile-strip-copy">Một khoảng trời dành cho yêu thương</div></div>
+        <h1 id="account-title">Không có quyền truy cập</h1>
+        <p class="auth-intro">Tài khoản của bạn không có quyền xem nội dung này. Nếu cần trợ giúp, hãy liên hệ lễ tân MyPet.</p>
+        <p class="receipt-copy">Bạn có thể quay lại trang đăng nhập để tiếp tục.</p>
+        <a class="ph-button" asp-action="Login">Quay lại đăng nhập</a>
+        <details class="auth-support"><summary>Thông tin hỗ trợ</summary><p class="correlation">Mã đối chiếu: @ViewData["CorrelationId"]</p></details>
+    </section>
+    <partial name="_AuthEditorial" />
+</div>

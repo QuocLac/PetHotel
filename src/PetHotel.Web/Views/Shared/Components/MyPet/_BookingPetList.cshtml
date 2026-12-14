@@ -1,0 +1,67 @@
+@model PetHotel.Infrastructure.Application.Bookings.BookingView
+@using PetHotel.Web.Models.Bookings
+<ul class="booking-name-list">
+    @if (Model.PetPreviews.Count == 0)
+    {
+        foreach (var name in Model.Pets)
+        {
+            <li><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw" /></svg>@name</li>
+        }
+    }
+    else
+    {
+        foreach (var pet in Model.PetPreviews)
+        {
+            var portrait = BookingDisplay.Portrait(pet, Model.Id, User.IsInRole("STAFF"));
+            <li>
+                <partial name="~/Views/Shared/Components/MyPet/_BookingPortrait.cshtml" model="portrait" />
+                <span class="booking-care-pet-name">
+                    <strong>@pet.Name</strong><small>@BookingDisplay.Species(pet.Species)</small>
+                    @if (pet.NeedsIntakeAttention)
+                    {
+                        <small class="booking-care-hold">Cần điều phối</small>
+                    }
+                    else if (pet.StayItemStatus == "CHECKED_OUT")
+                    {
+                        <small>Đã bàn giao</small>
+                    }
+                    else if (pet.StayItemStatus is "CHECKED_IN" or "ALLOCATED")
+                    {
+                        <small>@(pet.StayItemStatus == "CHECKED_IN" ? "Đã tiếp nhận" : "Chờ tiếp nhận")</small>
+                    }
+                </span>
+                @if (pet.ItemId != Guid.Empty && pet.StayItemStatus is "CHECKED_IN" or "CHECKED_OUT")
+                {
+                    var area = User.IsInRole("STAFF") ? "Staff" : User.IsInRole("ADMIN") ? "Admin" : "Customer";
+                    <div class="booking-stay-actions">
+                        <a class="booking-care-link" href="@($"/{area}/Bookings/{Model.Id}/Care/{pet.ItemId}")"
+                           aria-label="Chăm sóc trong kỳ lưu trú của @pet.Name">@(area == "Customer" ? "Nhật ký và ảnh" : "Chăm sóc trong ca") →</a>
+                        @if (area == "Staff")
+                        {
+                            <a class="booking-care-link" href="/Staff/Bookings/@Model.Id/Checkout/@pet.ItemId"
+                               aria-label="@(pet.StayItemStatus == "CHECKED_IN" ? $"Trả {pet.Name}" : $"Biên bản trả {pet.Name}")">
+                                @(pet.StayItemStatus == "CHECKED_IN" ? "Trả bé" : "Biên bản trả bé") →
+                            </a>
+                        }
+                    </div>
+                }
+                else if (pet.ItemId != Guid.Empty && ((Model.Status is "CONFIRMED" or "CHECKED_IN") ||
+                    (Model.Status == "PENDING" && User.IsInRole("CUSTOMER"))))
+                {
+                    @if (User.IsInRole("STAFF"))
+                    {
+                        <a class="booking-care-link" href="/Staff/Bookings/@Model.Id/Intake/@pet.ItemId" aria-label="Hồ sơ tiếp nhận của @pet.Name">@(pet.StayItemStatus == "CHECKED_IN" ? "Biên nhận" : "Tiếp nhận") →</a>
+                    }
+                    else if (User.IsInRole("ADMIN"))
+                    {
+                        <a class="booking-care-link" href="/Admin/Bookings/@Model.Id/Intake/@pet.ItemId" aria-label="Hồ sơ tiếp nhận của @pet.Name">Xem tiếp nhận →</a>
+                    }
+                    else if (User.IsInRole("CUSTOMER"))
+                    {
+                        <a class="booking-care-link" href="/Customer/Pets/@pet.Id/Care">Sổ chăm sóc →</a>
+                    }
+                }
+            </li>
+        }
+    }
+</ul>

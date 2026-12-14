@@ -1,0 +1,16 @@
+@model PetHotel.Web.Models.Account.GoogleLinkPage
+@{ ViewData["Title"] = "Liên kết tài khoản Google"; }
+<div class="mp-journey">
+<section class="auth-panel mp-journey-content">
+    <h1>Liên kết tài khoản Google</h1>
+    <p>Xác nhận mật khẩu MyPet để liên kết <strong>@Model.Email</strong>.</p>
+    <div asp-validation-summary="All" role="alert"></div>
+    <form method="post" action="/Account/Google/Link" class="auth-form" data-auth-form>
+        @Html.AntiForgeryToken()
+        <label>Mật khẩu MyPet <input class="ph-input" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+        <partial name="~/Views/Shared/Components/MyPet/_AuthSubmit.cshtml" model='"Xác nhận liên kết"' />
+        <a href="/Account/Google/Connections">Quay lại</a>
+    </form>
+</section>
+<partial name="~/Views/Shared/Components/MyPet/_JourneyArtwork.cshtml" model='"account"' />
+</div>

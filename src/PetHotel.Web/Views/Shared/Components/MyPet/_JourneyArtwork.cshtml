@@ -1,0 +1,15 @@
+@model string
+@{
+    var photo = Model switch
+    {
+        "spa" => "mypet-spa-01-hydro-wellness.jpg",
+        "assistant" => "mypet-photo-cat-rest.jpg",
+        _ => "mypet-photo-dog-companion.jpg"
+    };
+}
+<div class="mp-journey-art" data-journey-art="@Model" aria-hidden="true">
+    <div class="mp-journey-arches"></div>
+    <div class="mp-journey-portrait"><img src="@($"/images/mypet/{photo}")" alt="" width="640" height="360" decoding="async" /></div>
+    <div class="mp-journey-mark"><svg class="ph-icon" focusable="false"><use href="#ph-paw" /></svg></div>
+    <canvas class="mp-journey-canvas" data-journey-canvas></canvas>
+</div>

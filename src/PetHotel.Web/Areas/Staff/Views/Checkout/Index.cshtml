@@ -1,0 +1,117 @@
+@model PetHotel.Infrastructure.Application.Bookings.CheckoutView
+@using PetHotel.Web.Models.Bookings
+@using PetHotel.Web.Models.Payments
+@using PetHotel.Web.Areas.Staff.Controllers
+@{
+    ViewData["Title"] = "Trả bé";
+    ViewData["WorkspaceNavigationPath"] = $"/Staff/Bookings/{Model.BookingId}";
+    var reservation = $"/Staff/Bookings/{Model.BookingId}";
+    var attempt = ViewData["CheckoutForm"] as CheckoutController.CheckoutForm;
+}
+<section class="booking-page" aria-labelledby="checkout-title">
+    <header class="booking-page-head">
+        <a class="booking-back" href="@reservation">← Về ca lưu trú</a>
+        <h1 id="checkout-title">Trả @Model.PetName</h1>
+        <p>@Model.BookingCode · Phòng @Model.RoomCode · Dự kiến @BookingDisplay.Date(Model.PlannedDate) · @BookingChangeDisplay.Clock(Model.PlannedTime)</p>
+    </header>
+
+    @if (Model.HasUrgentIncident)
+    {
+        <p class="booking-alert" role="status">Bé còn sự cố nghiêm trọng đang mở.
+            <a class="booking-text-link" href="@($"{reservation}/Care/{Model.ItemId}#stay-incidents")">Xem diễn biến trước khi bàn giao →</a>
+        </p>
+    }
+    @if (Model.Stay.CheckedOutAtUtc is DateTime completed)
+    {
+        <section class="booking-surface payment-panel" aria-labelledby="receipt-title">
+            <h2 id="receipt-title">Đã bàn giao</h2>
+            <p>@PaymentDisplay.Time(completed) · Người nhận @Model.Stay.ReceivedByPersonName</p>
+            <p>@Model.Stay.CheckoutHealthConditionNote</p>
+            @if (Model.Belongings.Count > 0)
+            {
+                <details><summary>Vật dụng đã đối chiếu</summary>
+                    <ul>
+                        @foreach (var item in Model.Belongings)
+                        {
+                            <li>@item.ItemName × @item.Quantity · @(item.ReturnStatus switch
+                                { "RETURNED" => "Đã trả", "CONSUMED" => "Đã dùng hết", _ => "Thiếu hoặc hư hỏng" })
+                                <span>@item.ReturnNote</span></li>
+                        }
+                    </ul>
+                </details>
+            }
+        </section>
+    }
+    else
+    {
+        <section class="booking-surface payment-panel" aria-labelledby="checkout-balance">
+            <header class="payment-panel-head">
+                <h2 id="checkout-balance">@(Model.Overpaid > 0 ? "Thu dư cần xử lý" : Model.Outstanding > 0 ? "Còn phải thu" : "Đã đủ tiền")</h2>
+                <strong class="payment-queue-amount">@BookingDisplay.Money(Model.Overpaid > 0 ? Model.Overpaid : Model.Outstanding)</strong>
+            </header>
+            <p class="payment-note">Tổng @BookingDisplay.Money(Model.Total) · Thực nhận sau hoàn @BookingDisplay.Money(Model.Paid)</p>
+            @if (Model.Pending > 0)
+            {
+                <p class="payment-note">Chờ đối soát @BookingDisplay.Money(Model.Pending).</p>
+            }
+            @if (Model.HoldReason is not null)
+            {
+                <p class="booking-alert" role="status">@Model.HoldReason</p>
+            }
+            <a class="booking-back" href="@(reservation + "#booking-payment")">Xem bảng kê quyết toán →</a>
+        </section>
+
+        @if (ViewData["CheckoutError"] is string error)
+        {
+            <p class="booking-alert" role="alert">@error</p>
+        }
+        @if (Model.CanComplete)
+        {
+            <form class="booking-surface payment-panel payment-checkout-form" method="post">
+                @Html.AntiForgeryToken()
+                <fieldset class="booking-form">
+                    <legend>Người nhận</legend>
+                    <label for="checkout-name">Họ tên</label>
+                    <input id="checkout-name" name="RecipientName" value="@attempt?.RecipientName" required maxlength="150" autocomplete="off" />
+                    <label for="checkout-phone">Điện thoại</label>
+                    <input id="checkout-phone" name="RecipientPhone" value="@attempt?.RecipientPhone" required type="tel" maxlength="20" autocomplete="off" />
+                    <label class="payment-checkbox"><input type="checkbox" name="RecipientVerified" checked="@(attempt?.RecipientVerified == true)" value="true" required /> Đã xác minh người nhận với chủ đặt chỗ</label>
+                </fieldset>
+                <fieldset class="booking-form">
+                    <legend>Tình trạng và hướng dẫn khi về nhà</legend>
+                    <label for="checkout-health">Ghi nhận khi bàn giao</label>
+                    <textarea id="checkout-health" name="HealthNote" required maxlength="1000" rows="3">@(attempt?.HealthNote)</textarea>
+                    @if (Model.MedicationNames.Count > 0)
+                    {
+                        <p class="payment-note">Thuốc theo hồ sơ tiếp nhận · @string.Join(", ", Model.MedicationNames)</p>
+                    }
+                    <label class="payment-checkbox"><input type="checkbox" name="CareExplained" checked="@(attempt?.CareExplained == true)" value="true" required /> Đã thông báo tình trạng, thuốc và hướng dẫn liên quan</label>
+                </fieldset>
+                @if (Model.Belongings.Count > 0)
+                {
+                    <fieldset class="booking-form">
+                        <legend>Vật dụng gửi kèm</legend>
+                        @for (var index = 0; index < Model.Belongings.Count; index++)
+                        {
+                            var item = Model.Belongings[index];
+                            var previous = attempt?.Belongings.FirstOrDefault(x => x.Id == item.Id);
+                            var status = previous?.Status ?? item.ReturnStatus;
+                            <input type="hidden" name="Belongings[@index].Id" value="@item.Id" />
+                            <label for="checkout-item-@index">@item.ItemName × @item.Quantity</label>
+                            <select id="checkout-item-@index" name="Belongings[@index].Status" required>
+                                <option value="">Chọn kết quả</option>
+                                <option value="RETURNED" selected="@(status == "RETURNED")">Đã trả đủ</option>
+                                <option value="CONSUMED" selected="@(status == "CONSUMED")">Đã dùng hết</option>
+                                <option value="MISSING_OR_DAMAGED" selected="@(status == "MISSING_OR_DAMAGED")">Thiếu hoặc hư hỏng</option>
+                            </select>
+                            <label for="checkout-note-@index">Ghi chú nếu có chênh lệch hoặc đã dùng hết</label>
+                            <input id="checkout-note-@index" name="Belongings[@index].Note" value="@(previous?.Note ?? item.ReturnNote)" maxlength="250" />
+                        }
+                    </fieldset>
+                }
+                <label class="payment-checkbox"><input type="checkbox" name="SettlementReviewed" checked="@(attempt?.SettlementReviewed == true)" value="true" required /> Đã đối chiếu quyết toán với người nhận</label>
+                <button class="ws-button ws-button-dark booking-button" type="submit">Xác nhận đã bàn giao</button>
+            </form>
+        }
+    }
+</section>

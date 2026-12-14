@@ -1,0 +1,9 @@
+@model PetHotel.Web.Areas.Admin.Models.Inventory.InventoryScreen
+@{var type=Model.Type!;var preview=Model.Workspace.Publication;var findings=preview?.Findings;}
+<section class="inv-publication-checklist" aria-labelledby="publication-checklist-title"><h2 id="publication-checklist-title">Chuẩn bị để khách xem phòng</h2>
+@if(preview is null){<p>Chưa tải được thông tin kiểm tra. Hãy mở lại trang trước khi công bố.</p>}
+else if(findings?.Count>0){<p>Cần hoàn thiện các phần sau:</p><ul>@foreach(var finding in findings){var destination=finding.StartsWith("Chưa có phòng",StringComparison.Ordinal)?"/Admin/Inventory/Rooms?typeId="+type.Id:finding.StartsWith("Chưa có ảnh",StringComparison.Ordinal)?"/Admin/Inventory/Types/"+type.Id+"/Photos":"/Admin/Inventory/Types/"+type.Id+"/Edit";<li><span>@finding</span><a href="@destination">Hoàn thiện thông tin</a></li>}</ul>}
+else{<p class="inv-check-ready">Thông tin phòng, phòng cụ thể và ảnh đã đáp ứng điều kiện giới thiệu trên website.</p>}
+<div class="inv-advisory"><h3>Hoàn thiện trải nghiệm khám phá</h3><p>@(preview is not null&&preview.Table.Count>0?"Đã có bảng giá cho ngày nhận phòng đang xem.":"Bạn có thể công bố thông tin trước và bổ sung bảng giá sau. Khi chưa có giá, khách sẽ thấy thông báo rõ ràng.")</p><a href="/Admin/Pricing?typeId=@type.Id">Xem và chuẩn bị bảng giá</a></div>
+<p class="inv-help">Danh mục giới thiệu không gian lưu trú. Việc kiểm tra phòng sẵn sàng và phòng trống theo ngày được thực hiện riêng.</p>
+</section>

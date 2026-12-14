@@ -1,0 +1,19 @@
+@model string
+<aside class="mp-assistant-dock" aria-label="Trợ lý MyPet" data-assistant-root data-assistant-context="@Model">
+    <a class="mp-assistant-launcher" href="/Assistant" data-assistant-link>
+        <img src="/images/mypet/may-mascot.svg" width="48" height="50" alt="" />
+        <span>Hỏi Mây</span>
+    </a>
+    <button class="mp-assistant-launcher" type="button" aria-controls="mypet-assistant" aria-expanded="false" aria-haspopup="dialog" data-assistant-launcher hidden>
+        <img src="/images/mypet/may-mascot.svg" width="48" height="50" alt="" />
+        <span>Hỏi Mây</span>
+    </button>
+    <section id="mypet-assistant" class="mp-assistant mp-assistant-popover" popover="manual" role="dialog" aria-labelledby="mypet-assistant-title" data-assistant-popover hidden>
+        <header class="mp-assistant-masthead">
+            <span class="mp-assistant-avatar"><img src="/images/mypet/may-mascot.svg" width="34" height="36" alt="" /></span>
+            <div class="mp-assistant-identity"><h2 id="mypet-assistant-title">Mây</h2><p>Trợ lý AI của MyPet</p></div>
+            <button type="button" class="mp-assistant-close" aria-label="Thu gọn trợ lý" data-assistant-close><svg class="ph-icon" aria-hidden="true" focusable="false"><use href="#ph-close" /></svg></button>
+        </header>
+        <partial name="~/Views/Shared/Components/MyPet/_AssistantConversation.cshtml" />
+    </section>
+</aside>

@@ -1,0 +1,12 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.ContactEditorPage
+@{ ViewData["Title"] = "Người liên hệ khi cần"; }
+<section class="mp-surface pet-editor"><header class="pet-page-heading"><div><a class="text-link" href="@Model.Back">Quay lại danh sách liên hệ</a><h1>Người liên hệ khi cần</h1><p>Một danh sách dùng chung cho các bé của bạn.</p></div></header>
+    <partial name="~/Views/Shared/Components/MyPet/PetJournal/_Feedback.cshtml" model="Model.Message" />
+    <form method="post" action="@Model.Action" data-pet-dirty>@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.Form.Version" /><input type="hidden" name="Page" value="@Model.Form.Page" />
+        @if(Model.Form.PetId is {} petId){<input type="hidden" name="PetId" value="@petId"/><p class="pet-context-return"><a class="text-link" href="/Customer/Pets/@petId#book-contact-tools"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-left"/></svg>Về nhật ký của bé</a><span>Sau khi lưu, bạn có thể chọn người này làm liên hệ ưu tiên cho bé.</span></p>}
+        <partial name="~/Views/Shared/Components/MyPet/PetJournal/_ContactFields.cshtml" model="Model.Form" />
+        <div class="field"><label for="contact-reason">Lý do (bắt buộc khi sửa số trong kỳ lưu trú)</label><input class="ph-input" id="contact-reason" name="Reason" value="@Model.Form.Reason" maxlength="500" /></div>
+        <p class="pet-field-help">Thay đổi liên hệ áp dụng cho mọi bé đang chọn người này. Liên hệ không cấp quyền đón bé.</p>
+        <div class="pet-actions"><button class="ph-button" type="submit">Lưu người liên hệ</button><a class="text-link" href="@Model.Back">Hủy</a></div>
+    </form>
+</section>

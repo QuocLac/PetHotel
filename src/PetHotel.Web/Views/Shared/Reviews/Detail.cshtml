@@ -1,0 +1,81 @@
+@model PetHotel.Web.Models.Reviews.ReviewDetailPage
+@using PetHotel.Web.Models.Reviews
+@using PetHotel.Infrastructure.Persistence.Reviews
+@using PetHotel.Infrastructure.Application.Reviews
+@{
+    var d = Model.Detail; var customer = Model.Role == "CUSTOMER"; var admin = Model.Role == "ADMIN";
+    var root = $"/{(customer ? "Customer" : admin ? "Admin" : "Staff")}/Reviews";
+    var action = $"{root}/{ReviewDisplay.Kind(d.Source)}/{d.SourceId:D}";
+    var draft = Model.Draft; var canSubmit = d.ReviewId is null && d.Eligibility?.CanSubmit == true;
+    var canEdit = d.ReviewId.HasValue && d.CanEdit; var sourcePath = d.Source == ReviewSource.Spa ? "Grooming" : "Bookings";
+    ViewData["Title"] = d.ReviewId.HasValue ? "Chi tiết đánh giá" : "Chia sẻ trải nghiệm";
+}
+<section class="rv-page rv-workspace">
+    <a class="rv-back" href="@root">← Danh sách đánh giá</a>
+    <header class="rv-section-head"><div><span class="rv-eyebrow">@ReviewDisplay.Label(d.Source)</span><h1>@ViewData["Title"]</h1><p>@d.Label</p></div><span class="rv-status">@ReviewDisplay.Status(d.Status,d.Withdrawn)</span></header>
+    @if (TempData["ReviewNotice"] is string notice) { <p class="rv-notice" role="status">@notice</p> }
+    @if (Model.Error is not null) { <p class="rv-error" role="alert">@Model.Error. Nếu đã chọn ảnh, vui lòng chọn lại.</p> }
+    <div class="rv-detail-grid">
+        <div class="rv-stack">
+            @if(d.ReviewId.HasValue)
+            {
+                <article class="rv-panel"><h2>Đánh giá hiện tại</h2>
+                    @if(d.Rating is byte stars){<span class="rv-stars" aria-label="@stars trên 5 sao">@ReviewDisplay.Stars(stars)</span>}
+                    @if(d.Title is not null){<h3>@d.Title</h3>}<p class="rv-text">@d.Comment</p>
+                    @if(d.Reason is not null){<p class="rv-notice">@d.Reason</p>}
+                    @if(d.PhotoIds.Count > 0){<div class="rv-photos">@foreach(var id in d.PhotoIds){<a href="/PrivateReviewPhotos/@id/full"><img src="/PrivateReviewPhotos/@id/thumb" loading="lazy" width="96" height="96" alt="Ảnh đánh giá" /></a>}</div>}
+                    @if(d.Reply is not null){<aside class="rv-reply"><strong>Phản hồi chính thức từ MyPet</strong>@if(d.ReplyRevision != d.PublishedRevision){<small>Phản hồi cho phiên bản trước</small>}<p class="rv-text">@d.Reply</p></aside>}
+                </article>
+            }
+            @if(customer && (canSubmit || canEdit))
+            {
+                <form class="rv-panel rv-form" method="post" enctype="multipart/form-data" action="@action/@(canSubmit ? "Submit" : "Edit")">
+                    @Html.AntiForgeryToken()
+                    @if(canEdit){<input type="hidden" name="Version" value="@(draft?.Version ?? d.Version)" />}
+                    <h2>@(canSubmit ? "Bạn đánh giá trải nghiệm này thế nào?" : "Chỉnh sửa đánh giá")</h2>
+                    <fieldset class="rv-star-field"><legend>Chọn số sao (bắt buộc)</legend><div class="rv-star-options">
+                        @for(int s=1;s<=5;s++){<label><input type="radio" name="Rating" value="@s" checked="@((draft?.Rating ?? d.Rating ?? 0)==s)" required /><span><b>★</b>@s sao</span></label>}
+                    </div></fieldset>
+                    <label>Tiêu đề (không bắt buộc)<input name="Title" maxlength="150" value="@(draft?.Title ?? d.Title)" /></label>
+                    <label>Cảm nhận của bạn<textarea name="Comment" maxlength="1500" rows="6" placeholder="Điều bạn thích hoặc muốn MyPet cải thiện…">@(draft?.Comment ?? d.Comment)</textarea></label>
+                    <label>Ảnh trải nghiệm<input type="file" name="Photos" multiple accept="image/jpeg,image/png,image/webp" /><small>JPG, PNG, WebP tĩnh · tối đa 5 ảnh, 2 MB mỗi ảnh. Không đăng thông tin riêng tư của người khác.</small></label>
+                    <div data-review-previews class="rv-photos" aria-live="polite"></div>
+                    @if(canEdit && d.PhotoIds.Count>0){<label class="rv-check"><input type="checkbox" name="ReplacePhotos" value="true" checked="@(draft?.ReplacePhotos==true)" /> Xóa ảnh cũ; nếu chọn ảnh mới, bộ ảnh mới thay thế toàn bộ.</label>}
+                    <p class="rv-muted">Đánh giá hợp lệ được công khai ngay. MyPet chỉ ẩn nội dung vi phạm và ghi lý do, không phân biệt số sao.</p>
+                    <button class="ws-button ws-button-dark" type="submit">@(canSubmit ? "Đăng đánh giá" : "Lưu chỉnh sửa")</button>
+                </form>
+            }
+            else if(customer && d.ReviewId is null){<div class="rv-panel"><h2>Chưa thể đánh giá</h2><p>@(d.Eligibility?.State == ReviewEligibilityState.Expired ? "Đã hết thời hạn gửi đánh giá." : "Đánh giá được mở khi dịch vụ đã thực sự hoàn thành và bé được bàn giao.")</p></div>}
+            @if(d.Revisions.Count>0 && (customer || admin))
+            { <details class="rv-panel"><summary>Lịch sử phiên bản (@d.Revisions.Count)</summary>@foreach(var version in d.Revisions){<article class="rv-history"><strong>Phiên bản @version.Number · @ReviewDisplay.Time(version.CreatedAtUtc)</strong><span class="rv-stars">@ReviewDisplay.Stars(version.Rating)</span><p>@version.Title</p><p class="rv-text">@version.Comment</p></article>}</details> }
+        </div>
+        <aside class="rv-stack">
+            <section class="rv-panel"><h2>Thông tin &amp; hỗ trợ</h2>
+                @if(customer || admin){<a href="/@(customer ? "Customer" : "Admin")/@sourcePath/@d.SourceId">Xem dịch vụ gốc →</a>}
+                @if(customer && d.Eligibility?.DeadlineUtc is DateTime deadline){<p>Hạn gửi: @ReviewDisplay.Time(deadline)</p>}
+                @if(customer){<a href="/Contact#message-title">Trao đổi với MyPet →</a>}
+                @if(d.Tickets.Any(t=>t.Linked)){<div><strong>Yêu cầu hỗ trợ đã liên kết</strong>@foreach(var ticket in d.Tickets.Where(t=>t.Linked)){<p><a href="/@(customer ? "Customer" : "Admin")/Support/@ticket.Id">@ticket.Code →</a></p>}</div>}
+                @if(customer && d.Tickets.Any(t=>!t.Linked)){<form method="post" action="@action/LinkSupport" class="rv-form">@Html.AntiForgeryToken()<label>Chia sẻ đánh giá với yêu cầu hỗ trợ đang mở<select name="ticketId" required><option value="">Chọn yêu cầu</option>@foreach(var ticket in d.Tickets.Where(t=>!t.Linked)){<option value="@ticket.Id">@ticket.Code</option>}</select></label><button class="ws-button ws-button-light" type="submit">Liên kết yêu cầu</button></form>}
+                @if(customer && d.CanOptOut){<form method="post" action="@action/OptOut">@Html.AntiForgeryToken()<button class="ws-button ws-button-light" type="submit">Tắt nhắc đánh giá cho dịch vụ này</button></form>}
+                @if(customer && d.ReviewId.HasValue && !d.Withdrawn){<details><summary>Thu hồi đánh giá</summary><p>Đánh giá không còn công khai. Bạn không thể gửi đánh giá thứ hai cho cùng dịch vụ.</p><form method="post" action="@action/Withdraw">@Html.AntiForgeryToken()<input type="hidden" name="version" value="@d.Version" /><button class="ws-button ws-button-light" type="submit">Xác nhận thu hồi</button></form></details>}
+            </section>
+            @if(!customer && !d.Withdrawn && d.Status=="APPROVED_PUBLIC" && d.PublishedRevision.HasValue)
+            { <form class="rv-panel rv-form" action="@action/Reply" method="post">@Html.AntiForgeryToken()<h2>Phản hồi chính thức</h2><input type="hidden" name="version" value="@d.Version" /><input type="hidden" name="revision" value="@d.PublishedRevision" /><label>Nội dung<textarea name="text" rows="5" maxlength="1000" required>@d.Reply</textarea></label><button type="submit" class="ws-button ws-button-dark">Lưu phản hồi</button></form> }
+            @if(Model.Role=="STAFF" && !d.Withdrawn && d.Status=="APPROVED_PUBLIC" && d.PublishedRevision.HasValue)
+            {<details class="rv-panel"><summary>Báo cáo nội dung vi phạm</summary><form class="rv-form" method="post" action="@action/Report">@Html.AntiForgeryToken()<input type="hidden" name="revision" value="@d.PublishedRevision" /><label>Loại vi phạm<select name="violation" required><option value="">Chọn loại vi phạm</option>@foreach(var violation in Enum.GetValues<ReviewViolation>()){<option value="@violation">@ReviewDisplay.Violation(violation)</option>}</select></label><label>Mô tả<textarea name="reason" minlength="10" maxlength="500" rows="3" required></textarea></label><p class="rv-muted">Báo cáo không tự động ẩn đánh giá; không báo cáo chỉ vì điểm thấp.</p><button type="submit" class="ws-button ws-button-light">Gửi Admin xem xét</button></form></details>}
+            @if(admin && d.Reports.Count>0)
+            {<section class="rv-panel"><h2>Báo cáo vi phạm</h2>@foreach(var report in d.Reports){<article class="rv-history"><strong>Phiên bản @report.Revision · @report.Category</strong><p>@report.Reason</p><small>@ReviewDisplay.Time(report.CreatedAtUtc) · @report.Status</small>@if(report.Status=="OPEN"){<form class="rv-form" method="post" action="@action/ResolveReport">@Html.AntiForgeryToken()<input type="hidden" name="reportId" value="@report.Id" /><label>Kết quả xem xét<textarea name="reason" minlength="10" maxlength="500" required></textarea></label><button name="dismissed" value="true" type="submit" class="ws-button ws-button-light">Không xác định vi phạm</button><button name="dismissed" value="false" type="submit" class="ws-button ws-button-light">Đã xem xét</button></form>}else{<p>@report.Resolution</p>}</article>}</section>}
+            @if(admin && !d.Withdrawn && d.Status is "APPROVED_PUBLIC" or "REJECTED_HIDDEN")
+            {
+                var hide = d.Status=="APPROVED_PUBLIC";
+                <form class="rv-panel rv-form" action="@action/Moderate" method="post">@Html.AntiForgeryToken()
+                    <h2>@(hide ? "Ẩn nội dung vi phạm" : "Khôi phục công khai")</h2>
+                    <p>Không được ẩn vì khách hàng đánh giá thấp.</p><input type="hidden" name="version" value="@d.Version" /><input type="hidden" name="revision" value="@d.LatestRevision" /><input type="hidden" name="decision" value="@(hide ? "Hide" : "Restore")" />
+                    @if(hide){<label>Loại vi phạm<select name="violation" required><option value="">Chọn loại vi phạm</option>@foreach(var violation in Enum.GetValues<ReviewViolation>()){<option value="@violation">@ReviewDisplay.Violation(violation)</option>}</select></label>}
+                    <label>Lý do cụ thể<textarea name="reason" required maxlength="440" rows="4"></textarea></label>
+                    <button class="ws-button ws-button-light" type="submit">@(hide ? "Ẩn đánh giá" : "Khôi phục đánh giá")</button>
+                </form>
+            }
+        </aside>
+    </div>
+</section>

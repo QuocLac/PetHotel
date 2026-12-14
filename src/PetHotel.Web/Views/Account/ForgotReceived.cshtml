@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Đã tiếp nhận yêu cầu";
+    ViewData["SpatialStation"] = "ForgotReceived";
+    ViewData["LoginActionInContent"] = true;
+}
+<div class="auth-shell auth-grid">
+    <section class="auth-panel auth-desk mp-surface" id="auth-desk" aria-labelledby="account-title">
+        <div class="mobile-sanctuary-strip" aria-hidden="true"><img class="mobile-strip-photo" src="/images/mypet/mypet-photo-dog-companion.jpg" alt="" width="640" height="360" /><div class="mobile-strip-copy">Một khoảng trời dành cho yêu thương</div></div>
+        <span class="success-mark" aria-hidden="true"><svg class="ph-icon" focusable="false"><use href="#ph-check" /></svg></span>
+        <h1 id="account-title">Đã tiếp nhận yêu cầu</h1>
+        <p class="receipt-copy">Nếu có thể đặt lại mật khẩu cho email bạn nhập, hướng dẫn sẽ được gửi đến hộp thư đó. Bạn có thể kiểm tra cả mục thư rác.</p>
+        <a class="ph-button" asp-action="Login">Quay lại đăng nhập</a>
+    </section>
+    <partial name="_AuthEditorial" />
+</div>

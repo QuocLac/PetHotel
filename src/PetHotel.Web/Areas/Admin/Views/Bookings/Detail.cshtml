@@ -1,0 +1,119 @@
+@model PetHotel.Infrastructure.Application.Bookings.BookingView
+@using PetHotel.Infrastructure.Application.Bookings
+@using PetHotel.Web.Models.Bookings
+@{
+    ViewData["Title"] = "Chi tiết điều phối lưu trú";
+    var rooms = ViewData["Rooms"] as IReadOnlyList<RoomChoice> ?? Array.Empty<RoomChoice>();
+    var staff = ViewData["Staff"] as IReadOnlyList<StaffChoice> ?? Array.Empty<StaffChoice>();
+    var current = staff.FirstOrDefault(member => member.UserId == Model.ResponsibleStaffUserId);
+}
+<section class="booking-page booking-operations" aria-labelledby="admin-stay-title" data-booking-page>
+    <header class="booking-page-head" data-booking-enter>
+        <a class="booking-back" href="/Admin/Bookings"><span aria-hidden="true">←</span> Điều phối lưu trú</a>
+        <h1 id="admin-stay-title">@string.Join(", ", Model.Pets)</h1>
+        <div class="booking-heading-meta"><span class="booking-pill" data-tone="@BookingDisplay.Tone(Model.Status)">@BookingDisplay.Status(Model.Status)</span><span class="booking-reference">@Model.Code</span></div>
+    </header>
+    @if (Model.Status is "CONFIRMED" or "CHECKED_IN")
+    {
+        <p><a class="booking-text-link" href="/Admin/Grooming/Hotel?bookingId=@Model.Id">Xếp Grooming cho dịch vụ trong kỳ lưu trú</a></p>
+    }
+    @if (ViewData["ActionError"] is string error)
+    {
+        <p class="booking-alert" role="alert">@error</p>
+    }
+    <div class="booking-split">
+        <div class="booking-form-stack">
+            @if (Model.Status == "PENDING")
+            {
+                <form class="booking-surface booking-form" method="post" action="/Admin/Bookings/@Model.Id/Confirm" data-booking-reveal>
+                    @Html.AntiForgeryToken()
+                    <h2>Chọn phòng và người phụ trách</h2>
+                    @if (rooms.Count == 0 || staff.Count == 0)
+                    {
+                        <p class="booking-alert" role="status">@(rooms.Count == 0 && staff.Count == 0 ? "Chưa có phòng phù hợp và chưa có nhân viên đang làm việc." : rooms.Count == 0 ? "Chưa có phòng phù hợp cho trọn lịch ở." : "Chưa có nhân viên đang làm việc để phân công.")</p>
+                    }
+                    <div class="booking-operator-fields">
+                        <label>Phòng
+                            <select name="roomId" required disabled="@(rooms.Count == 0)">
+                                <option value="">Chọn phòng</option>
+                                @foreach (var room in rooms) { <option value="@room.Id">@room.Code</option> }
+                            </select>
+                        </label>
+                        <label>Nhân viên phụ trách
+                            <select name="staffId" required disabled="@(staff.Count == 0)">
+                                <option value="">Chọn nhân viên</option>
+                                @foreach (var member in staff) { <option value="@member.UserId">@member.Name</option> }
+                            </select>
+                        </label>
+                    </div>
+                    <button class="ws-button ws-button-dark booking-button" type="submit" disabled="@(rooms.Count == 0 || staff.Count == 0)">Xác nhận &amp; phân công <span aria-hidden="true">→</span></button>
+                </form>
+                <details class="booking-quiet-details booking-danger" open="@(ViewData["RejectReason"] is string)">
+                    <summary>Từ chối yêu cầu</summary>
+                    <form class="booking-form" method="post" action="/Admin/Bookings/@Model.Id/Reject">
+                        @Html.AntiForgeryToken()
+                        <label>Lý do gửi cho khách<textarea name="reason" maxlength="500" rows="3" required>@ViewData["RejectReason"]</textarea></label>
+                        <button class="ws-button booking-button" type="submit">Gửi lý do từ chối</button>
+                    </form>
+                </details>
+            }
+            else if (Model.Status == "CONFIRMED")
+            {
+                <form class="booking-surface booking-form" method="post" action="/Admin/Bookings/@Model.Id/Reassign" data-booking-reveal>
+                    @Html.AntiForgeryToken()
+                    <h2>Người phụ trách</h2>
+                    <p>@(current?.Name ?? "Người đang phụ trách không có trong danh sách trực.")</p>
+                    <label>Chọn người thay thế
+                        <select name="staffId" required>
+                            <option value="">Chọn nhân viên</option>
+                            @foreach (var member in staff.Where(member => member.UserId != Model.ResponsibleStaffUserId))
+                            {
+                                <option value="@member.UserId">@member.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <button class="ws-button ws-button-dark booking-button" type="submit" disabled="@(!staff.Any(member => member.UserId != Model.ResponsibleStaffUserId))">Cập nhật phân công <span aria-hidden="true">→</span></button>
+                </form>
+            }
+            else
+            {
+                <section class="booking-surface booking-detail">
+                    <h2>@BookingDisplay.Status(Model.Status)</h2>
+                    @if (!string.IsNullOrWhiteSpace(Model.RejectionReason)) { <p>@Model.RejectionReason</p> }
+                </section>
+            }
+            @if (Model.Status is "CONFIRMED" or "CHECKED_IN")
+            {
+                <section class="booking-surface booking-detail">
+                    <h2>Tiếp nhận từng bé</h2>
+                    <partial name="~/Views/Shared/Components/MyPet/_BookingPetList.cshtml" model="Model" />
+                </section>
+            }
+        </div>
+        <aside class="booking-itinerary" aria-label="Tóm tắt yêu cầu" data-booking-enter>
+            @if (Model.RoomPhotoId is { } photo)
+            {
+                <figure class="booking-room-photo">
+                    <svg class="ph-icon" aria-hidden="true"><use href="#ph-home" /></svg>
+                    <img src="/RoomPhotos/@photo/full" alt="Ảnh loại phòng khách đã chọn" width="1280" height="960" loading="lazy" decoding="async" data-list-thumbnail />
+                </figure>
+            }
+            else
+            {
+                <svg class="ph-icon" aria-hidden="true"><use href="#ph-home" /></svg>
+            }
+            <h2>@(Model.RoomCode is { } code ? "Phòng " + code : "Kỳ lưu trú")</h2>
+            <dl class="booking-itinerary-facts">
+                <div><dt>Nhận bé</dt><dd>@(Model.Timing?.Start.ToString("HH:mm dd/MM/yyyy") ?? BookingDisplay.Date(Model.From))</dd></div>
+                <div><dt>Trả bé</dt><dd>@(Model.Timing?.End.ToString("HH:mm dd/MM/yyyy") ?? BookingDisplay.Date(Model.To))</dd></div>
+            </dl>
+            <a class="booking-back" href="#booking-payment">Xem thanh toán</a>
+        </aside>
+    </div>
+    @await Component.InvokeAsync("BookingPayments", new { bookingId = Model.Id, area = "Admin" })
+    @if (ViewData["BookingActions"] is PetHotel.Infrastructure.Application.Bookings.StayChangePanel stay)
+    {
+        var panel = new BookingActionPanel(stay, "Admin");
+        <partial name="~/Views/Shared/Components/MyPet/_BookingActions.cshtml" model="panel" />
+    }
+</section>

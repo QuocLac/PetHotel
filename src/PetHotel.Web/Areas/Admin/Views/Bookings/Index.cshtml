@@ -1,0 +1,75 @@
+@model PetHotel.Infrastructure.Application.Bookings.BookingListPage
+@using PetHotel.Web.Models.Bookings
+@{
+    ViewData["Title"] = "Điều phối lưu trú";
+    var attention = Model.Items.Where(item => item.PetPreviews.Any(pet => pet.NeedsIntakeAttention)).ToArray();
+    var normal = Model.Items.Except(attention).ToArray();
+    var queues = new[]
+    {
+        (Id: "attention", Title: "Cần điều phối", Items: attention),
+        (Id: "waiting", Title: "Chờ xác nhận", Items: normal.Where(item => item.Status == "PENDING").ToArray()),
+        (Id: "confirmed", Title: "Đã xác nhận", Items: normal.Where(item => item.Status == "CONFIRMED").ToArray()),
+        (Id: "received", Title: "Đang lưu trú", Items: normal.Where(item => item.Status == "CHECKED_IN").ToArray()),
+        (Id: "other", Title: "Đã xử lý khác", Items: normal.Where(item => item.Status is not ("PENDING" or "CONFIRMED" or "CHECKED_IN")).ToArray())
+    }.Where(queue => queue.Items.Length > 0).ToArray();
+}
+<section class="booking-page booking-operations" aria-labelledby="admin-stays-title" data-booking-page>
+    <header class="booking-page-head" data-booking-enter>
+        <h1 id="admin-stays-title">Điều phối lưu trú</h1>
+        <p>Xét yêu cầu, chọn phòng và giao người phụ trách.</p>
+        <div class="booking-catalog-actions"><a class="ws-button" href="/Admin/BookingChanges">Yêu cầu thay đổi dịch vụ</a><a class="ws-button" href="/Admin/Work?filter=incident">Sự cố đang mở</a><a class="ws-button" href="/Admin/Inventory/Rooms">Quản lý phòng</a></div>
+    </header>
+    <partial name="~/Views/Shared/Components/MyPet/_BookingListFilters.cshtml" model="Model" />
+    @if (Model.Error is null && Model.Items.Count == 0)
+    {
+        <div class="booking-empty">
+            <h2>@(Model.Query.HasFilters ? "Không tìm thấy kỳ lưu trú phù hợp" : "Chưa có yêu cầu lưu trú")</h2>
+            @if (Model.Query.HasFilters)
+            {
+                <a class="ws-button" href="/Admin/Bookings">Xem tất cả yêu cầu</a>
+            }
+        </div>
+    }
+    @if (queues.Length > 1)
+    {
+        <nav class="booking-queue-nav" aria-label="Nhóm yêu cầu trên trang này">
+            @foreach (var queue in queues)
+            {
+                <a href="#@queue.Id">@queue.Title <strong>@queue.Items.Length</strong></a>
+            }
+        </nav>
+    }
+    @foreach (var queue in queues)
+    {
+        <section class="booking-section" id="@queue.Id" aria-labelledby="@(queue.Id + "-title")">
+            <header class="booking-section-head" data-booking-reveal><h2 id="@(queue.Id + "-title")">@queue.Title</h2></header>
+            <div class="booking-list">
+                @foreach (var booking in queue.Items)
+                {
+                    <article class="booking-list-row" data-booking-reveal>
+                        <span class="booking-list-room-photo mp-list-thumbnail">
+                            <span class="mp-list-thumbnail-fallback" aria-hidden="true"><svg class="ph-icon"><use href="#ph-home" /></svg></span>
+                            @if (booking.RoomPhotoId is { } photo)
+                            {
+                                <img src="/RoomPhotos/@photo/thumb" alt="Ảnh loại phòng đã chọn" width="256" height="256" loading="lazy" decoding="async" data-list-thumbnail />
+                            }
+                        </span>
+                        <div class="booking-list-main">
+                            <h3><a href="/Admin/Bookings/@booking.Id">@string.Join(", ", booking.Pets)</a></h3>
+                            <p>@(booking.Timing is { } timing ? $"{timing.Start:HH:mm dd/MM/yyyy} – {timing.End:HH:mm dd/MM/yyyy}"
+                                : $"{BookingDisplay.Date(booking.From)} – {BookingDisplay.Date(booking.To)}") · @booking.Code</p>
+                            <partial name="~/Views/Shared/StayCare/_JourneyLink.cshtml" model='(booking, "Admin")' />
+                        </div>
+                        <div class="booking-list-meta">
+                            <strong>@BookingDisplay.Money(booking.Amount)</strong>
+                            <span>@BookingDisplay.Status(booking.Status)@(booking.RoomCode is { } room ? " · Phòng " + room : "")</span>
+                            <span>@BookingDisplay.Payment(booking.PaymentStatus)</span>
+                        </div>
+                        <a class="ws-button" href="/Admin/Bookings/@booking.Id">@(booking.Status == "PENDING" ? "Xét yêu cầu" : "Xem chi tiết") <span aria-hidden="true">→</span></a>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+    <partial name="~/Views/Shared/Components/MyPet/_BookingListPagination.cshtml" model="Model" />
+</section>

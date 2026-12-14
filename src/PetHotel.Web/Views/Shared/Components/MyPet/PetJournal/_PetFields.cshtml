@@ -1,0 +1,19 @@
+@using PetHotel.Infrastructure.Application.Pets
+@model PetHotel.Web.Areas.Customer.Models.Pets.PetForm
+@{ var contacts = ViewData["PetContacts"] as IReadOnlyList<ContactData> ?? Array.Empty<ContactData>(); }
+<fieldset class="pet-fieldset"><legend>Thông tin của bé</legend>
+    <div class="pet-form-grid">
+        <div class="field"><label asp-for="Name">Tên của bé <span aria-hidden="true">*</span></label><input class="ph-input" asp-for="Name" maxlength="100" autocomplete="off" required /><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="Species">Loài <span aria-hidden="true">*</span></label><select class="ph-input" asp-for="Species" required><option value="">Chọn loài</option><option value="DOG">Chó</option><option value="CAT">Mèo</option></select><span asp-validation-for="Species"></span></div>
+        <div class="field"><label asp-for="Sex">Giới tính <span aria-hidden="true">*</span></label><select class="ph-input" asp-for="Sex" required><option value="">Chọn giới tính</option><option value="MALE">Đực</option><option value="FEMALE">Cái</option><option value="UNKNOWN">Chưa rõ</option></select><span asp-validation-for="Sex"></span></div>
+        <div class="field"><label asp-for="WeightKg">Cân nặng (kg) <span aria-hidden="true">*</span></label><input class="ph-input" asp-for="WeightKg" type="number" min="0.01" max="150" step="0.01" required /><span asp-validation-for="WeightKg"></span></div>
+        <div class="field"><label asp-for="Breed">Giống</label><input class="ph-input" asp-for="Breed" maxlength="100" /><span asp-validation-for="Breed"></span></div>
+        <div class="field"><label asp-for="IsNeutered">Triệt sản</label><select class="ph-input" asp-for="IsNeutered"><option value="">Chưa rõ</option><option value="true">Đã triệt sản</option><option value="false">Chưa triệt sản</option></select></div>
+        <div class="field"><label asp-for="BirthDate">Ngày sinh</label><input class="ph-input" asp-for="BirthDate" type="date" aria-describedby="pet-age-help" /><span asp-validation-for="BirthDate"></span></div>
+        <div class="field"><label asp-for="EstimatedAgeMonths">Hoặc tuổi ước tính (tháng)</label><input class="ph-input" asp-for="EstimatedAgeMonths" type="number" min="0" step="1" aria-describedby="pet-age-help" /><span asp-validation-for="EstimatedAgeMonths"></span></div>
+        <p id="pet-age-help" class="pet-field-help">Chọn ngày sinh hoặc tuổi ước tính tại thời điểm cập nhật. Không cần điền cả hai.</p>
+        <div class="field"><label asp-for="CoatColor">Màu lông</label><input class="ph-input" asp-for="CoatColor" maxlength="80" /><span asp-validation-for="CoatColor"></span></div>
+        <div class="field"><label asp-for="MicrochipNumber">Số microchip (nếu có)</label><input class="ph-input" asp-for="MicrochipNumber" maxlength="50" /><span asp-validation-for="MicrochipNumber"></span></div>
+        <div class="field pet-field-wide"><label asp-for="PreferredContactId">Người liên hệ ưu tiên</label><select class="ph-input" asp-for="PreferredContactId" aria-describedby="pet-preference-help"><option value="">Chưa chọn người liên hệ</option>@foreach (var contact in contacts.Where(c => c.IsActive)) { <option value="@contact.Id">@contact.FullName — @contact.Relationship</option> }</select><span asp-validation-for="PreferredContactId"></span><p id="pet-preference-help">Bạn có thể bổ sung người liên hệ sau khi lưu hồ sơ của bé.</p></div>
+    </div>
+</fieldset>

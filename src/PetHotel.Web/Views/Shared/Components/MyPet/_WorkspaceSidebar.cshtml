@@ -1,0 +1,17 @@
+@using PetHotel.Web.Navigation
+@{
+ var role=WorkspaceNavigation.Role(User);
+ var sections=WorkspaceNavigation.Sections(role);
+}
+<button class="ws-sidebar-edge" type="button" data-sidebar-toggle aria-label="Ẩn hoặc hiện danh mục chức năng" title="Danh mục chức năng" aria-controls="workspace-sidebar" aria-expanded="true" hidden><svg class="ph-icon" aria-hidden="true"><use href="#ph-menu-toggle"/></svg><span class="ws-edge-label">Danh mục</span></button>
+<button type="button" class="ws-sidebar-scrim" data-sidebar-close aria-label="Đóng danh mục chức năng" hidden></button>
+<aside class="ws-sidebar" id="workspace-sidebar" aria-label="Danh mục dành cho @WorkspaceNavigation.Label(role).ToLowerInvariant()">
+ <div class="ws-sidebar-heading"><div><strong>@(role=="CUSTOMER"?"Cùng bé mỗi ngày":role=="STAFF"?"Một ngày chăm sóc":"Điều hành MyPet")</strong><span>@WorkspaceNavigation.Label(role)</span></div><button type="button" class="ws-icon-button ws-sidebar-close" data-sidebar-close aria-label="Đóng danh mục chức năng" hidden><svg class="ph-icon" aria-hidden="true"><use href="#ph-close"/></svg></button></div>
+ <nav aria-label="Chức năng @WorkspaceNavigation.Label(role).ToLowerInvariant()">
+ @foreach(var group in sections)
+ {
+  <partial name="~/Views/Shared/Components/MyPet/_WorkspaceSidebarSection.cshtml" model="group" />
+ }
+ </nav>
+ <div class="ws-sidebar-foot"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg><p>Mỗi bé một niềm thương.<br/><strong>Mỗi ngày thêm an tâm.</strong></p><a href="/Workspace/Search" class="ws-subtle-link">Tìm trong MyPet</a></div>
+</aside>

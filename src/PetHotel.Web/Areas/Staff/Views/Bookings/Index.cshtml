@@ -1,0 +1,65 @@
+@model PetHotel.Infrastructure.Application.Bookings.BookingListPage
+@using PetHotel.Web.Models.Bookings
+@{
+    ViewData["Title"] = "Ca lưu trú được giao";
+    var arrivals = Model.Items.GroupBy(stay => stay.From);
+}
+<section class="booking-page booking-operations" aria-labelledby="staff-stays-title" data-booking-page>
+    <header class="booking-page-head" data-booking-enter>
+        <h1 id="staff-stays-title">Ca lưu trú được giao</h1>
+        <p>Xem ngày đến, phòng và các bé được giao cho bạn.</p>
+        <div class="booking-catalog-actions"><a class="ws-button ws-button-dark" href="/Staff/Work">Công việc ưu tiên</a><a class="ws-button" href="/Staff/Rooms">Phòng và khu vực</a></div>
+    </header>
+    <partial name="~/Views/Shared/Components/MyPet/_BookingListFilters.cshtml" model="Model" />
+    @if (Model.Error is null && Model.Items.Count == 0)
+    {
+        <div class="booking-empty">
+            <svg class="ph-icon" aria-hidden="true"><use href="#ph-paw" /></svg>
+            <h2>@(Model.Query.HasFilters ? "Không tìm thấy ca lưu trú phù hợp" : "Bạn chưa có ca lưu trú")</h2>
+            @if (Model.Query.HasFilters)
+            {
+                <a class="ws-button" href="/Staff/Bookings">Xem tất cả ca được giao</a>
+            }
+            else
+            {
+                <p>Phân công mới sẽ xuất hiện ở đây.</p>
+            }
+        </div>
+    }
+    @foreach (var day in arrivals)
+    {
+        <section class="booking-section" aria-label="Ngày @BookingDisplay.Date(day.Key)">
+            <header class="booking-section-head" data-booking-reveal><h2>Bé đến ngày @BookingDisplay.Date(day.Key)</h2></header>
+            <div class="booking-list">
+                @foreach (var booking in day)
+                {
+                    var portrait = BookingDisplay.Portrait(booking.PetPreviews.FirstOrDefault(pet => pet.PhotoId.HasValue), booking.Id, true);
+                    <article class="booking-list-row booking-staff-row" data-booking-reveal>
+                        <partial name="~/Views/Shared/Components/MyPet/_BookingPortrait.cshtml" model="portrait" />
+                        <div class="booking-list-main">
+                            <h3><a href="/Staff/Bookings/@booking.Id">@string.Join(", ", booking.Pets)</a></h3>
+                            @if (booking.Timing is { } timing)
+                            {
+                                <p>Nhận @timing.Start.ToString("HH:mm") · Trả @timing.End.ToString("HH:mm dd/MM/yyyy")</p>
+                            }
+                            else
+                            {
+                                <p>Ngày trả @BookingDisplay.Date(booking.To)</p>
+                            }
+                            <p>@booking.PetPreviews.Count(pet => pet.StayItemStatus == "CHECKED_IN")/@booking.PetPreviews.Count bé đã tiếp nhận</p>
+                            <p>@booking.Code</p>
+                            <partial name="~/Views/Shared/StayCare/_JourneyLink.cshtml" model='(booking, "Staff")' />
+                        </div>
+                        <div class="booking-list-meta">
+                            <span class="booking-pill" data-tone="@BookingDisplay.Tone(booking.Status)">@BookingDisplay.Status(booking.Status)</span>
+                            <span>@(booking.RoomCode is { } room ? "Phòng " + room : "Phòng chưa có mã")</span>
+                            <span>@BookingDisplay.Payment(booking.PaymentStatus)</span>
+                        </div>
+                        <a class="ws-button" href="/Staff/Bookings/@booking.Id" aria-label="Xem ca lưu trú của @string.Join(", ", booking.Pets)">Xem chi tiết <span aria-hidden="true">→</span></a>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+    <partial name="~/Views/Shared/Components/MyPet/_BookingListPagination.cshtml" model="Model" />
+</section>

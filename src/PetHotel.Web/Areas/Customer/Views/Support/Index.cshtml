@@ -1,0 +1,3 @@
+@model PetHotel.Web.Models.Support.SupportScreen
+@{ ViewData["Title"] = "Yêu cầu hỗ trợ của tôi"; }
+<section class="sp-workspace sp-service-center"><header class="sp-heading sp-service-hero"><div><span class="sp-eyebrow">TRUNG TÂM HỖ TRỢ CÁ NHÂN</span><h1>Hội thoại &amp; yêu cầu hỗ trợ</h1><p>Theo dõi phản hồi từ MyPet, tiếp tục trao đổi hoặc gửi yêu cầu mới.</p><span class="sp-result-count">@(Model.Page?.Total ?? 0) yêu cầu phù hợp bộ lọc</span></div><div class="sp-service-actions"><a class="ws-button ws-button-dark" href="/Contact" data-open-support>Trò chuyện với nhân viên</a><a class="ws-button ws-button-light" href="/Help">Hướng dẫn sử dụng</a></div></header><partial name="~/Views/Shared/Components/MyPet/Support/_QueueRows.cshtml" model="Model" /></section>

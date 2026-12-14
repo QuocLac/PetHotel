@@ -1,0 +1,73 @@
+@model PetHotel.Infrastructure.Application.Payments.TransferQueue
+@using PetHotel.Web.Models.Bookings
+@using PetHotel.Web.Models.Payments
+@{ ViewData["Title"] = "Chuyển khoản lưu trú"; }
+<section class="booking-page payment-queue" aria-labelledby="payment-queue-title">
+    <header class="booking-page-head">
+        <a class="booking-back" href="/Admin/Bookings"><span aria-hidden="true">←</span> Danh sách lưu trú</a>
+        <h1 id="payment-queue-title">Chuyển khoản lưu trú</h1>
+        <p>Chỉ xử lý chuyển khoản thủ công. Kiểm tra mã giao dịch và số tiền trên sao kê trước khi xác nhận khoản đã vào tài khoản.</p>
+    </header>
+    <partial name="~/Views/Shared/Components/BookingPayments/_Message.cshtml" />
+    <nav class="payment-actions" aria-label="Kênh thanh toán"><a href="/Admin/Finance">Quản lý thanh toán</a><a href="/Admin/OnlinePayments">Thanh toán trực tuyến</a><a href="/Admin/Grooming/Transfers">Chuyển khoản Spa</a></nav>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="booking-surface payment-panel">Trang này không có chuyển khoản đang chờ.</p>
+    }
+    <div class="payment-queue-grid">
+        @foreach (var transfer in Model.Items)
+        {
+            var entry = transfer.Entry;
+            var reviewUrl = $"/Admin/Payments/{transfer.BookingId}/{entry.Id}/Review";
+            <article class="booking-surface payment-panel">
+                <header class="payment-panel-head">
+                    <div>
+                        <a class="booking-back" href="/Admin/Bookings/@transfer.BookingId#booking-payment">@transfer.BookingCode <span aria-hidden="true">↗</span></a>
+                        <h2>@transfer.CustomerName</h2>
+                    </div>
+                    <strong class="payment-queue-amount">@BookingDisplay.Money(entry.Amount)</strong>
+                </header>
+                <dl class="payment-transfer-facts">
+                    <div><dt>Mã giao dịch ngân hàng</dt><dd class="payment-code">@entry.Reference</dd></div>
+                    <div><dt>Khoản thanh toán</dt><dd>@PaymentDisplay.Purpose(entry.Purpose)</dd></div>
+                    <div><dt>Thời điểm khai báo</dt><dd>@PaymentDisplay.Time(entry.CreatedAtUtc)</dd></div>
+                </dl>
+                <div class="payment-actions">
+                    <details>
+                        <summary>Xác nhận tiền đã vào</summary>
+                        <form class="booking-form payment-form" method="post" action="@reviewUrl">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="decision" value="approve" />
+                            <label class="payment-checkbox"><input name="statementMatched" type="checkbox" value="true" required /> Sao kê khớp mã giao dịch và số tiền</label>
+                            <button type="submit" class="ws-button ws-button-dark booking-button">Xác nhận đã thu</button>
+                        </form>
+                    </details>
+                    <details>
+                        <summary>Từ chối giao dịch</summary>
+                        <form class="booking-form payment-form" method="post" action="@reviewUrl">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="decision" value="reject" />
+                            <label for="reason-@entry.Id">Lý do hiển thị trong lịch sử booking</label>
+                            <textarea id="reason-@entry.Id" name="reason" maxlength="300" required rows="2"></textarea>
+                            <button type="submit" class="ws-button booking-button">Từ chối</button>
+                        </form>
+                    </details>
+                </div>
+            </article>
+        }
+    </div>
+    @if (Model.Page > 1 || Model.HasNext)
+    {
+        <nav class="payment-pagination" aria-label="Các trang đối soát">
+            @if (Model.Page > 1)
+            {
+                <a class="booking-back" href="/Admin/Payments?page=@(Model.Page - 1)">← Trang trước</a>
+            }
+            <span>Trang @Model.Page</span>
+            @if (Model.HasNext)
+            {
+                <a class="booking-back" href="/Admin/Payments?page=@(Model.Page + 1)">Trang sau →</a>
+            }
+        </nav>
+    }
+</section>

@@ -1,0 +1,8 @@
+@if (TempData["PaymentSuccess"] is string success)
+{
+    <p class="payment-message" role="status">@success</p>
+}
+@if (TempData["PaymentError"] is string error)
+{
+    <p class="payment-message payment-error" role="alert">@error</p>
+}

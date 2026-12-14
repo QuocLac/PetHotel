@@ -1,0 +1,151 @@
+@model GroomingSettings
+@{
+    ViewData["Title"] = "Cấu hình Spa & Grooming";
+    var day = GroomingDisplay.Day(Model.Date);
+}
+<section class="groom-page groom-settings">
+    <header class="groom-page-head">
+        <a class="groom-back" href="/Admin/Grooming">Điều phối Grooming</a>
+        <h1>Danh mục và ca làm</h1>
+        <p>Cấu hình bảng giá, năng lực groomer và thời gian có thể đặt.</p>
+    </header>
+    @if (ViewData["GroomingError"] is string error) { <p class="groom-alert" role="alert">@error</p> }
+    @if (TempData["GroomingNotice"] is string notice) { <p class="groom-notice" role="status">@notice</p> }
+    <nav class="groom-toolbar" aria-label="Mục cấu hình">
+        <a href="#categories">Danh mục</a><a href="#services">Dịch vụ &amp; giá</a><a href="#team">Năng lực</a><a href="#shifts">Ca làm</a>
+    </nav>
+    <section class="groom-panel" id="categories">
+        <h2>Danh mục</h2>
+        <form action="/Admin/Grooming/Settings/Category" method="post" class="groom-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="active" value="true">
+            <label>Tên danh mục mới <input name="name" required maxlength="100"></label>
+            <button type="submit" class="groom-button">Tạo danh mục</button>
+        </form>
+        @foreach (var category in Model.Categories)
+        {
+            <form action="/Admin/Grooming/Settings/Category" method="post" class="groom-inline groom-settings-row">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@category.Id">
+                <label>Tên danh mục <input name="name" required maxlength="100" value="@category.Name"></label>
+                <label class="groom-check"><input type="checkbox" name="active" value="true" checked="@category.IsActive"> Đang mở</label>
+                <button type="submit" class="groom-secondary">Lưu danh mục</button>
+            </form>
+        }
+    </section>
+    <section class="groom-panel" id="services">
+        <h2>Dịch vụ, gói và bảng giá</h2>
+        @if (Model.Categories.Count == 0)
+        {
+            <p class="groom-empty">Tạo danh mục trước khi thêm dịch vụ.</p>
+        }
+        else
+        {
+            <details class="groom-subdetails">
+                <summary>Thêm dịch vụ hoặc gói</summary>
+                <partial name="~/Areas/Admin/Views/GroomingSettings/_OfferForm.cshtml" model="new GroomingOfferEditor(Model, null)" />
+            </details>
+        }
+        @foreach (var service in Model.Services)
+        {
+            <details class="groom-settings-offer">
+                <summary><strong>@service.Name</strong> <small>@(service.IsPackage ? "Gói" : "Dịch vụ lẻ") · @(service.IsActive ? "Đang mở" : "Đã ẩn") · @service.Rates.Count(r => r.IsActive) mức giá</small></summary>
+                <partial name="~/Areas/Admin/Views/GroomingSettings/_OfferForm.cshtml" model="new GroomingOfferEditor(Model, service)" />
+                <h3>Bảng giá · @service.Name</h3>
+                <p>Giá áp dụng từ mức cân dưới đến sát mức trần. Bỏ trống mức trần khi không giới hạn.</p>
+                @foreach (var rate in service.Rates.Where(r => r.IsActive).OrderBy(r => r.Species).ThenBy(r => r.Coat).ThenBy(r => r.FromKg))
+                {
+                    <details class="groom-subdetails">
+                        <summary>@GroomingDisplay.Species(rate.Species) · @GroomingDisplay.Coat(rate.Coat) · @rate.FromKg–@(rate.UnderKg?.ToString() ?? "∞") kg · @GroomingDisplay.Money(rate.Price)</summary>
+                        <partial name="~/Areas/Admin/Views/GroomingSettings/_RateForm.cshtml" model="new GroomingRateEditor(service.Id, rate)" />
+                        <form action="/Admin/Grooming/Settings/RetireRate" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@rate.Id">
+                            <button type="submit" class="groom-secondary">Ngừng áp dụng mức giá</button>
+                        </form>
+                    </details>
+                }
+                <details class="groom-subdetails">
+                    <summary>Thêm mức giá</summary>
+                    <partial name="~/Areas/Admin/Views/GroomingSettings/_RateForm.cshtml" model="new GroomingRateEditor(service.Id, null)" />
+                </details>
+            </details>
+        }
+    </section>
+    <section class="groom-panel" id="team">
+        <h2>Năng lực groomer</h2>
+        @if (Model.Staff.Count == 0 || Model.Services.Count == 0)
+        {
+            <p class="groom-empty">Cần có tài khoản Staff đang làm việc và dịch vụ để phân năng lực.</p>
+        }
+        else
+        {
+            <form action="/Admin/Grooming/Settings/Capability" method="post" class="groom-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="enabled" value="true"><input type="hidden" name="date" value="@day">
+                <label>Groomer <select name="staffId" required>
+                    <option value="">Chọn groomer</option>
+                    @foreach (var staff in Model.Staff) { <option value="@staff.UserId">@staff.Name</option> }
+                </select></label>
+                <label>Dịch vụ <select name="serviceId" required>
+                    <option value="">Chọn dịch vụ</option>
+                    @foreach (var service in Model.Services.Where(s => s.IsActive)) { <option value="@service.Id">@service.Name</option> }
+                </select></label>
+                <button type="submit" class="groom-button">Gán năng lực</button>
+            </form>
+            @foreach (var staff in Model.Staff)
+            {
+                <h3>@staff.Name</h3>
+                <div class="groom-actions">
+                    @foreach (var capability in Model.Capabilities.Where(c => c.StaffUserId == staff.UserId))
+                    {
+                        var name = Model.Services.Single(s => s.Id == capability.ServiceId).Name;
+                        <form action="/Admin/Grooming/Settings/Capability" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="staffId" value="@staff.UserId"><input type="hidden" name="serviceId" value="@capability.ServiceId">
+                            <input type="hidden" name="date" value="@day">
+                            <button class="groom-secondary" type="submit" aria-label="Gỡ năng lực @name cho @staff.Name">@name <span aria-hidden="true">×</span></button>
+                        </form>
+                    }
+                </div>
+            }
+        }
+    </section>
+    <section class="groom-panel" id="shifts">
+        <h2>Giờ làm và khoảng nghỉ</h2>
+        <form action="/Admin/Grooming/Settings#shifts" method="get" class="groom-inline">
+            <label>Ngày <input type="date" name="date" value="@day" required></label>
+            <button class="groom-secondary" type="submit">Xem ca ngày này</button>
+        </form>
+        @if (Model.Shifts.Count == 0) { <p class="groom-empty">Chưa có ca làm trong ngày này.</p> }
+        @foreach (var shift in Model.Shifts)
+        {
+            <form action="/Admin/Grooming/Settings/RemoveShift" method="post" class="groom-inline groom-settings-row">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@shift.Id"><input type="hidden" name="date" value="@day">
+                <span><strong>@(Model.Staff.SingleOrDefault(x => x.UserId == shift.StaffUserId)?.Name ?? "Staff đã ngừng hoạt động")</strong>
+                    · @GroomingDisplay.Time(shift.StartsAtUtc)–@GroomingDisplay.Time(shift.EndsAtUtc) · @(shift.IsUnavailable ? "Không khả dụng" : "Giờ làm")</span>
+                @if (shift.Note is not null) { <span>@shift.Note</span> }
+                <button class="groom-secondary" type="submit">Bỏ khoảng giờ</button>
+            </form>
+        }
+        @if (Model.Staff.Count > 0)
+        {
+            <form action="/Admin/Grooming/Settings/Shift" method="post" class="groom-form groom-short">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="date" value="@day">
+                <div class="groom-fields">
+                    <label>Groomer <select name="staffId" required>
+                        <option value="">Chọn groomer</option>
+                        @foreach (var staff in Model.Staff) { <option value="@staff.UserId">@staff.Name</option> }
+                    </select></label>
+                    <label>Loại thời gian <select name="unavailable"><option value="false">Giờ làm việc</option><option value="true">Nghỉ / không khả dụng</option></select></label>
+                    <label>Bắt đầu <input type="time" name="start" required></label>
+                    <label>Kết thúc <input type="time" name="end" required></label>
+                </div>
+                <label>Ghi chú (nếu cần) <input name="note" maxlength="200"></label>
+                <button type="submit" class="groom-button">Thêm khoảng giờ</button>
+            </form>
+        }
+    </section>
+</section>

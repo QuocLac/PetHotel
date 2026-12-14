@@ -1,0 +1,9 @@
+@{ ViewData["Title"] = "Mây, trợ lý MyPet"; }
+<div class="mp-journey" data-assistant-root data-assistant-context="general">
+    <section class="mp-assistant mp-assistant-page mp-journey-content" aria-labelledby="assistant-title">
+        <h1 id="assistant-title">Hỏi Mây</h1>
+        <p>Hỏi về đặt phòng cho bé, lịch Spa, giá và chính sách của MyPet.</p>
+        <partial name="~/Views/Shared/Components/MyPet/_AssistantConversation.cshtml" />
+    </section>
+    <partial name="~/Views/Shared/Components/MyPet/_JourneyArtwork.cshtml" model='"assistant"' />
+</div>

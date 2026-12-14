@@ -1,0 +1,8 @@
+@model PetHotel.Infrastructure.Domain.Pet
+@{
+    var photos = ViewData["PetPortraits"] as IReadOnlyDictionary<Guid, Guid>;
+    var portrait = photos is not null && photos.TryGetValue(Model.Id, out var photoId)
+        ? $"/Customer/Pets/{Model.Id}/Photos/{photoId}?size=thumb"
+        : string.Empty;
+}
+<partial name="~/Views/Shared/Components/MyPet/_BookingPortrait.cshtml" model="portrait" />

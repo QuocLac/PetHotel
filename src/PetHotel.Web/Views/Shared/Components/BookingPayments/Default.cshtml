@@ -1,0 +1,232 @@
+@model PetHotel.Web.Models.Payments.BookingPaymentsPanel
+@using PetHotel.Infrastructure.Application.Payments
+@using PetHotel.Web.Models.Bookings
+@using PetHotel.Web.Models.Payments
+@inject PetHotel.Infrastructure.Persistence.Payments.SqlVnPaySandboxPayments OnlinePayments
+@{
+    var payment = Model.Payment;
+    var balance = payment.HasOnlineSettlementHold ? payment.Balance : Model.Balance;
+    var action = $"/{Model.Area}/Bookings/{payment.BookingId}/Payments";
+    var bookingPath = $"/{Model.Area}/Bookings/{payment.BookingId}";
+    var customer = Model.Area == "Customer";
+    var staging = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Staging", StringComparison.OrdinalIgnoreCase);
+    var cancelled = payment.BookingStatus == "CANCELLED";
+    var confirmed = payment.BookingStatus == "CONFIRMED";
+    var depositStage = balance.DepositOutstanding > 0 && (confirmed || payment.DepositOnly);
+    var excess = payment.IsPayable ? balance.Overpaid : 0;
+    var depositHeading = balance.DepositUnderReview == balance.DepositOutstanding ? "Cọc chờ đối soát" : customer ? "Cọc cần thanh toán" : "Cọc cần thu";
+    var amount = payment.DepositOnly ? balance.AvailableDeposit : balance.Available;
+    var transferAmount = depositStage && balance.AvailableDeposit > 0 ? balance.AvailableDeposit : amount;
+    var hasActions = amount > 0 && (payment.CanRecordCash || payment.CanReportTransfer);
+}
+<section id="booking-payment" class="booking-surface payment-panel" aria-labelledby="payment-title" data-assistant-step="payment">
+    <header class="payment-panel-head">
+        <h2 id="payment-title">@(Model.Area == "Staff" ? "Quyết toán lưu trú" : "Chi phí và thanh toán")</h2>
+        @if (Model.Area == "Admin")
+        {
+            <a class="booking-back" href="/Admin/OnlinePayments">Thanh toán trực tuyến →</a>
+        }
+    </header>
+    <partial name="~/Views/Shared/Components/BookingPayments/_Message.cshtml" />
+    @if (payment.HasOnlineSettlementHold)
+    {
+        <p class="booking-alert" role="status">Đang cập nhật thanh toán. Vui lòng không thanh toán lại.</p>
+    }
+    @if (payment.BookingStatus is not null)
+    {
+        var journey = PaymentJourney.For(Model);
+        <partial name="~/Views/Shared/Components/BookingPayments/_Journey.cshtml" model="journey" />
+    }
+    <div class="payment-statement">
+        <div class="payment-statement-amount">
+            <span>@(cancelled ? "Đã thực nhận sau hoàn" : !payment.IsPayable ? "Tổng dự kiến" : excess > 0 ? "Thu dư cần xử lý" :
+                depositStage ? depositHeading : customer ? "Còn phải trả" : "Còn phải thu")</span>
+            <strong>@BookingDisplay.Money(cancelled ? balance.NetReceived : !payment.IsPayable ? balance.Total :
+                excess > 0 ? excess : !depositStage ? balance.Outstanding :
+                balance.AvailableDeposit == 0 ? balance.DepositUnderReview : balance.AvailableDeposit)</strong>
+        </div>
+        @if (payment.IsPayable)
+        {
+            <dl>
+                <div><dt>Tổng chi phí</dt><dd>@BookingDisplay.Money(balance.Total)</dd></div>
+                <div><dt>Đã xác nhận thanh toán</dt><dd>@BookingDisplay.Money(balance.Received)</dd></div>
+                @if (depositStage)
+                {
+                    <div><dt>Còn lại sau khi đủ cọc</dt><dd>@BookingDisplay.Money(balance.BalanceAfterDeposit)</dd></div>
+                }
+                @if (balance.Refunded > 0)
+                {
+                    <div><dt>Đã hoàn</dt><dd>@BookingDisplay.Money(balance.Refunded)</dd></div>
+                }
+                @if (balance.Pending > 0)
+                {
+                    <div><dt>Chờ đối soát</dt><dd>@BookingDisplay.Money(balance.Pending)</dd></div>
+                }
+            </dl>
+        }
+    </div>
+    @if (cancelled)
+    {
+        <p class="payment-note">Đặt chỗ đã hủy. <a href="#booking-actions">Xem kết quả yêu cầu và tình trạng khoản hoàn</a>.</p>
+    }
+    @if (Model.Charges.Count > 0)
+    {
+        <details class="payment-history" open="@customer">
+            <summary>@(cancelled ? "Bảng kê trước khi hủy" : customer ? "Bảng kê chi tiết" : "Xem cách tính chi phí")</summary>
+            <ul class="payment-history-list">
+                @foreach (var line in Model.Charges)
+                {
+                    var nightly = !line.IsTimed && line.Type is "ROOM_BASE" or "ROOM_SHARED_PET";
+                    var label = line.Type switch
+                    {
+                        "ROOM_BASE" => "Giá phòng",
+                        "ROOM_SHARED_PET" => "Phần ở chung",
+                        _ => line.Name
+                    };
+                    <li>
+                        <div>
+                            <strong>@label@(line.Pet is null ? "" : $" · {line.Pet}")</strong>
+                            @if (line.Type == "PROMO_DISCOUNT" && payment.BookingStatus == "PENDING")
+                            {
+                                <p class="payment-note">Chờ MyPet xác nhận cùng đơn.</p>
+                            }
+                            @if (line.Type != "PROMO_DISCOUNT")
+                            {
+                                <p class="payment-note">@line.Quantity.ToString("0.##", BookingDisplay.Culture)@(nightly ? " đêm" : "") × @BookingDisplay.Money(line.UnitAmount)@(nightly ? "/đêm" : "")</p>
+                            }
+                        </div>
+                        <strong>@BookingDisplay.Money(line.Total)</strong>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+    @if (payment.IsPayable && balance.DepositOutstanding > 0)
+    {
+        <p class="payment-note">MyPet ghi nhận đủ cọc trước khi tiếp nhận bé. Cọc được trừ vào tổng phí.
+            @if (balance.DepositUnderReview > 0)
+            {
+                <span>@BookingDisplay.Money(balance.DepositUnderReview) trong khoản cọc đang chờ đối soát.</span>
+            }
+            @if (payment.DepositDueAtUtc is { } due)
+            {
+                <span>Hạn theo đơn @PaymentDisplay.Time(due).</span>
+            }
+        </p>
+    }
+    @if (payment.IsRefundInProgress)
+    {
+        <p class="booking-alert">Đang xử lý hồ sơ hoàn tiền. Hãy đối chiếu trước khi thu thêm.</p>
+    }
+    else if (excess > 0)
+    {
+        <p class="booking-alert">Khoản thực nhận sau hoàn cao hơn tổng chi phí. MyPet cần xử lý phần chênh lệch trước khi chốt quyết toán.</p>
+    }
+    @if (payment.HasUnresolvedServices)
+    {
+        <p class="payment-note">Phần còn lại được quyết toán sau khi MyPet cập nhật kết quả dịch vụ đã đặt.</p>
+    }
+    @if (customer && payment.IsPayable && !payment.IsRefundInProgress)
+    {
+        @if (amount > 0 && OnlinePayments.CanOpenCheckout && (!payment.HasOnlineSettlementHold || Model.PendingOnline is not null))
+        {
+            var purpose = depositStage ? "DEPOSIT" : "BALANCE";
+            var available = depositStage ? balance.AvailableDeposit : payment.DepositOnly ? 0 : balance.Available;
+            @if (available >= 5000)
+            {
+                <section id="booking-checkout" class="mp-checkout-method" aria-labelledby="booking-checkout-title">
+                    <div><h3 id="booking-checkout-title">@(depositStage ? "Thanh toán tiền cọc" : "Thanh toán số tiền còn lại")</h3>
+                        <p><strong>@BookingDisplay.Money(available)</strong> · Kết quả thanh toán sẽ được cập nhật tại đơn này.</p></div>
+                    <partial name="~/Views/Shared/OnlinePayments/_Start.cshtml" model='@(new SandboxPaymentOffer(payment.BookingId, purpose, Model.PendingOnline is not null))' />
+                </section>
+            }
+        }
+        @if (!payment.HasOnlineSettlementHold && amount > 0 && (!OnlinePayments.CanOpenCheckout || Model.PendingOnline is null && balance.Received == payment.Balance.Received))
+        {
+            <p class="payment-note">Bạn có thể thanh toán tại quầy MyPet.</p>
+        }
+    }
+    @if (!staging && customer && payment.CanReportTransfer && amount > 0 && (Model.TransferDestination is not null || !OnlinePayments.CanOpenCheckout))
+    {
+        <section class="mp-bank-transfer" aria-labelledby="booking-transfer-title">
+            <h3 id="booking-transfer-title">Chuyển khoản ngân hàng</h3>
+            @if (Model.TransferDestination is { } destination)
+            {
+                <partial name="~/Views/Shared/OnlinePayments/_BankTransferInstructions.cshtml" model="new BankTransferInstructions(destination, transferAmount, payment.BookingCode)" />
+            }
+            else
+            {
+                <p class="mp-bank-note">Hãy <a href="/Contact">liên hệ MyPet</a> để nhận thông tin tài khoản trước khi chuyển.</p>
+            }
+            <partial name="~/Views/Shared/Components/BookingPayments/_Record.cshtml" model="new PaymentForm(action, ReceiptMethod.Transfer, balance, payment.DepositOnly, depositStage)" />
+        </section>
+    }
+    @if (hasActions)
+    {
+        <div class="payment-actions">
+            @if (payment.CanRecordCash)
+            {
+                <partial name="~/Views/Shared/Components/BookingPayments/_Record.cshtml" model="new PaymentForm(action, ReceiptMethod.Cash, balance, payment.DepositOnly, depositStage)" />
+            }
+            @if (!customer && payment.CanReportTransfer)
+            {
+                <partial name="~/Views/Shared/Components/BookingPayments/_Record.cshtml" model="new PaymentForm(action, ReceiptMethod.Transfer, balance, payment.DepositOnly, depositStage)" />
+            }
+        </div>
+    }
+    <details class="payment-history" id="booking-payment-history" open="@(Model.RequestedPage.HasValue || Model.OnlinePayments.Count > 0 || balance.Pending > 0)">
+        <summary>Giao dịch của kỳ lưu trú (@Model.HistoryCount)</summary>
+        @if (Model.HistoryCount == 0)
+        {
+            <p class="payment-note">Chưa có giao dịch cho kỳ lưu trú này.</p>
+        }
+        else
+        {
+            <ul class="payment-history-list">
+                @foreach (var activity in Model.VisibleEntries)
+                {
+                    if (activity.Online is { } online)
+                    {
+                        <li class="mp-order-payment" id="@OnlinePaymentDisplay.Anchor(online.Payment.Id)">
+                            <partial name="~/Views/Shared/OnlinePayments/_OrderPayment.cshtml" model="online" />
+                        </li>
+                        continue;
+                    }
+                    var entry = activity.Receipt!;
+                    <li>
+                        <div>
+                            <strong>@PaymentDisplay.Method(entry.Method) · @PaymentDisplay.Purpose(entry.Purpose)</strong>
+                            <p class="payment-note">@PaymentDisplay.Time(entry.PaidAtUtc ?? entry.CreatedAtUtc) · <span class="payment-code">@entry.Code</span></p>
+                            @if (entry.Reference is not null)
+                            {
+                                <p class="payment-note">Mã tham chiếu <span class="payment-code">@entry.Reference</span></p>
+                            }
+                            @if (entry.FailureReason is not null)
+                            {
+                                <p class="payment-note">@entry.FailureReason</p>
+                            }
+                        </div>
+                        <div class="payment-entry-amount">
+                            <strong>@BookingDisplay.Money(entry.Amount)</strong>
+                            <span class="booking-pill" data-tone="@(entry.Status == "SUCCEEDED" ? "ready" : "wait")">@PaymentDisplay.Status(entry)</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="payment-pagination" aria-label="Phân trang giao dịch">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="booking-back" href="@($"{bookingPath}?paymentPage={Model.Page - 1}#booking-payment-history")" rel="prev">← Trang trước</a>
+                    }
+                    <span>Trang @Model.Page / @Model.TotalPages</span>
+                    @if (Model.Page < Model.TotalPages)
+                    {
+                        <a class="booking-back" href="@($"{bookingPath}?paymentPage={Model.Page + 1}#booking-payment-history")" rel="next">Trang sau →</a>
+                    }
+                </nav>
+            }
+        }
+    </details>
+</section>

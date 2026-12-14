@@ -1,0 +1,82 @@
+@using System.Globalization
+@using PetHotel.Infrastructure.Application.Pricing
+@using PetHotel.Infrastructure.Domain
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@model BusinessPricingPage
+@{
+    ViewData["Title"] = "Tạo bản nháp giá";
+    var today = BusinessDisplay.Date(Model.Today);
+    var weekdays = new[] { "Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy" };
+    var groups = Model.Catalog.GroupBy(x => new { x.Service, x.CatalogId }).ToArray();
+    string Range(decimal[] prices) => prices.Length == 0 ? "Chưa có giá hôm nay" :
+        prices.Min() == prices.Max() ? AnalyticsDisplay.Cash(prices.Min()) : $"{AnalyticsDisplay.Cash(prices.Min())} – {AnalyticsDisplay.Cash(prices.Max())}";
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero"><div><p class="m7-eyebrow">QUẢN LÝ GIÁ</p><h1>Tạo bản nháp chương trình giá</h1><p>Chọn các loại phòng hoặc dịch vụ, thiết lập mức thay đổi và kiểm tra trước khi công bố.</p></div><a class="m7-secondary" href="/Admin/BusinessPricing">Về danh sách</a></header>
+    <partial name="~/Views/Shared/Components/MyPet/_BusinessFeedback.cshtml" />
+    <form method="post" action="/Admin/BusinessPricing/Draft" class="business-form price-draft-form" data-price-draft>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="RequestId" value="@Guid.NewGuid()" />
+        <fieldset class="price-stage"><legend>1. Thông tin và phạm vi</legend>
+            <div class="price-fields">
+                <label>Tên bảng điều chỉnh giá<input name="Name" maxlength="120" minlength="2" placeholder="Ví dụ: Giá lưu trú tháng 12" required /></label>
+                <label>Nhóm dịch vụ<select name="Service" data-price-service>
+                    <option value="Stay">Lưu trú</option><option value="Spa">Spa &amp; Grooming</option><option value="Addon">Dịch vụ bổ sung</option><option value="All">Tất cả dịch vụ</option>
+                </select></label>
+            </div>
+            <div class="price-scope-options">
+                <label><input type="radio" name="Scope" value="selected" checked /> Chọn từng đối tượng</label>
+                <label><input type="radio" name="Scope" value="all" /> Áp dụng toàn bộ nhóm đã chọn</label>
+            </div>
+            <p>Giá lưu trú áp dụng theo loại phòng, không phải từng phòng vật lý. Chọn toàn bộ nhóm có thể bao gồm dịch vụ được bổ sung trong kỳ áp dụng. Muốn chọn riêng nhiều dịch vụ, hãy chọn một nhóm cụ thể trước.</p>
+            <div class="price-picker" data-price-picker>
+                <div class="price-picker-toolbar"><label for="target-search">Tìm đối tượng<input id="target-search" type="search" data-price-search placeholder="Tên loại phòng hoặc dịch vụ" /></label><button type="button" class="ws-button" data-price-select>Chọn tất cả đang hiển thị</button><button type="button" class="ws-button" data-price-clear>Bỏ chọn</button></div>
+                <div class="price-picker-status"><strong data-price-count role="status">0 đối tượng được chọn</strong><span>Chọn tối đa 50 đối tượng cụ thể</span></div>
+                <div class="m7-table price-picker-scroll" role="region" tabindex="0" aria-label="Chọn đối tượng áp dụng giá">
+                    <table><thead><tr><th scope="col">Chọn</th><th scope="col">Phòng hoặc dịch vụ</th><th scope="col">Giá cơ sở hôm nay</th><th scope="col">Sau điều chỉnh*</th></tr></thead><tbody>
+                    @foreach(var group in groups)
+                    {
+                        var item = group.First();
+                        var prices = group.Where(x => x.CurrentAmount.HasValue).Select(x => x.CurrentAmount!.Value).ToArray();
+                        var amounts = string.Join(",", prices.Select(x => x.ToString(CultureInfo.InvariantCulture)));
+                        <tr data-price-row data-group="@item.Service" data-search="@($"{item.Name} {BusinessDisplay.PriceGroup(item.Service)}")" data-amounts="@amounts">
+                            <td><input type="checkbox" name="Targets" value="@item.CatalogId" aria-label="@item.Name" /></td>
+                            <th scope="row"><div class="price-target-name"><partial name="_PriceThumbnail" model="item" /><span>@item.Name<small>@BusinessDisplay.PriceGroup(item.Service) · @group.Count() mức giá trong danh mục</small></span></div></th>
+                            <td>@Range(prices)</td><td data-price-after>—</td>
+                        </tr>
+                    }
+                    </tbody></table>
+                </div>
+                <p class="price-picker-empty" data-price-empty hidden>Không có đối tượng phù hợp với bộ lọc.</p><p class="m7-caption" data-price-limit hidden>Đã chọn tối đa 50 đối tượng. Để áp dụng cho cả nhóm, chọn phạm vi toàn bộ.</p>
+            </div>
+            <noscript><p>Chọn đúng nhóm và chỉ tích các đối tượng trong nhóm đó. Xem trước giá chính xác sau khi lưu bản nháp.</p></noscript>
+        </fieldset>
+        <fieldset class="price-stage"><legend>2. Mức thay đổi</legend><p>Một quy tắc áp dụng cho tất cả đối tượng đã chọn. Dùng giá trị âm để giảm giá theo tỷ lệ hoặc số tiền.</p>
+            <div class="price-fields">
+                <label>Cách điều chỉnh<select name="Adjustment" data-price-adjustment>@foreach(var value in Enum.GetValues<PriceAdjustment>()){<option value="@value">@BusinessDisplay.Adjustment(value)</option>}</select></label>
+                <label>Mức thay đổi<input name="Value" type="number" step="0.01" data-price-value required placeholder="Ví dụ: 10 hoặc -10" /></label>
+            </div>
+            <p>* Cột sau điều chỉnh chỉ ước tính từ giá hôm nay, chưa xét các chương trình cùng hiệu lực. Giá chính thức trong kỳ do máy chủ kiểm tra ở bước tiếp theo. Giá ấn định tác động đến các đơn giá thuộc phạm vi, kể cả giá ở cùng nếu có.</p>
+        </fieldset>
+        <fieldset class="price-stage"><legend>3. Thời gian áp dụng</legend><div class="price-fields">
+            <label>Từ ngày<input name="From" type="date" min="@today" value="@today" required /></label>
+            <label>Đến hết ngày<input name="To" type="date" min="@today" required /></label>
+            <fieldset class="business-wide business-days"><legend>Ngày trong tuần</legend>@for(var i=0;i<weekdays.Length;i++){<label><input type="checkbox" name="Days" value="@i" checked /> @weekdays[i]</label>}</fieldset>
+        </div></fieldset>
+        <fieldset class="price-stage"><legend>4. Điều kiện bổ sung</legend>
+            <details><summary>Giới hạn theo giờ, thú cưng và chính sách kết hợp</summary><div class="price-fields">
+                <label>Từ giờ<input type="time" name="FromTime" /></label><label>Trước giờ<input type="time" name="ToTime" /></label>
+                <label>Loài<select name="Species"><option value="">Tất cả</option><option value="DOG">Chó</option><option value="CAT">Mèo</option></select></label>
+                <label>Thứ tự ưu tiên<input name="Priority" type="number" min="0" max="1000" value="0" required /></label>
+                <label>Cân nặng tối thiểu (kg)<input name="MinWeightKg" type="number" min="0.01" max="200" step="0.01" /></label>
+                <label>Cân nặng tối đa (kg)<input name="MaxWeightKg" type="number" min="0.01" max="200" step="0.01" /></label>
+                <label>Thời lượng tối thiểu (phút)<input name="MinMinutes" type="number" min="1" /></label><label>Thời lượng tối đa (phút)<input name="MaxMinutes" type="number" min="1" /></label>
+                <label>Số bé tối thiểu<input name="MinPets" type="number" min="1" max="10" /></label><label>Số bé tối đa<input name="MaxPets" type="number" min="1" max="10" /></label>
+                <label class="business-check business-wide"><input name="Stackable" type="checkbox" value="true" /> Cho phép kết hợp với chương trình giá tương thích</label>
+            </div></details>
+        </fieldset>
+        <div class="price-draft-footer"><a class="ws-button" href="/Admin/BusinessPricing">Hủy</a><span>Lưu nháp chưa thay đổi giá khách đang sử dụng.</span><button class="ws-button ws-button-dark" type="submit">Lưu nháp và xem trước</button></div>
+    </form>
+</section>
+@section Scripts { <script src="~/js/admin/business-pricing.js" asp-append-version="true" defer></script> }

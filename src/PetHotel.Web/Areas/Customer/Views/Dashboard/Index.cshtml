@@ -1,0 +1,114 @@
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Models.Analytics
+@model CustomerDashboard
+@{
+    ViewData["Title"] = "Tổng quan chăm sóc";
+    var paid = Model.Finances.Daily.GroupBy(x => x.Service).Select(g => new { Service = g.Key, Amount = g.Sum(x => x.Received) }).OrderByDescending(x => x.Amount).ToArray();
+    var paidMax = Math.Max(1m, paid.Select(x => x.Amount).DefaultIfEmpty().Max());
+    var spendingChart = new DashboardBarChart("Chi phí theo thời gian", "Đã thanh toán", "Đã hoàn", DashboardVisuals.Cash(Model.Period, Model.Finances.Daily), true);
+}
+<section class="m7 m7-customer" data-role-dashboard="CUSTOMER" data-dashboard-overview>
+    <header class="m7-hero m7-hero-customer">
+        <div><p class="m7-eyebrow">KHÔNG GIAN MYPET · @Model.Today.ToString("dd/MM/yyyy")</p><h1>Chào @Model.Name</h1><p>Theo dõi thú cưng, lịch hẹn và chi phí dịch vụ của bạn.</p><div class="m7-hero-actions"><a class="m7-primary" href="/Stay/Search">Đặt lưu trú <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a><a class="m7-secondary" href="/Customer/Grooming/New">Đặt lịch Spa</a><a class="m7-secondary" href="/Pricing">Xem bảng giá</a><a class="m7-secondary" href="/Customer/Support" data-open-support>Hỗ trợ khách hàng</a></div></div>
+        <div class="m7-hero-art" aria-hidden="true"><img src="/images/mypet/may-mascot.svg" alt="" width="120" height="120"/></div>
+    </header>
+    <nav class="m7-section-shortcuts" aria-label="Đi tới thông tin cá nhân">
+        <a href="#m7-current-care">Theo dõi các bé</a><a href="#m7-upcoming">Lịch sắp tới</a><a href="/Customer/Pets">Hồ sơ thú cưng</a><a href="/Customer/Offers">Ưu đãi của tôi</a><a href="#m7-spending">Chi phí</a>
+    </nav>
+    <div class="m7-kpi-grid" aria-label="Tổng quan tài khoản">
+        <a class="m7-kpi" href="/Customer/Pets"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg></span><small>Thú cưng của tôi</small><strong>@(Model.PetTotal ?? Model.Pets.Count)</strong><span>Hồ sơ đang hoạt động</span></a>
+        <a class="m7-kpi" href="/Customer/Bookings"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-home"/></svg></span><small>Ca đang sử dụng dịch vụ</small><strong>@(Model.CareTotal ?? Model.CurrentCare.Count)</strong><span>Lưu trú và Spa</span></a>
+        <a class="m7-kpi" href="/Customer/Bookings"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg></span><small>Dịch vụ đã hoàn thành</small><strong>@(Model.CompletedServices?.ToString() ?? "—")</strong><span>Đơn lưu trú và lịch Spa</span></a>
+        <a class="m7-kpi" href="/Customer/Notifications"><span class="m7-kpi-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-info"/></svg></span><small>Thông báo chưa đọc</small><strong>@Model.Notices.Unread</strong><span>Mở hộp thư của bạn</span></a>
+    </div>
+    <div class="m7-overview-grid">
+        <section class="m7-panel" aria-labelledby="m7-current-care">
+            <header><div><p class="m7-eyebrow">CHĂM SÓC HIỆN TẠI</p><h2 id="m7-current-care">Các bé đang được chăm sóc</h2><p>@(Model.CareTotal ?? Model.CurrentCare.Count) ca đang diễn ra</p></div><a class="m7-more" href="/Customer/Bookings">Lưu trú <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a></header>
+            @if (Model.CurrentCare.Count == 0)
+            {
+                <div class="m7-empty m7-empty-care"><img src="/images/mypet/may-mascot.svg" alt="" width="78" height="78"/><div><h3>Bé chưa có lịch đang diễn ra</h3><p>Khi MyPet tiếp nhận bé, trạng thái và cập nhật chăm sóc sẽ xuất hiện tại đây.</p><a class="m7-secondary" href="/Stay/Search">Tìm phòng phù hợp</a></div></div>
+            }
+            @foreach (var care in Model.CurrentCare.Take(2))
+            {
+                <article class="m7-care">
+                    <div class="m7-pet-avatar">@if (care.PortraitId is Guid portrait) { <img src="/Customer/Pets/@care.PetId/Photos/@portrait?size=thumb" alt="" width="72" height="72" loading="lazy"/> } else { <svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg> }</div>
+                    <div class="m7-care-content"><div class="m7-care-title"><h3>@care.PetName</h3><span class="m7-tag">@care.State</span></div><p>@AnalyticsDisplay.Service(care.Service) @if (care.Location is not null) { <span>· @care.Location</span> }</p>
+                    <div class="m7-stage"><span class="m7-stage-point"></span><div><strong>MyPet đã tiếp nhận</strong><small>@(care.StartedAtUtc is DateTime started ? AnalyticsDisplay.DateTimeLocal(started) : "Đang cập nhật")</small></div><span class="m7-stage-line"></span><span class="m7-stage-point next"></span><div><strong>Dự kiến đón bé</strong><small>@(care.ExpectedAtUtc is DateTime expected ? AnalyticsDisplay.DateTimeLocal(expected) : "Xem lịch hẹn")</small></div></div>
+                    @if (!string.IsNullOrWhiteSpace(care.SharedUpdate)) { <div class="m7-note"><strong>Cập nhật chăm sóc gần nhất</strong><p class="m7-clamp">@care.SharedUpdate</p>@if (care.UpdatedAtUtc is DateTime updated) { <small>@AnalyticsDisplay.DateTimeLocal(updated)</small> }</div> }
+                    <div class="m7-links"><a class="m7-secondary" href="@(care.Service == "stay" ? $"/Customer/Bookings/{care.Id:D}" : $"/Customer/Grooming/{care.Id:D}")">Xem dịch vụ</a><a class="m7-more" href="/Customer/Pets/@care.PetId">Hồ sơ của bé</a></div></div>
+                </article>
+            }
+            @if ((Model.CareTotal ?? Model.CurrentCare.Count) > 2) { <p class="m7-caption">Đang xem 2 ca ưu tiên. Xem đầy đủ ở <a href="/Customer/Bookings">đơn lưu trú</a> và <a href="/Customer/Grooming">lịch Spa</a>.</p> }
+        </section>
+        <div class="m7-stack">
+            <section class="m7-panel" aria-labelledby="m7-actions">
+                <header><div><p class="m7-eyebrow">VIỆC CẦN LÀM</p><h2 id="m7-actions">Dành cho bạn</h2></div>@if (Model.Actions.Count > 0) { <span class="m7-count">@Math.Min(3, Model.Actions.Count) mục</span> }</header>
+                @if (Model.Actions.Count == 0) { <div class="m7-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg><p>Không có việc cần xử lý ngay.</p></div> }
+                <div class="m7-action-list">@foreach (var action in Model.Actions.Take(3)) { <a class="m7-action" href="@action.Href"><span class="m7-notice-icon"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg></span><span><strong>@action.Title</strong><small>@action.Detail @if (action.DueAtUtc is DateTime due) { <span>· @AnalyticsDisplay.DateTimeLocal(due)</span> }</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a> }</div>
+                <div class="m7-links"><a class="m7-more" href="/Customer/Bookings">Đơn lưu trú</a><a class="m7-more" href="/Customer/Grooming">Lịch Spa</a><a class="m7-more" href="/Customer/Support">Hỗ trợ</a></div>
+            </section>
+            <section class="m7-panel m7-help-card"><header><div><p class="m7-eyebrow">CHĂM SÓC KHÁCH HÀNG</p><h2>Mây luôn ở đây</h2><p>Tư vấn dịch vụ, kết nối nhân viên và theo dõi hỗ trợ.</p></div><img src="/images/mypet/may-mascot.svg" alt="" width="64" height="64"/></header><div class="m7-links"><a class="m7-primary" href="/Customer/Support" data-open-support>Trò chuyện với nhân viên</a><a class="m7-more" href="/Customer/Support">Lịch sử</a></div></section>
+        </div>
+    </div>
+    <div class="m7-work-grid">
+        <section class="m7-panel" aria-labelledby="m7-upcoming">
+            <header><div><h2 id="m7-upcoming">Lịch sắp tới</h2><p>Các lịch MyPet đã xác nhận.</p></div></header>
+            @if (Model.Upcoming.Count == 0) { <p class="m7-caption">Chưa có lịch lưu trú hoặc Spa sắp tới.</p> }
+            <div class="m7-action-list">
+            @foreach (var visit in Model.Upcoming)
+            {
+                <a class="m7-action" href="@visit.Href"><span><strong>@visit.Title · @visit.Detail</strong>
+                    @if (visit.DueAtUtc is DateTime due)
+                    { <small>@(due.AddHours(7).TimeOfDay == TimeSpan.Zero && visit.Title == "Lịch lưu trú" ? due.AddHours(7).ToString("dd/MM/yyyy") : AnalyticsDisplay.DateTimeLocal(due))</small> }
+                </span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right" /></svg></a>
+            }
+            </div>
+        </section>
+        <section class="m7-panel" aria-labelledby="m7-offers">
+            <header><div><h2 id="m7-offers">Ưu đãi dành cho bạn</h2><p>Khám phá ưu đãi và chọn khi xem báo giá lưu trú.</p></div><a class="m7-more" href="/Customer/Offers">Ưu đãi của tôi</a></header>
+            @if (Model.Offers.Count == 0) { <p class="m7-caption">Hiện chưa có mã ưu đãi được công bố phù hợp với bạn.</p> }
+            else
+            {
+                <div class="m7-voucher-grid m7-voucher-compact">
+                    @foreach (var offer in Model.Offers.Take(3))
+                    {
+                        <partial name="~/Areas/Customer/Views/Home/_OfferCard.cshtml" model="offer" />
+                    }
+                </div>
+                <a class="m7-secondary" href="/Stay/Search">Tìm lịch lưu trú</a>
+            }
+        </section>
+    </div>
+    <section class="m7-panel" aria-labelledby="m7-pets">
+        <header><div><p class="m7-eyebrow">HỒ SƠ CÁ NHÂN</p><h2 id="m7-pets">Thú cưng của tôi <span class="m7-count">@(Model.PetTotal ?? Model.Pets.Count)</span></h2></div><div class="m7-links"><a class="m7-secondary" href="/Customer/Pets/New">Thêm thú cưng</a><a class="m7-more" href="/Customer/Pets">Xem tất cả</a></div></header>
+        @if (Model.Pets.Count == 0) { <div class="m7-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg><p>Tạo hồ sơ đầu tiên để đặt lịch và lưu thông tin chăm sóc.</p></div> }
+        <div class="m7-pets">@foreach (var pet in Model.Pets.Take(4))
+        {
+            <article><a class="m7-pet-link" href="/Customer/Pets/@pet.Id"><span class="m7-pet-avatar">@if (pet.PortraitId is Guid photo) { <img src="/Customer/Pets/@pet.Id/Photos/@photo?size=thumb" alt="" width="64" height="64" loading="lazy"/> } else { <svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg> }</span><span><strong>@pet.Name</strong><small>@(pet.Species == "DOG" ? "Chó" : pet.Species == "CAT" ? "Mèo" : "Thú cưng")</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>
+                <p>@(pet.ContactReady ? "Đã có liên hệ ưu tiên" : "Cần chọn liên hệ ưu tiên")</p>
+                @if (pet.VaccineExpiry is DateOnly expiry) { <p>@(expiry < Model.Today ? "Giấy tiêm đã xác minh hết hạn" : "Hạn giấy tiêm đã xác minh") · @expiry.ToString("dd/MM/yyyy")</p> }
+                else { <p>@(pet.HasVaccination ? "Xem hồ sơ tiêm phòng" : "Chưa có thông tin tiêm phòng")</p> }
+            </article>
+        }</div>
+    </section>
+    <section class="m7-panel" aria-labelledby="m7-spending">
+        <header><div><p class="m7-eyebrow">CHI PHÍ CỦA BẠN</p><h2 id="m7-spending">Chi phí dịch vụ</h2><p>@Model.Period.From.ToString("dd/MM/yyyy") – @Model.Period.To.ToString("dd/MM/yyyy")</p></div><nav class="m7-range" aria-label="Kỳ chi phí">@foreach (var days in new[] { 7,30,90 }) { <a href="/Home/Customer?days=@days" aria-current="@(Model.Period.Days == days ? "page" : null)">@days ngày</a> }</nav></header>
+        <div class="m7-finance-grid"><div class="m7-finance-total"><small>Đã thanh toán</small><strong>@AnalyticsDisplay.Cash(Model.Finances.Received)</strong><span>Theo ngày xác nhận khoản thu</span></div><div class="m7-money-details"><dl><div><dt>Chi ròng trong kỳ (sau hoàn tiền)</dt><dd>@AnalyticsDisplay.Cash(Model.Finances.NetCash)</dd></div><div><dt>Còn cần thanh toán theo đơn trong kỳ</dt><dd>@AnalyticsDisplay.Cash(Model.Finances.Outstanding)</dd></div><div><dt>Ưu đãi lưu trú đã hưởng</dt><dd>@AnalyticsDisplay.Cash(Model.Finances.Discount)</dd></div><div><dt>Chờ xác nhận thanh toán</dt><dd>@AnalyticsDisplay.Cash(Model.Finances.Pending)</dd></div><div><dt>Đã hoàn</dt><dd>@AnalyticsDisplay.Cash(Model.Finances.Refunded)</dd></div><div><dt>Đang xử lý hoàn tiền</dt><dd>@AnalyticsDisplay.Cash(Model.Finances.RefundPending)</dd></div></dl></div></div>
+        <partial name="~/Views/Shared/Components/MyPet/_DashboardBars.cshtml" model="spendingChart"/>
+        @if (paid.Length > 0) { <div class="m7-chart-block"><h3>Chi tiêu theo dịch vụ</h3><ul class="m7-bars m7-paid-bars">@foreach (var service in paid) { <li><span>@AnalyticsDisplay.Service(service.Service)</span><meter min="0" max="@paidMax.ToString(System.Globalization.CultureInfo.InvariantCulture)" value="@service.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="@AnalyticsDisplay.Service(service.Service)"></meter><strong>@AnalyticsDisplay.Cash(service.Amount)</strong></li> }</ul></div> }
+        else { <p class="m7-caption">Chưa ghi nhận khoản thanh toán đã xác nhận trong kỳ này.</p> }
+        <p class="m7-caption">Chỉ tính giao dịch đã xác nhận và phát sinh giá trị thực. Khoản phải trả là số dư hiện tại của đơn tạo trong kỳ.</p>
+        <div class="m7-links"><a class="m7-secondary" href="/Customer/Bookings">Xem hóa đơn lưu trú</a><a class="m7-secondary" href="/Customer/Grooming">Xem thanh toán Spa</a></div>
+    </section>
+    <section class="m7-panel" aria-labelledby="m7-recent">
+        <header><div><h2 id="m7-recent">Lịch sử dịch vụ</h2><p>@(Model.CompletedInPeriod is int count ? $"{count} lượt đã bàn giao trong kỳ đang xem" : "Theo kỳ đang xem")</p></div><a class="m7-more" href="/Customer/Reviews">Đánh giá dịch vụ</a></header>
+        @if (Model.Recent.Count == 0) { <p class="m7-caption">Chưa có lượt bàn giao trong khoảng thời gian này.</p> }
+        <div class="m7-action-list">
+        @foreach (var visit in Model.Recent)
+        {
+            <a class="m7-action" href="@visit.Href"><span><strong>@visit.Title</strong><small>@visit.Detail · @(visit.DueAtUtc is DateTime completed ? AnalyticsDisplay.DateTimeLocal(completed) : "Chưa có thời điểm bàn giao")</small></span><svg class="ph-icon m7-arrow" aria-hidden="true"><use href="#ph-arrow-right" /></svg></a>
+        }
+        </div>
+    </section>
+    <partial name="~/Views/Shared/Components/MyPet/_DashboardNotices.cshtml" model="Model.Notices"/>
+</section>

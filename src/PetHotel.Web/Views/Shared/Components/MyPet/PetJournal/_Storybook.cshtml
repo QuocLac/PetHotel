@@ -1,0 +1,37 @@
+@using PetHotel.Web.Areas.Customer.Models.Pets
+@model PetJournalPage
+@{ var pet=Model.Detail.Pet; ViewData["Title"]="Chuyện của "+pet.Name; }
+<article class="pet-storybook" data-storybook data-pet-journal aria-label="Nhật ký của @pet.Name">
+    <header class="sb-heading"><a href="/Customer/Pets" class="sb-back"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-left"/></svg>Các bé của tôi</a><div><p class="sb-overline">Nhật ký của một người bạn nhỏ</p><h1>Chuyện của <em>@pet.Name</em></h1><p>Từng ngày bên nhau, từng trang được nâng niu.</p></div><span class="sb-state">@(pet.IsActive?"Hồ sơ đang dùng":"Nhật ký đã lưu trữ")</span></header>
+    <nav class="sb-quick-actions" aria-label="Thao tác hồ sơ của bé">
+        <a href="/Customer/Pets/@pet.Id/Care"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg>Sổ chăm sóc và vaccine</a>
+        @if (pet.IsActive)
+        {
+            <a href="/Customer/Pets/@pet.Id/Edit"><svg class="ph-icon" aria-hidden="true"><use href="#ph-user"/></svg>Chỉnh sửa hồ sơ</a>
+            <a href="#book-photo-tools" data-open-details><svg class="ph-icon" aria-hidden="true"><use href="#ph-image"/></svg>Thêm ảnh</a>
+            <a href="#book-contact-tools" data-open-details><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone"/></svg>Người liên hệ</a>
+        }
+    </nav>
+    <partial name="~/Views/Shared/Components/MyPet/PetJournal/_Feedback.cshtml" model="Model.Message" />
+    @if(Context.Response.StatusCode==409){<p class="pet-feedback pet-feedback-error">Hồ sơ đã đổi ở một phiên khác. Hãy tải lại trước khi thử lưu.</p><a href="/Customer/Pets/@pet.Id">Tải lại hồ sơ mới nhất</a>}
+    @if(Model.Detail.DuplicateName){<p class="pet-feedback">Có bé trùng tên. Hãy đối chiếu mã <strong>@pet.PetCode</strong>.</p>}
+    @if(pet.PreferredContact is {} emergency){<a class="sb-call sb-quick-call" href="tel:@emergency.PhoneNumber"><svg class="ph-icon" aria-hidden="true"><use href="#ph-phone"/></svg>Gọi liên hệ ưu tiên: @emergency.FullName</a>}
+    <div class="sb-scene">
+        <div class="sb-book" data-book-frame>
+            <div class="sb-source" data-book-source>
+                <partial name="~/Views/Shared/Components/MyPet/PetJournal/_BookCover.cshtml" model="Model" />
+                <partial name="~/Views/Shared/Components/MyPet/PetJournal/_BookIdentity.cshtml" model="Model" />
+                <partial name="~/Views/Shared/Components/MyPet/PetJournal/_BookHistory.cshtml" model="Model" />
+                <partial name="~/Views/Shared/Components/MyPet/PetJournal/_BookAlbum.cshtml" model="Model" />
+                <partial name="~/Views/Shared/Components/MyPet/PetJournal/_BookContactsEnd.cshtml" model="Model" />
+            </div>
+            <div class="sb-pages" data-book-pages hidden></div>
+            <div class="sb-turning-sheet" data-turning-sheet hidden aria-hidden="true" inert><div class="sb-turn-front"></div><div class="sb-turn-back"></div></div>
+            <button type="button" class="sb-corner sb-corner-prev" data-book-corner="prev" aria-label="Lật trang trước" hidden><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-left"/></svg></button>
+            <button type="button" class="sb-corner sb-corner-next" data-book-corner="next" aria-label="Lật trang sau" hidden><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></button>
+        </div>
+    </div>
+    <nav class="sb-controls" data-book-controls hidden aria-label="Lật trang nhật ký"><button type="button" data-book-prev><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-left"/></svg><span>Trang trước</span></button><p data-book-progress aria-live="polite"></p><button type="button" data-book-next><span>Trang sau</span><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></button></nav>
+    <p class="sb-hint" data-book-hint hidden>Chạm góc giấy, kéo mép trang hoặc dùng phím mũi tên khi không nhập liệu.</p>
+    <partial name="~/Views/Shared/Components/MyPet/PetJournal/_BookTools.cshtml" model="Model" />
+</article>

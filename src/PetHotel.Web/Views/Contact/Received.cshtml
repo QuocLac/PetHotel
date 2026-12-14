@@ -1,0 +1,7 @@
+@model PetHotel.Web.Models.Support.SupportScreen
+@using PetHotel.Infrastructure.Application.Support
+@{ ViewData["Title"] = "MyPet đã nhận lời nhắn"; }
+<section class="pi-page sp-receipt" aria-labelledby="receipt-title"><svg class="ph-icon sp-receipt-icon" aria-hidden="true"><use href="#ph-phone" /></svg><h1 id="receipt-title">Yêu cầu hỗ trợ đã được tiếp nhận</h1><p>Nhân viên sẽ tiếp nhận và liên hệ với bạn qua @SupportRules.Channel(Model.Receipt!.Channel). Bạn không cần gửi lại yêu cầu này.</p><dl><div><dt>Mã yêu cầu</dt><dd>@Model.Receipt.Code</dd></div><div><dt>Thời gian tiếp nhận</dt><dd>@PetHotel.Web.Models.Support.SupportScreen.Time(Model.Receipt.CreatedAt)</dd></div></dl><p>Hãy giữ mã yêu cầu để tiện trao đổi với MyPet.</p>
+    @if (Model.Role == "CUSTOMER") { <a class="ws-button ws-button-dark" href="/Customer/Support/@Model.Receipt!.Id" data-open-support data-support-ticket="@Model.Receipt!.Id">Mở hội thoại hỗ trợ</a> } else { <a class="ws-button ws-button-dark" href="/Rooms">Khám phá không gian lưu trú</a> }
+    <a class="pi-secondary" href="/About">Tìm hiểu MyPet</a>
+</section>

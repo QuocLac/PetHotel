@@ -1,0 +1,49 @@
+@using PetHotel.Web.Models.Analytics
+@model DashboardBarChart
+@{
+    var max = Model.Maximum;
+    var count = Math.Max(1, Model.Bars.Count);
+    var slot = 536m / count;
+    var width = Math.Min(30m, slot * (Model.SecondLabel is null ? .62m : .32m));
+    string N(decimal x) => FormattableString.Invariant($"{x:0.##}");
+}
+<div class="m7-viz" data-dashboard-chart>
+    <div class="m7-viz-legend"><span class="is-first">@Model.FirstLabel</span>@if (Model.SecondLabel is not null) { <span class="is-second">@Model.SecondLabel</span> }</div>
+    @if (!Model.HasValues)
+    {
+        <div class="m7-chart-empty"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 4v23h23M10 22v-5m7 5V9m7 13V13"/></svg><strong>Chưa có phát sinh trong kỳ</strong><small>Biểu đồ sẽ hiển thị khi có dữ liệu phù hợp.</small></div>
+    }
+    else
+    {
+        <svg viewBox="0 0 600 218" class="m7-viz-svg" role="img" aria-label="@Model.Title">
+            <path d="M48 16H584 M48 58H584 M48 100H584 M48 142H584 M48 184H584" class="m7-chart-grid"/>
+            @for (var i = 0; i < 5; i++)
+            {
+                var axis = max * (4 - i) / 4;
+                var axisLabel = Model.Money && max >= 1000000 ? AnalyticsDisplay.Number(axis / 1000000) + " tr" : AnalyticsDisplay.Number(axis);
+                <g><text x="42" y="@(20 + i * 42)" text-anchor="end">@axisLabel</text></g>
+            }
+            @for (var i = 0; i < Model.Bars.Count; i++)
+            {
+                var bar = Model.Bars[i];
+                var center = 48 + (i + .5m) * slot;
+                var h1 = 168 * Math.Max(0, bar.First) / max;
+                var h2 = 168 * Math.Max(0, bar.Second) / max;
+                <g>
+                    <rect class="m7-viz-first" x="@N(center - (Model.SecondLabel is null ? width / 2 : width + 1))" y="@N(184 - h1)" width="@N(width)" height="@N(h1)" rx="2"><title>@bar.Label · @Model.FirstLabel: @Model.Format(bar.First)</title></rect>
+                    @if (Model.SecondLabel is not null)
+                    {
+                        <rect class="m7-viz-second" x="@N(center + 1)" y="@N(184 - h2)" width="@N(width)" height="@N(h2)" rx="2"><title>@bar.Label · @Model.SecondLabel: @Model.Format(bar.Second)</title></rect>
+                    }
+                    @if (count <= 6 || i == 0 || i == count - 1 || i == count / 2)
+                    {
+                        <g><text x="@N(center)" y="203" text-anchor="middle">@bar.Label</text></g>
+                    }
+                </g>
+            }
+        </svg>
+    }
+    <details class="m7-viz-values"><summary>Số liệu biểu đồ</summary><div class="m7-table" tabindex="0" role="region" aria-label="@Model.Title"><table><thead><tr><th scope="col">Thời gian / nhóm</th><th scope="col">@Model.FirstLabel</th>@if (Model.SecondLabel is not null) { <th scope="col">@Model.SecondLabel</th> }</tr></thead><tbody>
+    @foreach (var bar in Model.Bars) { <tr><th scope="row">@bar.Label</th><td>@Model.Format(bar.First)</td>@if (Model.SecondLabel is not null) { <td>@Model.Format(bar.Second)</td> }</tr> }
+    </tbody></table></div></details>
+</div>

@@ -1,0 +1,27 @@
+@model GroomingRateEditor
+@using System.Globalization
+@{
+    var rate = Model.Rate;
+    string Number(decimal? n) => n?.ToString("0.##", CultureInfo.InvariantCulture) ?? "";
+}
+<form action="/Admin/Grooming/Settings/Rate" method="post" class="groom-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="serviceId" value="@Model.ServiceId">
+    @if (rate is not null) { <input type="hidden" name="replace" value="@rate.Id"> }
+    <div class="groom-fields">
+        <label>Loài <select name="species">
+            <option value="DOG" selected="@(rate?.Species != "CAT")">Chó</option>
+            <option value="CAT" selected="@(rate?.Species == "CAT")">Mèo</option>
+        </select></label>
+        <label>Loại lông <select name="coat">
+            <option value="SHORT" selected="@(rate?.Coat != "LONG")">Lông ngắn</option>
+            <option value="LONG" selected="@(rate?.Coat == "LONG")">Lông dài</option>
+        </select></label>
+        <label>Từ (kg) <input type="number" name="from" required min="0" max="999.99" step=".01" value="@Number(rate?.FromKg ?? 0)"></label>
+        <label>Dưới (kg) <input type="number" name="under" min=".01" max="999.99" step=".01" value="@Number(rate?.UnderKg)"></label>
+        <label>Giá (VND) <input type="number" name="price" required min="0" step="1" value="@Number(rate?.Price)"></label>
+        <label>Thời lượng (phút) <input type="number" name="minutes" required min="5" max="360" value="@rate?.Minutes"></label>
+        <label>Đệm (phút) <input type="number" name="buffer" required min="0" max="120" value="@(rate?.BufferMinutes ?? 0)"></label>
+    </div>
+    <button type="submit" class="groom-secondary">@(rate is null ? "Thêm mức giá" : "Thay bằng mức giá mới")</button>
+</form>

@@ -1,0 +1,86 @@
+@model OnlinePaymentDetail
+@{
+    var row = Model.Payment;
+    const string root = "/Admin/OnlinePayments";
+    var path = root + "/" + row.Id;
+    var refunded = row.Refunds.Where(r => r.Status == "SUCCEEDED").Sum(r => r.Amount);
+    var status = row.Status == "PENDING_PROVIDER" && row.ExpiresAtUtc <= Model.NowUtc ? "EXPIRED" : row.Status;
+    var canRefund = row.IsSimulated ? Model.CanSimulate && row.ConfirmedAtUtc is not null : Model.CanUseProviderBackOffice && row.ProviderTransactionId is not null;
+    var order = row.BookingId is Guid b ? $"/Admin/Bookings/{b:D}#booking-payment" : $"/Admin/Grooming/{row.GroomingAppointmentId:D}#grooming-payment";
+    var back = row.BookingId is not null ? "Về kỳ lưu trú" : "Về lịch hẹn Spa";
+    ViewData["Title"] = "Chi tiết giao dịch";
+}
+<link rel="stylesheet" href="~/css/mypet/online-payments.css" asp-append-version="true">
+<section class="mp-online-payments mp-surface" aria-labelledby="payment-result-title">
+    <nav class="mp-online-actions" aria-label="Điều hướng giao dịch"><a href="/Admin/Finance">Quản lý thanh toán</a><a href="@root">Giao dịch trực tuyến</a></nav>
+    <h1 id="payment-result-title">@ViewData["Title"]</h1>
+    <p class="mp-journey-status" data-status="@status" role="status">
+        @if (status == "SUCCEEDED") { <svg class="ph-icon" aria-hidden="true"><use href="#ph-check" /></svg> }
+        @OnlinePaymentDisplay.Status(status, row.IsSimulated)
+    </p>
+    <div><span>@OnlinePaymentDisplay.Purpose(row.Purpose)</span><strong class="mp-journey-amount">@GroomingDisplay.Money(row.Amount)</strong></div>
+    @if (TempData["OnlinePaymentNotice"] is string notice) { <p role="alert">@notice</p> }
+    <dl class="mp-online-facts">
+        @if (row.ConfirmedAtUtc is DateTime confirmed)
+        {
+            <div><dt>Thời gian xác nhận</dt><dd>@GroomingDisplay.Date(confirmed)</dd></div>
+        }
+        @if (refunded > 0)
+        {
+            <div><dt>Đã hoàn</dt><dd>@GroomingDisplay.Money(refunded)</dd></div>
+        }
+        <div><dt>Phương thức</dt><dd>@(row.IsSimulated ? "Nội bộ" : "VNPay")</dd></div>
+        <div><dt>Mã tham chiếu</dt><dd>@row.Id.ToString("N")</dd></div>
+        @if (row.ProviderTransactionId is { } provider) { <div><dt>Mã giao dịch tại cổng thanh toán</dt><dd>@provider</dd></div> }
+    </dl>
+    @if (row.Status == "DISCREPANCY")
+    {
+        <p>Cần kiểm tra giao dịch và số tiền phải trả.</p>
+    }
+    <div class="mp-online-actions">
+        @if (Model.CanUseProviderBackOffice && !row.IsSimulated && row.ProviderTransactionId is null)
+        {
+            <form method="post" action="@path/Query">
+                @Html.AntiForgeryToken()
+                <button class="ph-button ph-button-secondary" type="submit">Kiểm tra trạng thái</button>
+            </form>
+        }
+        <a class="ph-button ph-button-secondary" href="@order">@back</a>
+    </div>
+    @if (row.Refunds.Count > 0)
+    {
+        <h2>Lịch sử hoàn tiền</h2>
+        <ul class="mp-online-list">
+            @foreach (var refund in row.Refunds.OrderByDescending(r => r.CreatedAtUtc))
+            {
+                <li>
+                    <strong>@GroomingDisplay.Money(refund.Amount)</strong> <span>@OnlinePaymentDisplay.Status(refund.Status, row.IsSimulated)</span>
+                    @if (Model.CanUseProviderBackOffice && !row.IsSimulated && (refund.Status is "PROCESSING" or "NEEDS_REVIEW"))
+                    {
+                        <form method="post" action="@path/Refund/@refund.Id/Query">
+                            @Html.AntiForgeryToken()
+                            @if (refund.ProviderRefundId is null)
+                            {
+                                <label>Mã hoàn tiền tại cổng thanh toán <input name="providerRefundId" inputmode="numeric" maxlength="15" required></label>
+                            }
+                            <button class="ph-button ph-button-secondary" type="submit">Tra cứu khoản hoàn</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    @if (canRefund && row.Amount > refunded &&
+        row.Refunds.All(r => r.Status is "SUCCEEDED" or "REJECTED"))
+    {
+        <form method="post" action="@path/Refund" class="mp-online-refund">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="refundId" value="@Guid.NewGuid()">
+            <h2>Yêu cầu hoàn tiền</h2>
+            <label>Số tiền (VND) <input type="number" name="amount" min="1" step="1" required></label>
+            <label>Lý do <input name="reason" maxlength="300" required></label>
+            <label><input type="checkbox" name="confirm" value="true" required> Xác nhận yêu cầu hoàn tiền.</label>
+            <button class="ph-button ph-button-secondary" type="submit">Gửi yêu cầu hoàn</button>
+        </form>
+    }
+</section>

@@ -1,0 +1,10 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.PetJournalPage
+<section class="sb-chapter" data-book-chapter="Những chuyến phiêu lưu" id="pet-journeys">
+    <div data-book-block><p class="sb-overline">Chương III</p><h2>Những chuyến <em>phiêu lưu</em></h2><p>Một kỳ nghỉ nhỏ cũng có thể trở thành một kỷ niệm lớn.</p></div>
+    <div data-book-block class="sb-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-home"/></svg><h3>Những trang đầu đang chờ</h3><p>Chưa có lịch sử đặt phòng, check-in, check-out hoặc dịch vụ được cung cấp cho trang nhật ký này.</p><p>Khi các chức năng lưu trú và chăm sóc có dữ liệu thật, câu chuyện sẽ được kể tiếp tại đây.</p></div>
+</section>
+<section class="sb-chapter" data-book-chapter="Sức khỏe và chăm sóc" id="pet-health">
+    <div data-book-block><p class="sb-overline">Chương IV</p><h2>Được chăm chút <em>mỗi ngày</em></h2></div>
+    <div data-book-block class="sb-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg><h3>Trang sức khỏe còn trắng</h3><p>Chưa có dữ liệu tiêm phòng, thuốc, lịch sử chăm sóc hoặc sự cố được liên kết. Nội dung này sẽ đến từ chức năng sức khỏe và chăm sóc.</p></div>
+    @if(Model.Detail.Pet.HasActiveStay){<p data-book-block class="sb-note">Bé đang có kỳ lưu trú chưa hoàn tất. Thông tin nhận diện và cân nặng được giữ nguyên; thay đổi liên hệ cần có lý do.</p>}
+</section>

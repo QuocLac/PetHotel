@@ -1,0 +1,73 @@
+@model PetHotel.Infrastructure.Application.Pets.NotificationPage
+@using PetHotel.Web.Models.Payments
+@{
+    ViewData["Title"] = "Thông báo";
+    var area = User.IsInRole("ADMIN") ? "Admin" : User.IsInRole("STAFF") ? "Staff" : "Customer";
+    var path = $"/{area}/Notifications";
+    string PageUrl(int number) => $"{path}?page={number}&unread={Model.UnreadOnly.ToString().ToLowerInvariant()}";
+}
+<section class="booking-page" aria-labelledby="notifications-title">
+    <header class="booking-page-head">
+        <h1 id="notifications-title">Thông báo</h1>
+        <p>@Model.Unread thông báo chưa đọc</p>
+    </header>
+    <nav class="booking-queue-nav" aria-label="Lọc thông báo">
+        <a href="@path" aria-current="@(!Model.UnreadOnly ? "page" : null)">Tất cả</a>
+        <a href="@(path + "?unread=true")" aria-current="@(Model.UnreadOnly ? "page" : null)">Chưa đọc</a>
+    </nav>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="booking-empty">@(Model.UnreadOnly ? "Bạn đã đọc hết thông báo." : "Chưa có thông báo.")</p>
+    }
+    else
+    {
+        <div class="booking-list">
+            @foreach (var item in Model.Items)
+            {
+                <article class="booking-surface stay-notification">
+                    <div>
+                        @if (item.Priority is "HIGH" or "CRITICAL_ALERT") { <p class="booking-pill" data-tone="waiting">Cần chú ý</p> }
+                        @if (!item.Read) { <p class="booking-pill" data-tone="ready">Chưa đọc</p> }
+                        <h2>@item.Title</h2>
+                        <p class="payment-note">@PaymentDisplay.Time(item.Time)</p>
+                        <p class="stay-care-note">@item.Message</p>
+                    </div>
+                    <div class="stay-notification-actions">
+                        @if (item.ReviewSourceId is Guid review && item.ReviewKind is not null)
+                        { <a class="booking-text-link" href="/@area/Reviews/@item.ReviewKind/@review">Mở đánh giá dịch vụ</a> }
+                        @if (item.GroomingAppointmentId is Guid appointment)
+                        {
+                            <a class="booking-text-link" href="/Customer/Grooming/@appointment">Xem lịch Spa</a>
+                        }
+                        @if (item.SupportRequestId is Guid ticket)
+                        {
+                            <a class="booking-text-link" href="/@area/Support/@ticket">Xem yêu cầu hỗ trợ</a>
+                        }
+                        @if (item.BookingId is Guid booking)
+                        {
+                            var target = item.ItemId is Guid pet ? $"/{area}/Bookings/{booking}/Care/{pet}" : $"/{area}/Bookings/{booking}";
+                            <a class="booking-text-link" href="@target">@(item.ItemId is null ? "Xem kỳ lưu trú" : "Xem nhật ký chăm sóc")</a>
+                        }
+                        @if (!item.Read)
+                        {
+                            <form method="post" action="@($"{path}/{item.Id}/Read")">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <input type="hidden" name="unread" value="@Model.UnreadOnly.ToString().ToLowerInvariant()" />
+                                <button class="ws-button booking-button" type="submit">Đánh dấu đã đọc</button>
+                            </form>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+    @if (Model.Pages > 1)
+    {
+        <nav class="booking-pagination" aria-label="Các trang thông báo">
+            @if (Model.Page > 1) { <a href="@PageUrl(Model.Page - 1)">← Trang trước</a> }
+            <span aria-current="page">Trang @Model.Page / @Model.Pages</span>
+            @if (Model.Page < Model.Pages) { <a href="@PageUrl(Model.Page + 1)">Trang sau →</a> }
+        </nav>
+    }
+</section>

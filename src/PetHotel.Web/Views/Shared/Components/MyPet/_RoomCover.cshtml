@@ -1,0 +1,28 @@
+@model PetHotel.Web.Models.Bookings.RoomCover
+@using PetHotel.Web.Models.Bookings
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Hosting
+@{
+    var source = Model.PhotoUrl ?? (Model.Photo is { } photo ? $"/RoomPhotos/{photo.Id}/full" : null);
+    var fallback = Model.LocalCover is { } path && Hosting.WebRootFileProvider.GetFileInfo(path.TrimStart('/')).Exists
+        ? path : Model.Illustration;
+    var label = Model.Photo is { } cover ? RoomCover.ReferenceLabel(cover) : null;
+    var alt = Model.Photo is { } current ? RoomCover.Description(current, Model.RoomName) : Model.IllustrationAlt;
+    if (source is null)
+    {
+        label = Model.Preview ? "Chưa có ảnh phòng" : "Ảnh gợi ý không gian";
+        if (!Model.Preview) source = fallback;
+    }
+}
+<svg class="ph-icon" aria-hidden="true"><use href="#ph-home" /></svg>
+@if (source is not null)
+{
+    <img src="@source" alt="@alt" width="1280" height="960"
+         loading="@(Model.Eager ? null : "lazy")" fetchpriority="@(Model.Eager ? "high" : null)" decoding="async"
+         data-room-cover data-room-fallback="@(Model.Preview ? null : fallback)"
+         data-room-secondary-fallback="@(Model.Preview ? null : Model.Illustration)"
+         data-room-fallback-alt="@Model.IllustrationAlt" />
+}
+@if (Model.Preview || Model.ShowSourceNote)
+{
+    <span class="booking-room-photo-label" data-room-photo-note hidden="@(label is null)">@label</span>
+}

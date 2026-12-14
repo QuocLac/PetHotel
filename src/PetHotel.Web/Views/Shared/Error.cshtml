@@ -1,0 +1,5 @@
+@model ErrorViewModel
+@{ ViewData["Title"]="Chưa thể mở trang"; }
+<section class="reading-page mp-surface" aria-labelledby="error-title"><h1 id="error-title">Chưa thể mở trang này</h1><p>Yêu cầu chưa được xử lý xong. Bạn có thể quay về trang chủ rồi thử lại.</p><a href="/" class="ph-button">Về trang chủ</a>
+@if(Model.ShowRequestId){<details class="auth-support"><summary>Thông tin hỗ trợ</summary><p class="correlation">Mã đối chiếu: @Model.RequestId</p></details>}
+</section>

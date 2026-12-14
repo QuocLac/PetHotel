@@ -1,0 +1,164 @@
+@model PetHotel.Web.Models.Bookings.StaySearchPage
+@using PetHotel.Web.Models.Bookings
+@using System.Globalization
+@{
+    ViewData["Title"] = "Đặt kỳ lưu trú";
+    var query = Model.Query;
+    var selected = Model.SelectedRoom;
+    var customer = User.IsInRole("CUSTOMER");
+    var guest = User.Identity?.IsAuthenticated != true;
+    var timing = query?.Timing;
+}
+<section class="booking-page stay-search" aria-labelledby="stay-title" data-booking-page>
+    <header class="booking-masthead">
+        <div class="booking-masthead-copy" data-booking-enter>
+            <h1 id="stay-title">Đặt kỳ lưu trú</h1>
+            <p>Chọn ngày giờ gửi và đón bé để xem phòng trống và chi phí cho toàn bộ kỳ lưu trú.</p>
+            <a class="booking-text-link" href="#stay-rooms">Xem các loại phòng <span aria-hidden="true">↓</span></a>
+        </div>
+        <figure class="booking-masthead-photo">
+            <img src="/images/design-demo/pet-lounge.jpg" width="1440" height="1920"
+                 alt="Chú chó nằm nghỉ bên cửa sổ nhiều ánh sáng" fetchpriority="high" />
+        </figure>
+    </header>
+
+    <form action="/Stay/Search#stay-rooms" method="get" class="booking-surface booking-search-form" aria-labelledby="stay-filter-title" data-stay-dates>
+        <div class="booking-section-head">
+            <h2 id="stay-filter-title">Kiểm tra chỗ trống</h2>
+            @if (selected is not null)
+            {
+                <div class="booking-selected-room"><strong>@selected.Name</strong><a href="/Stay/Search#stay-rooms">Đổi loại phòng</a></div>
+            }
+        </div>
+        @if (selected is not null)
+        {
+            <input type="hidden" name="roomTypeId" value="@selected.Id" />
+        }
+        <p class="booking-note" id="stay-rate-note">Dưới 24 giờ tính theo giờ, tối đa bằng giá một ngày. Từ 24 giờ, tính theo giá ngày và chia theo thời gian thực tế.</p>
+        <div class="booking-filter-fields">
+            <label>Ngày gửi bé<input name="from" type="date" value="@Model.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required /></label>
+            <label>Giờ gửi bé<input name="dropOff" type="time" value="@Model.DropOff?.ToString("HH:mm", CultureInfo.InvariantCulture)" required /></label>
+            <label>Ngày đón bé<input name="to" type="date" value="@Model.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required /></label>
+            <label>Giờ đón bé<input name="pickUp" type="time" value="@Model.PickUp?.ToString("HH:mm", CultureInfo.InvariantCulture)" aria-describedby="stay-rate-note" required /></label>
+            <label>Thú cưng
+                <select name="species" required>
+                    <option value="">Chọn loài</option>
+                    <option value="DOG" selected="@(Model.Species == "DOG")">Chó</option>
+                    <option value="CAT" selected="@(Model.Species == "CAT")">Mèo</option>
+                </select>
+            </label>
+            <label>Cân nặng mỗi bé (kg)<input name="weightKg" type="number" inputmode="decimal" min="0.01" max="200" step="0.01" value="@Model.WeightKg?.ToString(CultureInfo.InvariantCulture)" required /></label>
+            <label>Số bé cùng phòng<input name="petCount" type="number" inputmode="numeric" min="1" max="10" value="@Model.PetCount" required /></label>
+            <button class="ws-button ws-button-dark booking-button" type="submit">Xem phòng trống <span aria-hidden="true">→</span></button>
+        </div>
+        <output class="booking-live-duration" aria-live="polite" data-stay-duration hidden></output>
+    </form>
+
+    @if (Model.Error is { } error)
+    {
+        <p class="booking-alert" role="alert">@error</p>
+    }
+    <section id="stay-rooms" class="booking-section" aria-labelledby="stay-rooms-title">
+        <header class="booking-section-head booking-section-heading" data-booking-reveal>
+            <div>
+                <h2 id="stay-rooms-title">@(query is null ? "Các loại phòng tại MyPet" : "Phòng phù hợp với lịch của bé")</h2>
+                @if (query is not null && timing is not null)
+                {
+                    <p>@timing.Start.ToString("HH:mm dd/MM") – @timing.End.ToString("HH:mm dd/MM") · @timing.DurationText · @query.PetCount bé</p>
+                }
+                else if (Model.Catalog.Count > 0)
+                {
+                    <p>Xem ảnh và tiện nghi. Chọn ngày ở để biết còn phòng và dự tính chi phí.</p>
+                }
+            </div>
+            @if (Model.HasMoreRooms)
+            {
+                <a class="booking-text-link" href="/Rooms#room-collection">Xem tất cả loại phòng <span aria-hidden="true">→</span></a>
+            }
+            @if (query is not null && Model.Results.Count > 0)
+            {
+                <span class="booking-pill">@Model.Results.Count loại phòng</span>
+            }
+        </header>
+        @if (query is null)
+        {
+            if (Model.Catalog.Count == 0 && Model.Error is null)
+            {
+                <p class="booking-empty">MyPet chưa có loại phòng công bố để bạn xem.</p>
+            }
+            <p class="booking-image-context">Một số hình ảnh gợi ý phong cách lưu trú, không phải ảnh phòng thực tế.</p>
+            <div class="booking-room-grid">
+                @foreach (var room in Model.Catalog)
+                {
+                    var photo = room.Photos.FirstOrDefault(item => item.Primary) ?? room.Photos.FirstOrDefault();
+                    <article class="booking-room" data-booking-reveal>
+                        <a href="/Rooms/@room.Slug" class="booking-room-photo" aria-label="Xem ảnh và tiện nghi của @RoomCover.DisplayName(room.Name)">
+                            <partial name="~/Views/Shared/Components/MyPet/_RoomCover.cshtml" model="new RoomCover(photo, room.Name, room.Constraints.Species, room.Constraints.MaxSlots)" />
+                            <span class="booking-pill">@BookingDisplay.Species(room.Constraints.Species)</span>
+                        </a>
+                        <div class="booking-room-body">
+                            <h3><a href="/Rooms/@room.Slug">@RoomCover.DisplayName(room.Name)</a></h3>
+                            <p>@RoomCover.Summary(room.Summary, room.Constraints.Species)</p>
+                            <div class="booking-room-meta"><span>@room.Constraints.Area.ToString("0.##", BookingDisplay.Culture) m²</span><span>Tối đa @room.Constraints.MaxSlots bé</span></div>
+                            <a class="booking-text-link" href="/Rooms/@room.Slug" aria-label="Xem ảnh và tiện nghi của @RoomCover.DisplayName(room.Name)">Xem thêm <span aria-hidden="true">→</span></a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        else if (Model.Results.Count == 0)
+        {
+            <div class="booking-empty">
+                <svg class="ph-icon" aria-hidden="true"><use href="#ph-search" /></svg>
+                <h3>Chưa có phòng phù hợp với lịch này</h3>
+                <p>Bạn có thể đổi ngày giờ hoặc tìm loại phòng phù hợp với số bé.</p>
+                @if (selected is not null)
+                {
+                    var allRooms = $"/Stay/Search?from={BookingDisplay.InputDate(query.From)}&to={BookingDisplay.InputDate(timing?.DepartureDate ?? query.To)}&species={query.Species}&weightKg={query.WeightKg.ToString(CultureInfo.InvariantCulture)}&petCount={query.PetCount}" +
+                        timing?.QueryParameters;
+                    <a class="booking-text-link" href="@allRooms#stay-rooms">Tìm ở tất cả loại phòng</a>
+                }
+                else
+                {
+                    <a class="booking-text-link" href="#stay-filter-title">Sửa lịch và bộ lọc</a>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="booking-image-context">Một số hình ảnh gợi ý phong cách lưu trú, không phải ảnh phòng thực tế.</p>
+            <div class="booking-room-grid">
+                @foreach (var result in Model.Results)
+                {
+                    var offer = result.Offer;
+                    var room = result.Room;
+                    var photo = room?.Photos.FirstOrDefault(item => item.Primary) ?? room?.Photos.FirstOrDefault();
+                    var next = $"/Customer/Bookings/New?roomTypeId={offer.RoomTypeId}&from={BookingDisplay.InputDate(query.From)}&to={BookingDisplay.InputDate(timing?.DepartureDate ?? query.To)}" + timing?.QueryParameters;
+                    <article class="booking-room" data-booking-reveal>
+                        <div class="booking-room-photo">
+                            <partial name="~/Views/Shared/Components/MyPet/_RoomCover.cshtml" model="new RoomCover(photo, offer.Name, offer.Species, offer.Capacity)" />
+                            <span class="booking-pill" data-tone="ready">@offer.AvailableRooms phòng trống khi tra cứu</span>
+                        </div>
+                        <div class="booking-room-body">
+                            <h3>@RoomCover.DisplayName(offer.Name)</h3>
+                            @if (room is not null)
+                            {
+                                <p>@RoomCover.Summary(room.Summary, room.Constraints.Species)</p>
+                            }
+                            <div class="booking-room-meta"><span>@BookingDisplay.Species(offer.Species)</span><span>Tối đa @offer.Capacity bé</span></div>
+                            <div class="booking-room-price"><strong>@BookingDisplay.Money(offer.Estimate)</strong><small>Ước tính cho toàn bộ kỳ ở</small></div>
+                            @if (customer || guest)
+                            {
+                                <a class="ws-button ws-button-dark booking-button" href="@(customer ? next : "/Account/Login?returnUrl=" + Uri.EscapeDataString(next))">@(customer ? "Chọn phòng này" : "Đăng nhập để chọn phòng") <span aria-hidden="true">→</span></a>
+                            }
+                            @if (room is not null)
+                            {
+                                <a class="booking-text-link" href="/Rooms/@room.Slug?arrivalDate=@BookingDisplay.InputDate(query.From)" aria-label="Xem ảnh và tiện nghi của @RoomCover.DisplayName(room.Name)">Xem thêm về phòng</a>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>

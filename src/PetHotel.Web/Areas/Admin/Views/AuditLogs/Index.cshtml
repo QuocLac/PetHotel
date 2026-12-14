@@ -1,0 +1,48 @@
+@model PetHotel.Web.Areas.Admin.Models.AuditListPage
+@{ ViewData["Title"] = "Nhật ký kiểm toán"; var s=Model.Search; var advanced=!string.IsNullOrEmpty(s.EntityType)||s.ActorUserId.HasValue||!string.IsNullOrEmpty(s.EntityId); }
+<section class="adm-page mp-workspace" data-testid="admin-audit" aria-labelledby="audit-title">
+<partial name="~/Areas/Admin/Views/Shared/_Nav.cshtml" />
+<header class="adm-heading mp-heading"><div><h1 id="audit-title">Nhật ký kiểm toán</h1><p>Theo dõi những thay đổi, hiểu rõ từng thao tác.</p></div><span class="adm-readonly">Chỉ đọc</span></header>
+<form method="get" class="adm-filter-panel mp-surface" aria-label="Bộ lọc nhật ký">
+<div class="adm-filter adm-audit-primary">
+<label>Từ (UTC)<input class="ph-input" name="FromUtc" type="datetime-local" value="@s.FromUtc?.ToString("yyyy-MM-ddTHH:mm:ss")" step="1" /></label>
+<label>Đến (UTC)<input class="ph-input" name="ToUtc" type="datetime-local" value="@s.ToUtc?.ToString("yyyy-MM-ddTHH:mm:ss")" step="1" /></label>
+<label>Hành động<input class="ph-input" name="ActionCode" value="@s.ActionCode" maxlength="100" list="audit-actions" placeholder="Tất cả hành động" /></label>
+<label>Email người thao tác<input class="ph-input" name="ActorEmail" value="@s.ActorEmail" maxlength="254" placeholder="Tất cả người thao tác" /></label>
+</div>
+<datalist id="audit-actions">@foreach(var code in new[]{"ADM_USER_CREATED","ADM_STAFF_PROFILE_UPDATED","ADM_STAFF_CODE_CORRECTED","ADM_ACCOUNT_LOCKED","ADM_ACCOUNT_UNLOCKED","ADM_ACCOUNT_DEACTIVATED","ADM_ROLE_CHANGED"}){<option value="@code">@ActionLabel(code)</option>}</datalist>
+<details class="adm-advanced" open="@advanced"><summary>Bộ lọc nâng cao</summary><div class="adm-filter">
+<label>Loại đối tượng<input class="ph-input" name="EntityType" value="@s.EntityType" maxlength="100" placeholder="Ví dụ: StaffProfile" /></label>
+<label>ID người thao tác<input class="ph-input" name="ActorUserId" value="@s.ActorUserId" placeholder="Mã định danh đầy đủ" /></label>
+<label>ID đối tượng<input class="ph-input" name="EntityId" value="@s.EntityId" maxlength="100" placeholder="Mã định danh đầy đủ" /></label>
+</div></details>
+<div class="adm-filter-footer"><p>Thời gian UTC · Giờ Việt Nam = UTC + 7</p><label class="adm-page-size">Số dòng<select class="ph-input" name="PageSize">@foreach(var size in new[]{25,50,100}){<option selected="@(Model.Data.PageSize==size)">@size</option>}</select></label><button type="submit" class="ph-button">Lọc nhật ký</button><a href="/Admin/AuditLogs" class="adm-reset text-link">Đặt lại</a></div>
+</form>
+<div class="adm-chips" aria-label="Bộ lọc đang áp dụng">@foreach(var f in Filters().Where(x=>!string.IsNullOrEmpty(x.Value))){<a class="adm-chip mp-chip" href="@QueryUrl(1,f.Key)" aria-label="Bỏ bộ lọc @FilterLabel(f.Key)"><span>@FilterLabel(f.Key): @(f.Key.Contains("Id")?Compact(f.Value):f.Value)</span><span aria-hidden="true">×</span></a>}</div>
+<div class="adm-results"><p role="status"><strong>@Model.Data.Total</strong> sự kiện <span>· Trang @Model.Data.Page</span></p><p class="adm-scroll-hint" id="audit-scroll-help">Cuộn ngang để đối chiếu các cột. Mở chi tiết để đọc và sao chép bản ghi đầy đủ.</p></div>
+@if(Model.Data.Items.Count==0){<div class="adm-empty mp-surface"><h2>Không có sự kiện phù hợp</h2><p>Thử mở rộng khoảng thời gian hoặc bỏ bớt bộ lọc.</p><a href="/Admin/AuditLogs">Xem tất cả nhật ký</a></div>}
+else {<div class="adm-table adm-audit-table mp-surface" role="region" aria-label="Nhật ký kiểm toán" aria-describedby="audit-scroll-help" tabindex="0"><table>
+<caption class="visually-hidden">Nhật ký quản trị, mới nhất trước. Mỗi bản ghi có chi tiết đầy đủ.</caption>
+<colgroup><col class="adm-col-time" /><col class="adm-col-actor" /><col class="adm-col-action" /><col class="adm-col-target" /><col class="adm-col-content" /></colgroup>
+<thead><tr><th scope="col">Thời điểm (UTC)</th><th scope="col">Người thao tác</th><th scope="col">Hành động</th><th scope="col">Đối tượng</th><th scope="col">Chi tiết</th></tr></thead><tbody>
+@foreach(var row in Model.Data.Items){<tr data-audit-id="@row.Id">
+<td><time datetime="@row.OccurredAtUtc.ToString("O")"><strong>@row.OccurredAtUtc.ToString("dd/MM/yyyy")</strong><span class="adm-subline">@row.OccurredAtUtc.ToString("HH:mm:ss")</span></time><small class="adm-record-number">Bản ghi #@row.Id</small></td>
+<td><div class="adm-identity"><span class="adm-avatar mp-avatar" aria-hidden="true">@RoleInitial(row.ActorRoleSnapshot)</span><div><strong>@RoleLabel(row.ActorRoleSnapshot)</strong><small>@(row.ActorUserId.HasValue?"ID "+Compact(row.ActorUserId.Value.ToString()):"Không có định danh")</small></div></div></td>
+<td><span class="adm-event-label">@ActionLabel(row.ActionCode)</span></td>
+<td><span>@EntityLabel(row.EntityType)</span><small class="adm-subline">@Compact(row.EntityId)</small></td>
+<td><p class="adm-preview">@(string.IsNullOrEmpty(row.Reason)?row.Summary:row.Reason)</p><partial name="~/Areas/Admin/Views/Shared/_AuditDetails.cshtml" model="row" /></td>
+</tr>}
+</tbody></table></div>}
+<dialog class="mp-dialog mp-surface" id="audit-dialog" aria-labelledby="audit-dialog-title"><header class="mp-dialog-heading"><h2 id="audit-dialog-title">Chi tiết bản ghi</h2><button type="button" class="ph-button ph-button-secondary" data-dialog-close><svg class="ph-icon" aria-hidden="true"><use href="#ph-close" /></svg>Đóng</button></header><div data-dialog-body></div></dialog>
+<nav class="adm-paging" aria-label="Phân trang"><span>Trang @Model.Data.Page</span><div>@if(Model.Data.Page>1){<a href="@QueryUrl(Model.Data.Page-1)">Trang trước</a>}@if((long)Model.Data.Page*Model.Data.PageSize<Model.Data.Total){<a href="@QueryUrl(Model.Data.Page+1)">Trang sau</a>}</div></nav>
+</section>
+@functions {
+Dictionary<string,string?> Filters()=>new(){{"FromUtc",Model.Search.FromUtc?.ToString("O")},{"ToUtc",Model.Search.ToUtc?.ToString("O")},{"ActionCode",Model.Search.ActionCode},{"EntityType",Model.Search.EntityType},{"ActorEmail",Model.Search.ActorEmail},{"ActorUserId",Model.Search.ActorUserId?.ToString()},{"EntityId",Model.Search.EntityId}};
+string QueryUrl(int page,string? remove=null){var q=Filters();if(remove is not null)q.Remove(remove);q["PageSize"]=Model.Data.PageSize.ToString();q["Page"]=page.ToString();return "/Admin/AuditLogs?"+string.Join("&",q.Where(x=>!string.IsNullOrEmpty(x.Value)).Select(x=>x.Key+"="+Uri.EscapeDataString(x.Value!)));}
+string Compact(string? value)=>value?.Length>16?value[..8]+"…":value??"";
+string FilterLabel(string key)=>key switch{"FromUtc"=>"Từ UTC","ToUtc"=>"Đến UTC","ActionCode"=>"Hành động","EntityType"=>"Đối tượng","ActorEmail"=>"Email","ActorUserId"=>"Người thao tác",_=>"ID đối tượng"};
+string RoleLabel(string? role)=>role switch{"ADMIN"=>"Quản trị viên","STAFF"=>"Nhân viên","CUSTOMER"=>"Khách hàng",_=>"Không rõ vai trò"};
+string RoleInitial(string? role)=>role switch{"ADMIN"=>"QT","STAFF"=>"NV","CUSTOMER"=>"KH",_=>"—"};
+string EntityLabel(string entity)=>entity switch{"ApplicationUser"=>"Tài khoản","StaffProfile"=>"Hồ sơ nhân viên",_=>entity};
+string ActionLabel(string code)=>code switch{"ADM_USER_CREATED"=>"Tạo tài khoản","ADM_STAFF_PROFILE_UPDATED"=>"Cập nhật hồ sơ","ADM_STAFF_CODE_CORRECTED"=>"Hiệu chỉnh mã nhân viên","ADM_ACCOUNT_LOCKED"=>"Khóa tài khoản","ADM_ACCOUNT_UNLOCKED"=>"Mở khóa tài khoản","ADM_ACCOUNT_DEACTIVATED"=>"Vô hiệu hóa tài khoản","ADM_ROLE_CHANGED"=>"Thay đổi vai trò","ADM_ACCESS_DENIED"=>"Từ chối truy cập",_=>"Sự kiện khác"};
+}

@@ -1,0 +1,33 @@
+@model PetHotel.Infrastructure.Application.Catalog.PublicRoomDetail
+@{ var rates = Model.Table; var gaps = Model.CurrentGaps; var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN"); }
+<div class="rc-rate-contract"><p>Giá cơ sở theo ngày nhận phòng <strong>@Model.ReferenceDate.ToString("dd/MM/yyyy")</strong>. Các mức dưới đây chưa bao gồm chương trình giá và khoản phát sinh. Bạn sẽ xem và chấp thuận tổng tiền ở bước đặt lịch; giá được ghi nhận khi gửi yêu cầu thành công.</p>
+@if (rates.Count == 0) { <p class="rc-empty" role="status">Chưa công bố giá cho ngày này. <a href="/Contact?context=PRICING">Hỏi MyPet về chi phí</a></p> } else {
+<div class="rc-table-scroll" role="region" aria-label="Bảng giá phòng" tabindex="0">
+    <table>
+        <caption>Giá phòng theo cân nặng từng bé</caption>
+        <thead><tr><th scope="col">Cân nặng</th><th scope="col">Giá cơ sở / ngày</th><th scope="col">Giá cơ sở / giờ (dưới 24 giờ)</th><th scope="col">Thêm một bé / ngày</th></tr></thead>
+        <tbody>
+            @foreach (var rate in rates)
+            {
+                <tr>
+                    <th scope="row">@rate.WeightLabel</th>
+                    <td>@rate.Base.ToString("N0", vn) ₫</td>
+                    <td>@(rate.Hourly is decimal hour ? $"{hour.ToString("N0", vn)} ₫/giờ" : "Giá ngày chia 24")</td>
+                    <td>@(rate.Shared is decimal shared ? $"{shared.ToString("N0", vn)} ₫" : "Chưa công bố")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div> }
+@foreach (var gap in gaps.Where(x => x.Kind != "SHARING_GAP")) { <p class="rc-help" role="status">@(gap.Kind == "AMBIGUOUS_RATE" ? "Mức giá đang được rà soát" : "Chưa công bố giá") · @gap.DisplayWeight(Model.Type.Constraints.MaxWeightInclusive).</p> }
+<p class="rc-help">Ở cùng: một bé áp dụng giá cơ bản, các bé còn lại áp dụng giá ở cùng tương ứng. Chỉ áp dụng cho các bé cùng chủ, phù hợp ở chung. Chưa công bố giá ở cùng không có nghĩa là miễn phí.</p>
+<h3>Phụ thu có thể áp dụng</h3>
+@if (Model.Surcharges.Count == 0) { <p>Chưa có phụ thu được công bố cho lịch này.</p> } else {
+<ul class="rc-surcharges">@foreach (var row in Model.Surcharges) { var fee = row.Value;
+    <li><strong>@fee.Name</strong><span>@(fee.Percent is { } percent ? percent.ToString("0.##", vn) + "% giá cơ bản" : (fee.Flat ?? 0).ToString("N0", vn) + " ₫") @(fee.Method == "PER_HOUR" ? "/ giờ" : fee.Method == "PER_NIGHT" ? "/ đêm" : fee.Method == "PER_PET" ? "/ bé" : "")</span>
+    @if (!string.IsNullOrWhiteSpace(fee.Description)) { <p>@fee.Description</p> }
+    @if (fee.From is not null || fee.To is not null || fee.Start is not null || fee.End is not null) {
+        <small>@if (fee.From is { } startDate) { <span>@(startDate > Model.ReferenceDate ? "Bắt đầu từ" : "Áp dụng từ") @startDate.ToString("dd/MM/yyyy")</span> }@if (fee.To is { } endDate) { <span> đến hết @endDate.ToString("dd/MM/yyyy")</span> }@if (fee.Start is not null || fee.End is not null) { <span> · @(fee.Start?.ToString("HH:mm") ?? "00:00")–@(fee.End?.ToString("HH:mm") ?? "24:00")</span> }</small>
+    }</li>
+}</ul> }
+<p class="rc-help">Phụ thu được đối chiếu theo thời gian và dịch vụ sử dụng trong toàn bộ kỳ lưu trú. Các khoản áp dụng và tổng tiền sẽ được thể hiện trên báo giá trước khi bạn gửi yêu cầu.</p></div>

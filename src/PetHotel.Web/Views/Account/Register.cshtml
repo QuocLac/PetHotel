@@ -1,0 +1,65 @@
+@model PetHotel.Web.Models.Account.RegisterForm
+@{ ViewData["Title"] = "Tạo tài khoản"; }
+<div class="auth-shell auth-grid">
+    <section class="auth-panel auth-desk mp-surface" id="auth-desk" aria-labelledby="account-title">
+        <div class="mobile-sanctuary-strip" aria-hidden="true"><img class="mobile-strip-photo" src="/images/mypet/mypet-photo-dog-companion.jpg" alt="" width="640" height="360" /><div class="mobile-strip-copy">Một khoảng trời dành cho yêu thương</div></div>
+        <h1 id="account-title">Tạo tài khoản</h1>
+        <p class="auth-intro">Tạo tài khoản để đặt lịch, quản lý hồ sơ thú cưng và theo dõi dịch vụ của bạn.</p>
+        <form class="auth-form" method="post" asp-action="Register" data-auth-form novalidate>
+            <partial name="_FormErrors" />
+            <div class="fields-row">
+                <div class="field">
+                    <label asp-for="FullName"></label>
+                    <input class="ph-input" asp-for="FullName" type="text" autocomplete="name" maxlength="150" aria-describedby="FullName-error" aria-invalid="@(ViewData.ModelState["FullName"]?.Errors.Count > 0 ? "true" : "false")" />
+                    <span class="field-error" asp-validation-for="FullName" id="FullName-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="PhoneNumber">Số điện thoại <span class="optional">(tùy chọn)</span></label>
+                    <input class="ph-input" asp-for="PhoneNumber" type="tel" autocomplete="tel" maxlength="20" aria-describedby="PhoneNumber-error" aria-invalid="@(ViewData.ModelState["PhoneNumber"]?.Errors.Count > 0 ? "true" : "false")" />
+                    <span class="field-error" asp-validation-for="PhoneNumber" id="PhoneNumber-error"></span>
+                </div>
+            </div>
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input class="ph-input" asp-for="Email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="Email-error" aria-invalid="@(ViewData.ModelState["Email"]?.Errors.Count > 0 ? "true" : "false")" />
+                <span class="field-error" asp-validation-for="Email" id="Email-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Password">Mật khẩu</label>
+                <div class="password-control">
+                    <input class="ph-input" asp-for="Password" type="password" autocomplete="new-password" maxlength="128" aria-describedby="password-hint Password-error" aria-invalid="@(ViewData.ModelState["Password"]?.Errors.Count > 0 ? "true" : "false")" />
+                    <button class="password-toggle" type="button" data-password-toggle="Password" aria-controls="Password" aria-pressed="false" hidden><span data-toggle-label>Hiện</span><span class="visually-hidden"> mật khẩu</span></button>
+                </div>
+                <small class="field-hint" id="password-hint">8–128 ký tự, có chữ hoa (A–Z), chữ thường (a–z) và chữ số (0–9).</small>
+                <span class="field-error" asp-validation-for="Password" id="Password-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="ConfirmPassword"></label>
+                <input class="ph-input" asp-for="ConfirmPassword" type="password" autocomplete="new-password" maxlength="128" aria-describedby="ConfirmPassword-error" aria-invalid="@(ViewData.ModelState["ConfirmPassword"]?.Errors.Count > 0 ? "true" : "false")" />
+                <span class="field-error" asp-validation-for="ConfirmPassword" id="ConfirmPassword-error"></span>
+            </div>
+            <fieldset class="consent-group">
+                <legend>Quyền riêng tư của bạn</legend>
+                <details class="policy-reader">
+                    <summary id="privacy-heading">Chính sách bảo mật <svg class="ph-icon" aria-hidden="true" focusable="false"></svg></summary>
+                    <p class="policy-body">@ViewData["Privacy"]</p>
+                </details>
+                <input asp-for="PrivacyPolicyVersion" type="hidden" />
+                <label class="check-row" for="AcceptPrivacyPolicy"><input asp-for="AcceptPrivacyPolicy" aria-describedby="privacy-heading Privacy-error" aria-invalid="@(ViewData.ModelState["AcceptPrivacyPolicy"]?.Errors.Count > 0 ? "true" : "false")" /><span>Tôi đã đọc và đồng ý với chính sách bảo mật.</span></label>
+                <span class="field-error" asp-validation-for="AcceptPrivacyPolicy" id="Privacy-error"></span>
+                <details class="policy-reader">
+                    <summary id="marketing-heading">Điều khoản tiếp thị <svg class="ph-icon" aria-hidden="true" focusable="false"></svg></summary>
+                    <p class="policy-body">@ViewData["Marketing"]</p>
+                </details>
+                <input asp-for="MarketingPolicyVersion" type="hidden" />
+                <label class="check-row" for="AcceptMarketing"><input asp-for="AcceptMarketing" aria-describedby="marketing-heading Marketing-error" /><span>Tôi muốn nhận thông tin tiếp thị và ưu đãi <span class="optional">(không bắt buộc)</span>.</span></label>
+                <span class="field-error" asp-validation-for="AcceptMarketing" id="Marketing-error"></span>
+            </fieldset>
+            <partial name="~/Views/Shared/Components/MyPet/_AuthSubmit.cshtml" model='"Tạo tài khoản"' />
+            <p class="form-status" role="status" aria-live="polite" data-submit-status></p>
+        </form>
+        <partial name="_GoogleSignIn" model='new PetHotel.Web.Models.Account.GoogleSignInPage("Đăng ký với Google")' />
+        <p class="auth-account-switch">Đã có tài khoản? <a class="ws-button" asp-action="Login">Đăng nhập</a></p>
+    </section>
+    <partial name="_AuthEditorial" />
+</div>

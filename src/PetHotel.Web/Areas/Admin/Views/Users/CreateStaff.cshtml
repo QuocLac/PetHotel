@@ -1,0 +1,20 @@
+@model PetHotel.Web.Areas.Admin.Models.StaffCreateForm
+@{ ViewData["Title"]="Tạo tài khoản nhân sự"; }
+<section class="adm-page mp-workspace" aria-labelledby="create-title"><partial name="~/Areas/Admin/Views/Shared/_Nav.cshtml" />
+<header class="adm-heading mp-heading"><div><h1 id="create-title">Tạo tài khoản nhân sự</h1><p>Cấp quyền phù hợp để người mới bắt đầu cùng MyPet.</p></div><a class="adm-reset text-link" href="/Admin/Users">Về danh sách</a></header>
+<div class="adm-form-surface mp-surface"><div asp-validation-summary="All" role="alert" tabindex="-1" class="adm-error mp-feedback mp-feedback-error" data-adm-errors></div>
+<form method="post" action="/Admin/Users/CreateStaff" class="adm-form" data-testid="create-staff-form">@Html.AntiForgeryToken()
+<fieldset class="adm-form-section"><legend>Thông tin nhân sự</legend><div class="adm-fields">
+<div class="adm-field adm-field-wide"><label for="FullName">Họ tên</label><input class="ph-input" id="FullName" name="FullName" required maxlength="150" value="@Model.FullName" autocomplete="name" /></div>
+<div class="adm-field"><label for="Email">Email</label><input class="ph-input" id="Email" name="Email" type="email" required maxlength="254" value="@Model.Email" autocomplete="off" /></div>
+<div class="adm-field"><label for="PhoneNumber">Số điện thoại <span class="optional">(tùy chọn)</span></label><input class="ph-input" id="PhoneNumber" name="PhoneNumber" type="tel" maxlength="20" value="@Model.PhoneNumber" /></div>
+<p class="adm-help">Mã nhân viên được hệ thống cấp khi lưu tài khoản.</p>
+<div class="adm-field"><label for="JobTitle">Chức danh <span class="optional">(tùy chọn)</span></label><input class="ph-input" id="JobTitle" name="JobTitle" maxlength="100" value="@Model.JobTitle" /></div>
+<div class="adm-field"><label for="HiredDate">Ngày bắt đầu <span class="optional">(tùy chọn)</span></label><input class="ph-input" id="HiredDate" name="HiredDate" type="date" value="@Model.HiredDate?.ToString("yyyy-MM-dd")" /></div>
+</div></fieldset>
+<fieldset class="adm-form-section"><legend>Quyền truy cập</legend><div class="adm-fields">
+<div class="adm-field adm-field-wide"><label for="Role">Vai trò</label><select class="ph-input" id="Role" name="Role"><option value="STAFF" selected="@(Model.Role=="STAFF")">Nhân viên (STAFF)</option><option value="ADMIN" selected="@(Model.Role=="ADMIN")">Quản trị viên (ADMIN)</option></select><small class="adm-help">Quản trị viên có thể quản lý tài khoản và phân quyền. Chỉ cấp khi cần thiết.</small></div>
+<div class="adm-field adm-field-wide"><label for="InitialPassword">Mật khẩu khởi tạo</label><div class="password-control"><input class="ph-input" id="InitialPassword" name="InitialPassword" type="password" value="" required minlength="8" maxlength="128" autocomplete="new-password" aria-describedby="password-help" /><button class="password-toggle" type="button" data-password-toggle="InitialPassword" aria-controls="InitialPassword" aria-pressed="false" hidden><span data-toggle-label>Hiện</span><span class="visually-hidden"> mật khẩu khởi tạo</span></button></div><p class="adm-help" id="password-help">8–128 ký tự, có chữ hoa, chữ thường và chữ số. Không gửi mật khẩu qua email.</p></div>
+</div></fieldset>
+<div class="adm-form-actions"><button class="ph-button" type="submit">Tạo tài khoản</button><a href="/Admin/Users">Hủy</a></div><p class="adm-submit-status" role="status" aria-live="polite"></p>
+</form></div></section>

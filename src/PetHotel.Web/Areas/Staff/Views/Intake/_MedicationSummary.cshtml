@@ -1,0 +1,23 @@
+@model IReadOnlyList<PetHotel.Infrastructure.Domain.PetMedicationInstruction>
+@using PetHotel.Web.Models.Pets
+@if (Model.Count > 0)
+{
+    <ul class="care-checklist">
+        @foreach (var med in Model)
+        {
+            <li class="care-medication">
+                <strong>@med.MedicationName</strong>
+                <span>@med.Dosage · @med.FrequencyAndTiming · @PetCareLabels.MedicationRoute(med.AdministrationRoute)</span>
+                @if (med.StartDate.HasValue || med.EndDate.HasValue)
+                {
+                    <small>@(med.StartDate?.ToString("dd/MM/yyyy") ?? "Không giới hạn bắt đầu") – @(med.EndDate?.ToString("dd/MM/yyyy") ?? "Chưa có ngày kết thúc")</small>
+                }
+                @if (med.Notes is { } note) { <p class="care-note">@note</p> }
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <p class="care-muted">Chưa có hướng dẫn thuốc áp dụng cho kỳ này.</p>
+}

@@ -1,0 +1,57 @@
+@using PetHotel.Web.Navigation
+@{
+    var signedIn=User.Identity?.IsAuthenticated==true;
+    var role=WorkspaceNavigation.Role(User);
+    var links=WorkspaceNavigation.Links(role);
+    var path=Context.Request.Path.Value??"/";
+    var name=User.Identity?.Name??"Tài khoản";
+    if(name.StartsWith("Development ",StringComparison.Ordinal)&&name.EndsWith(" fixture",StringComparison.Ordinal)) name=role=="ADMIN"?"Quản trị viên":role=="STAFF"?"Người chăm sóc":"Bạn của MyPet";
+    var currentAccountAction=ViewContext.RouteData.Values["controller"]?.ToString()=="Account"?ViewContext.RouteData.Values["action"]?.ToString():null;
+    var searchDestinations=signedIn?WorkspaceNavigation.SearchDestinations(role)
+        :PlannedModuleCatalog.PublicDestinations.Where(m=>m.Href!="/Account/"+currentAccountAction).OrderByDescending(m=>m.Available);
+}
+<header class="ws-header"><div class="ws-header-inner">
+ <a class="ws-brand" href="/" aria-label="MyPet — trang chủ"><span class="ws-brand-mark"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 21V12a8 8 0 0 1 16 0v9M9 20v-8a4 4 0 0 1 8 0v8"/></svg></span><strong>MyPet</strong></a>
+ <nav class="ws-primary-nav" aria-label="Chuyển không gian" data-nav-level="1">
+ @if(signedIn&&links.Count>0)
+ {
+  <a class="ws-top-link ws-space-public" href="/" aria-current="@(path=="/"?"page":null)">Trang MyPet</a>
+  <a class="ws-top-link ws-space-role" href="@links[0].Href" aria-current="@(path.StartsWith("/Home/",StringComparison.OrdinalIgnoreCase)||path.StartsWith("/"+role+"/",StringComparison.OrdinalIgnoreCase)?"true":null)"><span class="ws-space-prefix">Không gian </span>@WorkspaceNavigation.Label(role)</a>
+ }
+ else if(currentAccountAction is null){
+  <a class="ws-top-link hotel-public-nav" href="/Stay/Search">Đặt kỳ lưu trú</a>
+  <a class="ws-top-link hotel-public-nav" href="/About">Dịch vụ</a>
+  <a class="ws-top-link hotel-public-nav" href="/Grooming" aria-current="@(path=="/Grooming"?"page":null)">Spa &amp; Grooming</a>
+  <a class="ws-top-link hotel-public-nav" href="/Reviews">Đánh giá</a>
+  <a class="ws-top-link hotel-public-nav" href="/Help">Trợ giúp</a><a class="ws-top-link hotel-public-nav" href="/Contact">Liên hệ</a>
+  <details class="ws-disclosure hotel-mobile-explore hotel-public-menu" data-ws-disclosure><summary class="ws-top-link">Khám phá<svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron"/></svg></summary><nav class="ws-account-panel" aria-label="Khám phá MyPet"><a class="ws-menu-link" href="/Stay/Search">Đặt kỳ lưu trú</a><a class="ws-menu-link" href="/Grooming">Spa &amp; Grooming</a><a class="ws-menu-link" href="/About">Dịch vụ &amp; chăm sóc</a><a class="ws-menu-link" href="/Pricing">Chi phí lưu trú</a><a class="ws-menu-link" href="/Reviews">Đánh giá khách hàng</a><a class="ws-menu-link" href="/Help">Trung tâm trợ giúp</a><a class="ws-menu-link" href="/Contact">Liên hệ MyPet</a><a class="ws-menu-link ws-login-link" href="/Account/Login">Đăng nhập</a><a class="ws-menu-link" href="/Account/Register">Tạo tài khoản</a></nav></details>
+  @if(currentAccountAction!="Login"){<a class="ws-top-link ws-public-login ws-login-link" href="/Account/Login">Đăng nhập</a>}
+ }
+ else if(currentAccountAction!="Login"){<a class="ws-top-link ws-login-link" href="/Account/Login">Đăng nhập</a>}
+ </nav>
+ @if(!signedIn||links.Count>0)
+ {
+  <form class="ws-global-search" role="search" method="get" action="@(signedIn?"/Workspace/Search":"/Explore")" data-global-search>
+   <label class="visually-hidden" for="workspace-search">Tìm trang và chức năng</label><svg class="ph-icon" aria-hidden="true"><use href="#ph-search"/></svg>
+   <input id="workspace-search" type="search" name="q" maxlength="100" placeholder="Tìm trong MyPet…" autocomplete="off" aria-controls="workspace-search-suggestions" aria-describedby="workspace-search-help"/>
+   <span id="workspace-search-help" class="visually-hidden">Tìm trang và chức năng trong không gian của bạn. Nhấn Enter để xem toàn bộ kết quả.</span><kbd aria-hidden="true">Ctrl K</kbd><button type="submit" aria-label="Tìm chức năng"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></button>
+   <div id="workspace-search-suggestions" class="ws-search-suggestions" hidden><p>Đi nhanh đến nơi bạn cần</p><div class="ws-search-options">
+   @foreach(var destination in searchDestinations)
+   {<a class="ws-search-option" href="@destination.Href" data-search-label="@destination.SearchText"><svg class="ph-icon" aria-hidden="true"><use href="#ph-@destination.Icon"/></svg><span>@destination.Title<small>@destination.Group</small></span>@if(!destination.Available){<span class="ws-planned-mark">Sắp ra mắt</span>}</a>}
+   </div><button class="ws-search-all" type="submit">Xem tất cả kết quả<svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></button></div>
+  </form>
+ }
+ <div class="ws-header-end">
+ @if(signedIn)
+ {
+  <details class="ws-disclosure ws-profile-menu" data-ws-disclosure><summary class="ws-account-trigger" id="ws-account-trigger" aria-label="Tài khoản @name" aria-controls="workspace-account-menu"><img src="/Account/Avatar" alt="" width="38" height="38"/><span><strong>@name</strong><small>@WorkspaceNavigation.Label(role)</small></span><svg class="ph-icon" aria-hidden="true"><use href="#ph-chevron"/></svg></summary>
+  <nav class="ws-account-panel" id="workspace-account-menu" aria-label="Tài khoản cá nhân"><div class="ws-account-heading"><strong>@name</strong><span>Không gian cá nhân của bạn</span></div>
+   <a class="ws-menu-link" href="/Account/Profile"><svg class="ph-icon" aria-hidden="true"><use href="#ph-user"/></svg><span>Hồ sơ của tôi</span></a>
+   <a class="ws-menu-link" href="/Help"><svg class="ph-icon" aria-hidden="true"><use href="#ph-info"/></svg><span>Hướng dẫn sử dụng</span></a>
+   <a class="ws-menu-link" href="/Account/Profile#account-info"><svg class="ph-icon" aria-hidden="true"><use href="#ph-shield"/></svg><span>Tài khoản &amp; bảo mật</span></a>
+   <form method="post" asp-area="" asp-controller="Account" asp-action="Logout" class="ws-signout">@Html.AntiForgeryToken()<button class="ws-menu-link" type="submit"><svg class="ph-icon" aria-hidden="true"><use href="#ph-signout"/></svg><span>Đăng xuất</span></button></form>
+  </nav></details>
+ }
+ else if(currentAccountAction!="Register"){<a class="ws-button ws-button-dark" href="/Account/Register">Bắt đầu cùng MyPet<svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>}
+ </div>
+</div></header>

@@ -1,0 +1,37 @@
+@using PetHotel.Infrastructure.Application.Analytics
+@using PetHotel.Web.Models.Analytics
+@model CashLedgerPage
+@{
+    ViewData["Title"] = "Chi tiết dòng tiền";
+}
+<link rel="stylesheet" href="~/css/mypet/analytics.css" asp-append-version="true" />
+<section class="m7 m7-admin">
+    <header class="m7-hero">
+        <div><h1>Chi tiết dòng tiền</h1><p>@AnalyticsDisplay.Service(Model.Service) · @Model.Day.ToString("dd/MM/yyyy") · @Model.Total giao dịch</p></div>
+        <a class="ws-button ws-button-light" href="@Url.Action("Index", new { from = Model.Day.ToString("yyyy-MM-dd"), to = Model.Day.ToString("yyyy-MM-dd"), service = Model.Service })">Báo cáo trong ngày</a>
+    </header>
+    <div class="m7-panel">
+        @if (Model.Rows.Count == 0) { <p>Chưa có giao dịch đã xác nhận trên trang này.</p> }
+        else
+        {
+            <div class="m7-table" tabindex="0" role="region" aria-label="Chi tiết từng khoản thu và hoàn">
+                <table><thead><tr><th scope="col">Giờ xác nhận</th><th scope="col">Giao dịch</th><th scope="col">Phương thức</th><th scope="col">Số tiền</th><th scope="col">Hồ sơ</th></tr></thead>
+                    <tbody>@foreach (var row in Model.Rows)
+                    {
+                        <tr><th scope="row">@AnalyticsDisplay.DateTimeLocal(row.AtUtc)</th><td>@(row.Refund ? "Đã hoàn" : "Đã thu") @row.Code</td>
+                            <td>@AnalyticsDisplay.Method(row.Method)</td><td>@AnalyticsDisplay.Cash(row.Amount)</td>
+                            <td><a href="@(Model.Service == "stay" ? $"/Admin/Bookings/{row.OrderId:D}" : $"/Admin/Grooming/{row.OrderId:D}")">Xem đơn</a></td></tr>
+                    }</tbody>
+                </table>
+            </div>
+        }
+        @if (Model.Pages > 1)
+        {
+            <nav class="m7-links" aria-label="Phân trang giao dịch">
+                @if (Model.Page > 1) { <a href="@Url.Action("Ledger", new { day = Model.Day.ToString("yyyy-MM-dd"), service = Model.Service, page = Model.Page - 1 })">Trang trước</a> }
+                <span>Trang @Model.Page / @Model.Pages</span>
+                @if (Model.Page < Model.Pages) { <a href="@Url.Action("Ledger", new { day = Model.Day.ToString("yyyy-MM-dd"), service = Model.Service, page = Model.Page + 1 })">Trang sau</a> }
+            </nav>
+        }
+    </div>
+</section>

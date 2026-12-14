@@ -1,0 +1,6 @@
+@model PetHotel.Web.Areas.Admin.Models.Inventory.InventoryScreen
+<nav class="inv-task-navigation" aria-label="Không gian lưu trú">
+@foreach(var item in new[]{("overview","Tổng quan phòng","/Admin/Inventory"),("types","Loại phòng","/Admin/Inventory/Types"),("rooms","Phòng & bảo trì","/Admin/Inventory/Rooms"),("pricing","Giá & phụ thu","/Admin/Pricing")})
+{<a href="@item.Item3" aria-current="@(Model.Workspace.Section==item.Item1?"page":null)">@item.Item2</a>}
+<a class="inv-website-link" href="/Rooms">Xem website</a>
+</nav>

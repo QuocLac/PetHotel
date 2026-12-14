@@ -1,0 +1,6 @@
+@model PetHotel.Web.Models.Profile.ProfileHeaderView
+<div class="mp-profile-header mp-surface">
+    <img class="profile-avatar-image" src="@Model.ImageUrl" width="96" height="96" alt="Ảnh đại diện của @Model.FullName" />
+    <div class="mp-profile-identity"><h2>@Model.FullName</h2><div class="mp-profile-badges"><partial name="~/Views/Shared/Components/MyPet/_RoleBadge.cshtml" model="Model.Role" /><partial name="~/Views/Shared/Components/MyPet/_AccountStatusBadge.cshtml" model="Model.Status" /></div></div>
+    @if (Model.ActionHref is not null) { <a class="ph-button ph-button-secondary mp-profile-action" href="@Model.ActionHref">@Model.ActionLabel</a> }
+</div>

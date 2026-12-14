@@ -1,0 +1,33 @@
+@using PetHotel.Web.Navigation
+@{
+ var role=WorkspaceNavigation.Role(User);
+ var path=ViewData["WorkspaceNavigationPath"] as string??Context.Request.Path.Value??"/";
+ var sections=WorkspaceNavigation.Sections(role);
+ var current=sections.FirstOrDefault(section=>section.Links.Any(link=>WorkspaceNavigation.Active(link,path)))??sections.FirstOrDefault();
+ var home=sections.FirstOrDefault()?.Links.FirstOrDefault();
+}
+<div class="ws-section-bar">
+ <nav class="ws-section-inner" aria-label="Vị trí hiện tại và chức năng liên quan" data-nav-level="2">
+ @if(home is not null)
+ {<a class="ws-section-link ws-context-home" href="@home.Href"><svg class="ph-icon" aria-hidden="true"><use href="#ph-grid"/></svg><span>Không gian @WorkspaceNavigation.Label(role).ToLowerInvariant()</span></a>}
+ @if(current is not null&&current.Key!="overview")
+ {
+  <span class="ws-context-separator" aria-hidden="true">/</span>
+  @if (current.Links.Count == 1)
+  {
+   var link = current.Links[0];
+   <a class="ws-section-link" href="@link.Href" aria-current="page"><svg class="ph-icon" aria-hidden="true"><use href="#ph-@link.Icon"/></svg><span>@link.Label</span></a>
+  }
+  else
+  {
+  <details class="ws-disclosure ws-section-disclosure" data-ws-disclosure data-current="true">
+   <summary class="ws-section-link" aria-controls="ws-section-context"><svg class="ph-icon" aria-hidden="true"><use href="#ph-@current.Icon"/></svg><span>@current.Label</span><svg class="ph-icon ws-caret" aria-hidden="true"><use href="#ph-chevron"/></svg></summary>
+   <div class="ws-section-panel ws-section-panel-compact" id="ws-section-context"><div class="ws-menu-heading"><strong>@current.Label</strong></div><div class="ws-section-options"><section class="ws-section-option-group">
+   @foreach(var link in current.Links)
+   {<a class="ws-menu-link" href="@link.Href" aria-current="@(WorkspaceNavigation.Active(link,path)?"page":null)"><svg class="ph-icon" aria-hidden="true"><use href="#ph-@link.Icon"/></svg><span><strong>@link.Label</strong><small>@link.Description</small></span><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a>}
+   </section></div></div>
+  </details>
+  }
+ }
+ </nav>
+</div>

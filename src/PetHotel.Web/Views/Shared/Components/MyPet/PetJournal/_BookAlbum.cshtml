@@ -1,0 +1,15 @@
+@model PetHotel.Web.Areas.Customer.Models.Pets.PetJournalPage
+@{var pet=Model.Detail.Pet;var album=Model.Photos;}
+<section class="sb-chapter" data-book-chapter="Album kỷ niệm" id="pet-album" data-album-source data-album-page="@(album?.Page??1)" data-album-pages="@(album?.Pages??1)">
+    <div data-book-block><p class="sb-overline">Chương V</p><h2>Khoảnh khắc <em>ở lại</em></h2><p>Những bức ảnh của chính bé, do bạn chọn và lưu giữ.</p></div>
+    @if(Model.MediaMessage is not null){<div data-book-block class="sb-note" role="status"><p>@Model.MediaMessage</p><a href="/Customer/Pets/@pet.Id#pet-album">Thử tải lại album</a></div>}
+    else if(album is null||album.Total==0){<div data-book-block class="sb-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg><h3>Chưa có ảnh của bé</h3><p>Bức ảnh đầu tiên luôn đặc biệt. Bạn có thể thêm ảnh và chọn một tấm làm bìa.</p><a class="sb-paper-link" href="#book-photo-tools">Thêm ảnh của bé</a></div>}
+    else
+    {
+        @foreach(var group in album.Items.Chunk(2))
+        {
+            <div data-book-block class="sb-album-pair">@foreach(var photo in group){<figure class="sb-photo" data-photo-id="@photo.Id"><a href="/Customer/Pets/@pet.Id/Photos/@photo.Id?size=full" data-photo-open data-photo-caption="@photo.Caption"><img src="/Customer/Pets/@pet.Id/Photos/@photo.Id?size=thumb" alt="@(photo.Caption is {Length:>0}?photo.Caption:$"Ảnh của {pet.Name}")" width="256" height="256" loading="lazy" decoding="async" data-pet-photo/><span class="sb-photo-missing" data-pet-photo-placeholder hidden><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg>Ảnh chưa tải được</span><span>Xem ảnh</span></a><figcaption><p class="sb-photo-caption">@(photo.Caption??"Một khoảnh khắc của bé")</p><time datetime="@photo.CreatedAtUtc.ToString("O")">@photo.CreatedAtUtc.AddHours(7).ToString("dd/MM/yyyy")</time>@if(photo.IsAvatar){<strong class="sb-photo-selected">Ảnh bìa</strong>}</figcaption>@if(pet.IsActive){<div class="sb-photo-actions"><form method="post" action="/Customer/Pets/@pet.Id/Avatar">@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.MediaVersion"/><input type="hidden" name="PhotoId" value="@photo.Id"/><button type="submit" disabled="@photo.IsAvatar">@(photo.IsAvatar?"Đang làm bìa":"Chọn làm bìa")</button></form><form method="post" action="/Customer/Pets/@pet.Id/Photos/@photo.Id/Remove">@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.MediaVersion"/><button type="submit">Xóa ảnh</button></form></div>}</figure>}</div>
+        }
+        <div data-book-block class="sb-album-paging" data-album-paging><p>Ảnh @((album.Page-1)*8+1)–@Math.Min(album.Page*8,album.Total) / @album.Total</p><nav aria-label="Trang dữ liệu album">@if(album.Page>1){<a href="/Customer/Pets/@pet.Id?albumPage=@(album.Page-1)#pet-album" data-album-page-link>Ảnh trước</a>}<span>Trang @album.Page / @album.Pages</span>@if(album.Page<album.Pages){<a href="/Customer/Pets/@pet.Id?albumPage=@(album.Page+1)#pet-album" data-album-page-link data-album-next>Ảnh tiếp theo</a>}</nav><a href="#book-photo-tools">Thêm ảnh</a></div>
+    }
+</section>

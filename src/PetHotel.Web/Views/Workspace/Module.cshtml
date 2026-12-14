@@ -1,0 +1,67 @@
+@using PetHotel.Web.Navigation
+@model PetHotel.Web.Models.Workspace.WorkspaceModulePage
+@{
+ ViewData["Title"]=Model.Module.Title;
+ var journal=Model.Module.FeatureId.StartsWith("PET-",StringComparison.Ordinal);
+ var intro=Model.TemplateKind switch {
+  "lodging"=>"Một kỳ nghỉ êm đềm, được chuẩn bị từ những điều bé cần.",
+  "care"=>"Đặt từng bữa ăn, giấc ngủ và niềm vui của bé ở vị trí đầu tiên.",
+  "finance"=>"Theo dõi từng khoản cho kỳ nghỉ của bé, rõ ràng và an tâm.",
+  "journal"=>journal?"Một cuốn sổ nhỏ, lưu giữ những điều làm nên bé.":"Những lựa chọn dành riêng cho bạn, luôn dễ tìm và dễ hiểu.",
+  _=>"Thêm những cách kết nối, để mỗi lần đến MyPet đều thật thân quen."
+ };
+ var preview=Model.TemplateKind switch {
+  "lodging"=>(Image:"dog-suite.jpg",Alt:"Chú chó nghỉ ngơi trên chiếc giường êm trong căn phòng ngập ánh sáng",Caption:"Một khoảng dừng thật êm, cho những người bạn nhỏ.",Height:2160),
+  "care"=>(Image:"garden-play.jpg",Alt:"Hai chú chó cùng vui chơi trên bãi cỏ trong nắng dịu",Caption:"Mỗi ngày đều có chỗ cho niềm vui.",Height:960),
+  "journal"=>(Image:"cat-window.jpg",Alt:"Chú mèo thư thái ngắm những giọt mưa bên khung cửa",Caption:"Thấu hiểu từ những thói quen rất riêng.",Height:1029),
+  "finance" or "payment"=>(Image:"pet-lounge.jpg",Alt:"Chú chó nằm nghỉ trong căn phòng ấm áp có ánh nắng",Caption:"Thêm an tâm, để tận hưởng những ngày bên nhau.",Height:1920),
+  "directory"=>(Image:"pet-lounge.jpg",Alt:"Chú chó thư giãn bên khung cửa ngập nắng và cây xanh",Caption:"Mỗi góc nhỏ, thêm một điều thân quen.",Height:1920),
+  _=>(Image:"grooming-care.jpg",Alt:"Chú chó nhỏ được tắm rửa nhẹ nhàng bằng vòi sen",Caption:"Sự chăm chút bắt đầu từ những điều nhỏ nhất.",Height:2160)
+ };
+}
+<section class="ws-explorer ws-module-preview" aria-labelledby="module-title" data-feature-id="@Model.Module.FeatureId" data-template="@Model.TemplateKind">
+ <a class="ws-module-back" href="@(Model.Role=="PUBLIC"?"/Explore":"/Workspace/Search")"><svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-left"/></svg>Khám phá không gian MyPet</a>
+ <header class="ws-page-heading"><div><p class="ws-greeting">@Model.Module.Group</p><h1 id="module-title">@Model.Module.Title</h1><p>@intro</p></div><span class="ws-module-state">Sắp ra mắt</span></header>
+ <div class="ws-module-notice" role="note"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg><p><strong>Khung giao diện dự kiến</strong> Khung trang, chức năng chưa mở. Một điều mới đang được chăm chút; trong lúc chờ, hãy ghé thăm những điều đã sẵn sàng dành cho bạn và bé.</p></div>
+ <figure class="retreat-preview-image"><img src="@Url.Content("~/images/design-demo/"+preview.Image)" width="1440" height="@preview.Height" alt="@preview.Alt" loading="lazy" decoding="async"/><figcaption>@preview.Caption</figcaption></figure>
+
+ @if(Model.TemplateKind=="lodging")
+ {
+  <div class="ws-template-layout ws-template-lodging">
+   <section class="ws-template-panel"><header class="ws-template-heading"><h2>Chọn một nơi bé thấy thân quen.</h2><p>Lịch lưu trú và nhu cầu của bé sẽ đi cùng nhau, từ bước đầu tiên.</p></header>
+    <fieldset class="ws-template-filters" disabled><legend class="visually-hidden">Lựa chọn cho kỳ nghỉ</legend><div><label for="template-arrival">Ngày bé đến</label><input id="template-arrival" type="date"/></div><div><label for="template-departure">Ngày đón bé</label><input id="template-departure" type="date"/></div><div><label for="template-pet">Bạn nhỏ của bạn</label><select id="template-pet"><option>Chọn thú cưng</option></select></div></fieldset>
+    <div class="retreat-room-grid">
+     <article class="retreat-room-preview"><img src="~/images/design-demo/dog-suite.jpg" width="1440" height="2160" alt="Chú chó nằm nghỉ giữa không gian yên tĩnh và sáng dịu" loading="lazy" decoding="async"/><div><h3>Góc nghỉ cho bạn nhỏ</h3><p>Một chỗ nằm êm, ánh sáng dịu và những khoảng nghỉ thật thư thái.</p><button class="ws-button" type="button" disabled>Sắp mở đặt lịch</button></div></article>
+     <article class="retreat-room-preview"><img src="~/images/design-demo/cat-rest.jpg" width="1440" height="2164" alt="Chú mèo cuộn mình ngủ trên lớp chăn mềm" loading="lazy" decoding="async"/><div><h3>Một khoảng riêng cho mèo</h3><p>Yên tĩnh, ấm áp và đủ riêng tư để bé thoải mái theo nhịp của mình.</p><button class="ws-button" type="button" disabled>Sắp mở đặt lịch</button></div></article>
+    </div>
+   </section>
+   <aside class="ws-template-aside"><h2>Kỳ nghỉ của bé</h2><ol class="ws-template-steps"><li><span>01</span><div><strong>Hiểu nhu cầu của bé</strong><p>Hồ sơ, sức khỏe và thói quen.</p></div></li><li><span>02</span><div><strong>Chọn không gian phù hợp</strong><p>Ngày lưu trú, phòng và dịch vụ thêm.</p></div></li><li><span>03</span><div><strong>Chuẩn bị ngày gặp nhau</strong><p>Lịch đưa đón và những điều cần nhớ.</p></div></li></ol></aside>
+  </div>
+ }
+ else if(Model.TemplateKind=="care")
+ {
+  <div class="ws-template-layout ws-template-care">
+   <section class="ws-template-panel"><header class="ws-template-heading"><h2>Những điều nhỏ làm nên một ngày thật vui.</h2><p>Thông tin chăm sóc được đặt cạnh công việc và những điều cần lưu ý của từng bé.</p></header><div class="ws-template-checklist"><div><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg><span><strong>Thông tin bàn giao của bé</strong><small>Những điều cần biết trước khi chăm sóc.</small></span></div><div><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg><span><strong>Bữa ăn, nghỉ ngơi &amp; vận động</strong><small>Nhịp sinh hoạt và chỉ định cần tuân thủ.</small></span></div><div><svg class="ph-icon" aria-hidden="true"><use href="#ph-shield"/></svg><span><strong>Những điều cần quan tâm</strong><small>Sức khỏe, lưu ý và cách liên lạc khi cần.</small></span></div></div></section>
+   <aside class="ws-template-aside"><h2>Theo dấu từng chăm chút.</h2><div class="ws-template-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg><h3>Theo nhịp một ngày của bé</h3><p>Từ bữa sáng đến giờ đi dạo, từng khoảnh khắc được quan tâm đều xứng đáng được nhớ.</p></div></aside>
+  </div>
+ }
+ else if(Model.TemplateKind=="finance")
+ {
+  <div class="ws-template-layout ws-template-finance">
+   <section class="ws-template-panel"><header class="ws-template-heading"><h2>Từng khoản cho kỳ nghỉ của bé.</h2><p>Chi tiết, trạng thái và cập nhật sẽ được đặt trong cùng một bảng dễ đối chiếu.</p></header><fieldset class="ws-template-filters" disabled><legend class="visually-hidden">Thông tin khoản thanh toán</legend><div><label for="template-finance-query">Kỳ lưu trú hoặc nội dung</label><input id="template-finance-query" placeholder="Tìm thông tin cần đối chiếu"/></div><div><label for="template-finance-state">Trạng thái</label><select id="template-finance-state"><option>Tất cả trạng thái</option></select></div></fieldset><div class="ws-template-table-wrap"><table class="ws-template-table"><thead><tr><th>Kỳ lưu trú</th><th>Nội dung</th><th>Số tiền</th><th>Trạng thái</th></tr></thead><tbody><tr><td colspan="4"><div class="ws-template-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg><h3>An tâm trong từng khoản chi</h3><p>Thông tin chi phí và thanh toán cho mỗi kỳ nghỉ sẽ được sắp xếp để bạn dễ dàng theo dõi.</p></div></td></tr></tbody></table></div></section>
+   <aside class="ws-template-aside"><h2>Minh bạch trong từng chi tiết.</h2><p>Từ tiền cọc đến các dịch vụ chăm sóc thêm, mọi khoản đều gắn với kỳ nghỉ của bé và được trình bày rõ ràng.</p><span class="ws-template-aside-mark"><svg class="ph-icon" aria-hidden="true"><use href="#ph-shield"/></svg></span></aside>
+  </div>
+ }
+ else if(Model.TemplateKind=="journal")
+ {
+  <div class="ws-template-layout ws-template-journal">
+   <section class="ws-template-panel"><header class="ws-template-heading"><h2>@(journal?"Mỗi bạn nhỏ, một câu chuyện riêng.":"Thông tin của bạn, luôn ở đúng nơi.")</h2><p>@(journal?"Những hình ảnh, thói quen và điều cần nhớ sẽ cùng nằm trong hồ sơ của bé.":"Các lựa chọn cá nhân sẽ được sắp xếp rõ ràng và luôn có thông báo trước khi thay đổi.")</p></header><div class="ws-template-journal-cover"><span class="ws-template-illustration"><svg class="ph-icon" aria-hidden="true"><use href="@(journal?"#ph-paw":"#ph-user")"/></svg></span><h3>@(journal?"Một góc nhỏ dành riêng cho bé":"Một góc riêng dành cho bạn")</h3><p>Một nơi dành cho những điều thân thuộc, những dấu mốc đáng nhớ và sự chăm sóc dành riêng cho bé.</p></div></section>
+   <aside class="ws-template-aside"><h2>@(journal?"An tâm vì được thấu hiểu.":"Dễ hiểu. Dễ kiểm soát.")</h2><p>@(journal?"Thông tin cần chú ý sẽ luôn ở gần hồ sơ, để việc chăm sóc bắt đầu từ sự hiểu biết.":"Thông tin riêng được gìn giữ cẩn thận. Bạn luôn có thể hiểu và chủ động với lựa chọn của mình.")</p><span class="ws-template-aside-mark"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg></span></aside>
+  </div>
+ }
+ else
+ {
+  <section class="ws-template-panel ws-template-directory"><header class="ws-template-heading"><h2>Thông tin khách sạn, trong một không gian.</h2><p>Dịch vụ, thông tin hữu ích và những điều bạn muốn biết, được đặt gần nhau để dễ tìm.</p></header><fieldset class="ws-template-filters" disabled><legend class="visually-hidden">Tìm nội dung phù hợp</legend><div><label for="template-directory-query">Nội dung cần tìm</label><input id="template-directory-query" placeholder="Nhập tên hoặc nội dung"/></div><div><label for="template-directory-state">Trạng thái</label><select id="template-directory-state"><option>Tất cả trạng thái</option></select></div></fieldset><div class="ws-template-table-wrap"><table class="ws-template-table"><thead><tr><th>Thông tin</th><th>Nhóm</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody><tr><td colspan="4"><div class="ws-template-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-grid"/></svg><h3>Thêm một cách để gần nhau</h3><p>MyPet đang chuẩn bị một không gian mới để bạn tìm thấy điều mình cần, dễ dàng và thân thuộc hơn.</p></div></td></tr></tbody></table></div></section>
+ }
+ <section class="ws-module-live-tools"><header class="ws-section-heading"><div><h2>Tiếp tục cùng MyPet</h2><p>Những điều bạn có thể làm hôm nay.</p></div></header><div>@foreach(var tool in Model.LiveTools.Take(3)){<a class="ws-button" href="@tool.Href"><svg class="ph-icon" aria-hidden="true"><use href="#ph-@tool.Icon"/></svg>@tool.Label</a>}</div></section>
+</section>

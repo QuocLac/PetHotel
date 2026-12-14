@@ -1,0 +1,21 @@
+@model MedicationInput
+@using PetHotel.Infrastructure.Application.Pets
+@using PetHotel.Web.Models.Pets
+<input name="Version" type="hidden" value="@Model.Version" />
+<div class="care-fields">
+    <label>Tên thuốc<input name="MedicationName" maxlength="150" value="@Model.MedicationName" required /></label>
+    <label>Liều và đơn vị<input name="Dosage" maxlength="100" value="@Model.Dosage" required /></label>
+    <label>Lịch dùng<input name="FrequencyAndTiming" maxlength="150" value="@Model.FrequencyAndTiming" required /></label>
+    <label>Cách dùng
+        <select name="AdministrationRoute" required>
+            <option value="">Chọn cách dùng</option>
+            @foreach (var route in new[] { "ORAL", "TOPICAL", "EYE_DROPS", "EAR_DROPS", "OTHER" })
+            {
+                <option value="@route" selected="@(route == Model.AdministrationRoute)">@PetCareLabels.MedicationRoute(route)</option>
+            }
+        </select>
+    </label>
+    <label>Từ ngày<input type="date" name="StartDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" /></label>
+    <label>Đến ngày<input type="date" name="EndDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" /></label>
+    <label class="care-wide">Dặn dò thêm<textarea name="Notes" rows="2" maxlength="500">@Model.Notes</textarea></label>
+</div>

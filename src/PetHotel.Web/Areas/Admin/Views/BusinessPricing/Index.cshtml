@@ -1,0 +1,99 @@
+@using PetHotel.Infrastructure.Application.Pricing
+@using PetHotel.Infrastructure.Domain
+@using PetHotel.Web.Areas.Admin.Models.Business
+@using PetHotel.Web.Models.Analytics
+@model BusinessPricingPage
+@{
+    ViewData["Title"] = "Biểu giá và chương trình";
+    const string home = "/Admin/BusinessPricing";
+    var today = BusinessDisplay.Date(Model.Today);
+    var options = Model.Catalog.GroupBy(c => c.Service).ToArray();
+}
+<section class="m7 m7-admin business-workspace">
+    <header class="m7-hero business-hero">
+        <div><h1>Biểu giá và chương trình</h1><p>Lên lịch giá mới, kiểm tra tác động và theo dõi các mức giá đã công bố.</p></div>
+        <div class="m7-hero-actions"><a class="m7-primary" href="@home/New">+ Tạo bản nháp giá</a><a class="m7-secondary" href="/Admin/Pricing">Giá phòng và phụ thu</a><a class="m7-secondary" href="@home/Promotions">Quản lý mã ưu đãi</a></div>
+    </header>
+    <partial name="~/Views/Shared/Components/MyPet/_BusinessFeedback.cshtml" />
+    <nav class="business-tabs" aria-label="Quản trị giá">
+        <a href="#programs">Chương trình giá</a><a href="#versions">Phiên bản Spa và dịch vụ bổ sung</a><a href="@home/Promotions">Ưu đãi lưu trú</a>
+    </nav>
+    <section class="m7-panel" id="programs">
+        <header><div><h2>Chương trình giá</h2><p>Áp dụng theo ngày sử dụng dịch vụ. Giá lưu trú dựa trên ngày bé đến.</p></div></header>
+        @if (Model.Programs.Count == 0)
+        { <p>Chưa có chương trình giá. Tạo bản nháp để chọn dịch vụ, thiết lập giá và xem trước.</p> }
+        else
+        {
+            <div class="m7-table" role="region" tabindex="0" aria-label="Danh sách chương trình giá">
+                <table>
+                    <thead><tr><th scope="col">Chương trình</th><th scope="col">Nhóm dịch vụ</th><th scope="col">Thời gian áp dụng</th><th scope="col">Trạng thái</th><th scope="col">Hành động</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in Model.Programs)
+                    {
+                        <tr><th scope="row">@row.Name</th><td>@BusinessDisplay.PriceGroup(row.Service)</td><td>@row.From.ToString("dd/MM/yyyy") – @row.To.ToString("dd/MM/yyyy")</td>
+                            <td>@BusinessDisplay.Status(row, Model.Today)</td><td><a class="business-link" href="@home/Program/@row.Id">Xem chi tiết</a></td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <div class="business-action"><a class="ws-button ws-button-dark" href="@home/New">Tạo bản nháp chương trình giá</a></div>
+    </section>
+    <section class="m7-panel" id="versions">
+        <header><div><h2>Phiên bản giá Spa và dịch vụ bổ sung</h2><p>Mỗi phiên bản có thời gian riêng. Các đơn đã chấp thuận tiếp tục dùng báo giá đã lưu.</p></div></header>
+        @if (Model.RateHistory.Count == 0)
+        { <p>Chưa có phiên bản giá được lên lịch.</p> }
+        else
+        {
+            <div class="m7-table" tabindex="0" role="region" aria-label="Lịch sử công bố biểu giá">
+                <table>
+                    <thead><tr><th scope="col">Dịch vụ</th><th scope="col">Kỳ áp dụng</th><th scope="col">Đơn giá</th><th scope="col">Lý do</th></tr></thead><tbody>
+                    @foreach (var row in Model.RateHistory)
+                    {
+                        var item = Model.Catalog.FirstOrDefault(c => c.VersionId == row.SourceId);
+                        <tr><th scope="row">@(item?.Name ?? BusinessDisplay.PriceGroup(row.Service))</th>
+                            <td>@row.From.ToString("dd/MM/yyyy") – @row.To.ToString("dd/MM/yyyy")</td>
+                            <td>@AnalyticsDisplay.Cash(row.Amount)</td><td>@row.Reason</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <details class="business-edit">
+            <summary>Công bố một phiên bản giá</summary>
+            <form method="post" action="@home/Rate" class="business-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="RequestId" value="@Guid.NewGuid()" />
+                <p class="business-wide">Chọn một mức giá cơ sở để tạo phiên bản mới.</p>
+                <div class="business-wide price-picker" data-price-picker>
+                    <label for="revision-search">Tìm dịch vụ<input id="revision-search" type="search" data-price-search placeholder="Tên dịch vụ, mức cân nặng..." /></label>
+                    <div class="m7-table price-picker-scroll" role="region" tabindex="0" aria-label="Mức giá dịch vụ">
+                        <table><thead><tr><th scope="col">Chọn</th><th scope="col">Dịch vụ</th><th scope="col">Giá cơ sở</th><th scope="col">Giá cơ sở hôm nay</th></tr></thead><tbody>
+                        @foreach (var item in options.Where(g => g.Key is PriceService.Spa or PriceService.Addon).SelectMany(g => g))
+                        {
+                            <tr data-price-row data-search="@($"{item.Name} {item.Description} {BusinessDisplay.PriceGroup(item.Service)}")">
+                                <td><input type="radio" name="Key" value="@item.Service/@item.VersionId" aria-label="@($"{item.Name} {item.Description}")" required /></td>
+                                <th scope="row"><div class="price-target-name"><partial name="_PriceThumbnail" model="item" /><span>@item.Name<small>@item.Description</small></span></div></th>
+                                <td>@AnalyticsDisplay.Cash(item.Amount)</td><td>@AnalyticsDisplay.Cash(item.CurrentAmount)</td>
+                            </tr>
+                        }
+                        </tbody></table>
+                    </div>
+                    <p class="price-picker-empty" data-price-empty hidden>Không tìm thấy dịch vụ phù hợp.</p>
+                </div>
+
+                <label>Từ ngày<input type="date" name="From" min="@today" required /></label>
+                <label>Đến hết ngày<input type="date" name="To" min="@today" required /></label>
+                <label>Đơn giá mới (₫)<input type="number" name="Amount" min="0" max="1000000000" required /></label>
+                <label class="business-wide">Lý do thay đổi<textarea name="Reason" minlength="10" maxlength="500" required></textarea></label>
+                <div class="business-wide"><button class="ws-button ws-button-dark" type="submit">Công bố phiên bản</button></div>
+            </form>
+        </details>
+    </section>
+    <nav class="business-tabs" aria-label="Trang kết quả">
+        @if (Model.Page > 1) { <a href="@home?page=@(Model.Page - 1)">Trang trước</a> }
+        @if (Model.More && Model.Page < 500) { <a href="@home?page=@(Model.Page + 1)">Trang tiếp theo</a> }
+    </nav>
+</section>
+
+@section Scripts { <script src="~/js/admin/business-pricing.js" asp-append-version="true" defer></script> }

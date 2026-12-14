@@ -1,0 +1,17 @@
+@using PetHotel.Infrastructure.Domain
+@using PetHotel.Web.Areas.Admin.Models.Business
+<label>Tên khoản chi<input name="Name" maxlength="120" required /></label>
+<label>Số tiền (₫)<input type="number" name="Amount" min="1" max="1000000000000" required /></label>
+<label>Danh mục<select name="Category">
+    @foreach (var c in Enum.GetValues<CostCategory>()) { <option value="@c">@BusinessDisplay.Category(c)</option> }
+</select></label>
+<label>Tính chất<select name="Behavior">
+    @foreach (var c in Enum.GetValues<CostBehavior>()) { <option value="@c">@BusinessDisplay.Behavior(c)</option> }
+</select></label>
+<label>Nhóm dịch vụ<select name="Service">
+    @foreach (var c in Enum.GetValues<CostService>()) { <option value="@c">@BusinessDisplay.CostGroup(c)</option> }
+</select></label>
+<label>Căn cứ phân bổ <small>Chọn một căn cứ cho chi phí dùng chung. Khoản riêng từng nhóm dùng “Ghi trực tiếp”.</small><select name="Driver">
+    @foreach (var c in Enum.GetValues<CostDriver>()) { <option value="@c" selected="@(c == CostDriver.Revenue)">@BusinessDisplay.Driver(c)</option> }
+</select></label>
+<label class="business-wide">Chứng từ hoặc căn cứ<textarea name="Reference" maxlength="500" minlength="3" required></textarea></label>

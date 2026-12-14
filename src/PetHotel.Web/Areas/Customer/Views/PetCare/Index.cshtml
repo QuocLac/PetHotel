@@ -1,0 +1,222 @@
+@model PetCareView
+@using PetHotel.Infrastructure.Application.Pets
+@using PetHotel.Web.Models.Pets
+@inject TimeProvider Clock
+@{
+    ViewData["Title"] = "Sổ chăm sóc";
+    var pet = Model.Pet;
+    var home = $"/Customer/Pets/{pet.Id}";
+    var root = home + "/Care";
+    var profile = Model.Profile;
+    var anchor = ViewData["CareAnchor"] as string;
+    var attempt = ViewData["CareAttempt"];
+    var profileInput = attempt as CareProfileInput ?? new CareProfileInput(profile?.FeedingScheduleNote, profile?.Allergies,
+        profile?.MedicalConditions, profile?.BehavioralNotes, profile?.SpecialCareInstructions, profile?.VetClinicName,
+        profile?.VetPhone, profile?.UpdatedAtUtc.Ticks ?? 0);
+    var activeCount = Model.Medications.Count(m => m.IsActive);
+    var today = PetRules.BusinessDay(Clock.GetUtcNow());
+    var vaccineChecks = Model.RequiredVaccines.Select(code =>
+        PetCarePolicy.Check(code, Model.Vaccinations, Model.Certificates, today, today)).ToArray();
+    var vaccinesReviewed = vaccineChecks.Count(check => check.Status == "READY");
+}
+<section class="care-page care-journal" data-care-page aria-labelledby="care-title">
+    <header class="care-hero">
+        <div>
+            <a class="care-back" href="@home">← Nhật ký của @pet.Name</a>
+            <h1 id="care-title">Sổ chăm sóc của <em>@pet.Name</em></h1>
+            <p>Chuẩn bị lịch ăn, thuốc và giấy tiêm để nhân viên biết bé cần gì khi đến MyPet.</p>
+        </div>
+        @if (pet.AvatarMediaAssetId is {} photo)
+        {
+            <img class="care-portrait" src="@($"{home}/Photos/{photo}?size=thumb")" alt="" width="112" height="112" />
+        }
+        else
+        {
+            <div class="care-portrait care-portrait-fallback" aria-hidden="true"><svg class="ph-icon"><use href="#ph-paw"/></svg></div>
+        }
+    </header>
+    <nav class="care-journey" aria-label="Nội dung sổ chăm sóc">
+        <a href="#care-profile" aria-current="location"><svg class="ph-icon" aria-hidden="true"><use href="#ph-paw"/></svg><span>Chăm sóc <small>@(profile is null ? "Chưa lưu lịch ăn" : "Đã lưu lịch ăn")</small></span></a>
+        <a href="#care-medication"><svg class="ph-icon" aria-hidden="true"><use href="#ph-history"/></svg><span>Thuốc <small>@(activeCount == 0 ? "Chưa có thuốc đang dùng" : $"{activeCount} hướng dẫn đang dùng")</small></span></a>
+        <a href="#care-vaccines"><svg class="ph-icon" aria-hidden="true"><use href="#ph-check"/></svg><span>Vaccine <small>@(vaccineChecks.Length == 0 ? $"{Model.Vaccinations.Count} mũi đã khai báo" : $"{vaccinesReviewed}/{vaccineChecks.Length} mũi đã đối chiếu, còn hạn")</small></span></a>
+    </nav>
+    <partial name="~/Views/Shared/Components/MyPet/PetCare/_Feedback.cshtml" />
+    @if (!pet.IsActive)
+    {
+        <p class="care-message">Hồ sơ đã lưu trữ. Bạn có thể đọc lại các thông tin đã lưu.</p>
+    }
+    <section class="care-card" id="care-profile" aria-labelledby="care-profile-title">
+        <h2 id="care-profile-title">Chăm sóc hằng ngày</h2>
+        @if (pet.IsActive)
+        {
+            <form class="care-form" action="@root/Profile" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Version" value="@profileInput.Version" />
+                <div class="care-fields">
+                    <label class="care-wide">Lịch ăn và khẩu phần<textarea name="FeedingScheduleNote" rows="3" maxlength="1000" required placeholder="Loại thức ăn, lượng mỗi bữa và giờ ăn">@profileInput.FeedingScheduleNote</textarea></label>
+                    <label>Dị ứng hoặc thức ăn cần tránh<textarea name="Allergies" rows="2" maxlength="1000">@profileInput.Allergies</textarea></label>
+                    <label>Bệnh nền<textarea name="MedicalConditions" rows="2" maxlength="1000">@profileInput.MedicalConditions</textarea></label>
+                    <label>Thói quen và phản ứng thường gặp<textarea name="BehavioralNotes" rows="2" maxlength="1000">@profileInput.BehavioralNotes</textarea></label>
+                    <label>Dặn dò chăm sóc<textarea name="SpecialCareInstructions" rows="2" maxlength="1000">@profileInput.SpecialCareInstructions</textarea></label>
+                    <label>Phòng khám thường dùng<input name="VetClinicName" value="@profileInput.VetClinicName" maxlength="150" /></label>
+                    <label>Điện thoại phòng khám<input type="tel" name="VetPhone" value="@profileInput.VetPhone" maxlength="30" /></label>
+                </div>
+                <button class="ws-button ws-button-dark" type="submit">Lưu hồ sơ chăm sóc</button>
+            </form>
+        }
+        else
+        {
+            <partial name="~/Views/Shared/Components/MyPet/PetCare/_CareSummary.cshtml" model="profile" />
+        }
+    </section>
+    <section class="care-card" id="care-medication" aria-labelledby="care-medication-title">
+        <div class="care-section-head"><h2 id="care-medication-title">Thuốc và giờ dùng</h2></div>
+        @if (Model.Medications.Count == 0)
+        {
+            <p class="care-muted">Chưa có hướng dẫn thuốc.</p>
+        }
+        <div class="care-records">
+        @foreach (var medication in Model.Medications)
+        {
+            var id = "medication-" + medication.Id;
+            var editor = anchor == id ? attempt as MedicationInput : null;
+            editor ??= new MedicationInput(medication.MedicationName, medication.Dosage, medication.FrequencyAndTiming, medication.AdministrationRoute,
+                medication.StartDate, medication.EndDate, medication.Notes, medication.UpdatedAtUtc.Ticks);
+            <details id="@id" class="care-record" open="@(anchor == id)">
+                <summary><span><strong>@medication.MedicationName</strong><small>@medication.Dosage · @medication.FrequencyAndTiming</small></span><span class="care-tag" data-tone="@(medication.IsActive ? "ready" : "quiet")">@(medication.IsActive ? "Đang dùng" : "Đã ngừng")</span></summary>
+                <div class="care-record-content">
+                    @if (pet.IsActive && medication.IsActive)
+                    {
+                        <form class="care-form" method="post" action="@root/Medication/@medication.Id">
+                            @Html.AntiForgeryToken()
+                            <partial name="_MedicationFields" model="editor" />
+                            <button class="ws-button ws-button-dark" type="submit">Lưu thay đổi</button>
+                        </form>
+                        <form method="post" action="@root/Medication/@medication.Id/Stop">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="version" value="@medication.UpdatedAtUtc.Ticks" />
+                            <button class="care-text-action" type="submit">Ngừng hướng dẫn này</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p>@PetCareLabels.MedicationRoute(medication.AdministrationRoute) · @(medication.StartDate?.ToString("dd/MM/yyyy") ?? "Không giới hạn ngày bắt đầu") · @(medication.EndDate?.ToString("dd/MM/yyyy") ?? "Chưa có ngày kết thúc")</p>
+                        <p class="care-note">@medication.Notes</p>
+                    }
+                </div>
+            </details>
+        }
+        </div>
+        @if (pet.IsActive)
+        {
+            <details class="care-record care-add" id="new-medication" open="@(anchor == "new-medication")">
+                <summary><span>Thêm hướng dẫn thuốc</span></summary>
+                <form class="care-form care-record-content" method="post" action="@root/Medication">
+                    @Html.AntiForgeryToken()
+                    <partial name="_MedicationFields" model="@(anchor == "new-medication" && attempt is MedicationInput medicationDraft ? medicationDraft : new MedicationInput(null,null,null,null,null,null,null,0))" />
+                    <button class="ws-button ws-button-dark" type="submit">Thêm thuốc</button>
+                </form>
+            </details>
+        }
+    </section>
+    <section class="care-card" id="care-vaccines" aria-labelledby="care-vaccines-title">
+        <h2 id="care-vaccines-title">Vaccine và chứng từ</h2>
+        @if (vaccineChecks.Length > 0)
+        {
+            <p class="care-muted">Đây là tình trạng hôm nay. Khi đón bé, nhân viên kiểm tra lại hạn tiêm đến ngày trả.</p>
+            <ul class="care-checklist care-vaccine-grid" aria-label="Các mũi vaccine bắt buộc">
+                @foreach (var check in vaccineChecks)
+                {
+                    var label = check.Status switch
+                    {
+                        "READY" => "Đã đối chiếu, còn hạn",
+                        "EXPIRES_BEFORE_CHECKOUT" => "Đã hết hạn",
+                        "NO_EXPIRY" => "Chưa rõ hạn",
+                        "UNVERIFIED" => "Cần đối chiếu",
+                        _ => "Chưa khai báo"
+                    };
+                    <li><strong>@PetCarePolicy.VaccineLabel(check.Code)</strong><span class="care-tag" data-tone="@(check.Status == "READY" ? "ready" : "quiet")">@label</span></li>
+                }
+            </ul>
+        }
+        <datalist id="care-vaccine-codes">
+            @foreach (var code in Model.RequiredVaccines)
+            {
+                <option value="@code">@PetCarePolicy.VaccineLabel(code)</option>
+            }
+        </datalist>
+        @if (Model.Vaccinations.Count == 0)
+        {
+            <p class="care-muted">Bạn có thể thêm mũi và ảnh sổ tiêm, hoặc mang sổ giấy đến quầy.</p>
+        }
+        <div class="care-records">
+        @foreach (var vaccine in Model.Vaccinations)
+        {
+            var id = "vaccine-" + vaccine.Id;
+            var editor = anchor == id ? attempt as VaccineInput : null;
+            editor ??= new VaccineInput(vaccine.VaccineTypeCode, vaccine.VaccineName, vaccine.AdministeredDate,
+                vaccine.ExpiresOnDate, vaccine.ClinicOrVetName, vaccine.BatchOrLotNumber, vaccine.UpdatedAtUtc.Ticks);
+            var hasCertificate = vaccine.CertificateMediaAssetId is Guid asset && Model.Certificates.Contains(asset);
+            var certificateUrl = $"{root}/Vaccine/{vaccine.Id}/Certificate";
+            <details id="@id" class="care-record" open="@(anchor == id)">
+                <summary><span><strong>@vaccine.VaccineName</strong><small>@PetCarePolicy.VaccineLabel(vaccine.VaccineTypeCode) · @vaccine.AdministeredDate.ToString("dd/MM/yyyy")</small></span><span class="care-tag" data-tone="@(vaccine.VerificationStatus == "VERIFIED" ? "ready" : "quiet")">@PetCareLabels.VaccineStatus(vaccine.VerificationStatus)</span></summary>
+                <div class="care-record-content">
+                    <p>Hết hạn: @(vaccine.ExpiresOnDate?.ToString("dd/MM/yyyy") ?? "Chưa có ngày")</p>
+                    @if (!string.IsNullOrWhiteSpace(vaccine.VerificationNote))
+                    {
+                        <p class="care-note">@vaccine.VerificationNote</p>
+                    }
+                    @if (hasCertificate)
+                    {
+                        <a class="care-proof" href="@certificateUrl" target="_blank" rel="noopener"><img src="@certificateUrl" alt="" loading="lazy" width="48" height="48" />Mở ảnh chứng từ <span aria-hidden="true">↗</span></a>
+                    }
+                    @if (pet.IsActive && vaccine.VerificationStatus == "VERIFIED")
+                    {
+                        <p class="care-muted">Mũi này đã được lưu vào lịch sử. Bạn có thể <a href="#new-vaccine">thêm mũi mới</a> khi có chứng từ cập nhật.</p>
+                    }
+                    @if (pet.IsActive && vaccine.VerificationStatus != "VERIFIED")
+                    {
+                        <form class="care-form" method="post" action="@root/Vaccine/@vaccine.Id" enctype="multipart/form-data">
+                            @Html.AntiForgeryToken()
+                            <partial name="~/Views/Shared/Components/MyPet/PetCare/_VaccineFields.cshtml" model="editor" />
+                            <partial name="_CertificateInput" model="@(hasCertificate ? "Thay ảnh chứng từ" : "Ảnh chứng từ")" />
+                            <button class="ws-button ws-button-dark" type="submit">Lưu thông tin mũi tiêm</button>
+                        </form>
+                        @if (hasCertificate)
+                        {
+                            <form method="post" action="@root/Vaccine/@vaccine.Id/RemoveCertificate">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="version" value="@vaccine.UpdatedAtUtc.Ticks" />
+                                <button class="care-text-action" type="submit">Gỡ ảnh chứng từ</button>
+                            </form>
+                        }
+                        <details class="care-record">
+                            <summary><span>Xóa mũi khai báo</span></summary>
+                            <form class="care-record-content" method="post" action="@root/Vaccine/@vaccine.Id/Delete">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="version" value="@vaccine.UpdatedAtUtc.Ticks" />
+                                <button class="care-text-action" type="submit">Xác nhận xóa mũi khai báo</button>
+                            </form>
+                        </details>
+                    }
+                </div>
+            </details>
+        }
+        </div>
+        @if (pet.IsActive)
+        {
+            <details class="care-record care-add" id="new-vaccine" open="@(anchor == "new-vaccine")">
+                <summary><span>Thêm mũi vaccine</span></summary>
+                <form class="care-form care-record-content" method="post" action="@root/Vaccine" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <partial name="~/Views/Shared/Components/MyPet/PetCare/_VaccineFields.cshtml" model="@(anchor == "new-vaccine" && attempt is VaccineInput vaccineDraft ? vaccineDraft : new VaccineInput(null,null,null,null,null,null,0))" />
+                    <partial name="_CertificateInput" model='@("Ảnh sổ tiêm hoặc giấy chứng nhận")' />
+                    <button class="ws-button ws-button-dark" type="submit">Gửi để đối chiếu</button>
+                </form>
+            </details>
+        }
+    </section>
+</section>
+@section Scripts {
+    <script type="module" async src="~/js/mypet/pet-care.js" asp-append-version="true"></script>
+}

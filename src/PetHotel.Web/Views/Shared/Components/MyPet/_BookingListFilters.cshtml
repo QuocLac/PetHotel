@@ -1,0 +1,93 @@
+@model PetHotel.Infrastructure.Application.Bookings.BookingListPage
+@using PetHotel.Infrastructure.Application.Bookings
+@using PetHotel.Web.Models.Bookings
+@{
+    var area = ViewContext.RouteData.Values["area"] as string;
+    var action = Url.Action("Index", "Bookings", new { area });
+    var query = Model.Query;
+    var statuses = area == "Staff" ? BookingListQuery.StaffStatuses : BookingListQuery.StayStatuses;
+}
+<form class="booking-surface booking-list-filters" method="get" action="@action" aria-labelledby="booking-filters-title">
+    <h2 id="booking-filters-title">Lọc kỳ lưu trú</h2>
+    <div class="booking-filter-fields booking-list-filter-fields">
+        <label class="booking-list-keyword">
+            Mã đơn hoặc tên bé
+            <input type="search" name="q" value="@query.Q" maxlength="@BookingListQuery.SearchLimit" placeholder="VD: BK-20261122 hoặc Milo" />
+        </label>
+        <label>
+            Trạng thái lưu trú
+            <select name="status">
+                <option value="">Tất cả trạng thái</option>
+                @if (area == "Admin")
+                {
+                    <option value="@BookingListQuery.NeedsAttention" selected="@(query.Status == BookingListQuery.NeedsAttention)">Cần điều phối</option>
+                }
+                @foreach (var status in statuses)
+                {
+                    <option value="@status" selected="@(query.Status == status)">@BookingDisplay.Status(status)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Thanh toán
+            <select name="payment">
+                <option value="">Tất cả trạng thái</option>
+                @foreach (var payment in BookingListQuery.PaymentStatuses)
+                {
+                    <option value="@payment" selected="@(query.Payment == payment)">@BookingDisplay.Payment(payment)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Lưu trú từ ngày
+            <input type="date" name="from" value="@(query.From is { } from ? BookingDisplay.InputDate(from) : null)" aria-describedby="booking-date-hint" />
+        </label>
+        <label>
+            Đến hết ngày
+            <input type="date" name="to" value="@(query.To is { } to ? BookingDisplay.InputDate(to) : null)" aria-describedby="booking-date-hint" />
+        </label>
+        @if (area == "Customer")
+        {
+            <label>
+                Sắp xếp
+                <select name="sort">
+                    <option value="">Gửi gần đây nhất</option>
+                    <option value="oldest" selected="@(query.Sort == "oldest")">Gửi lâu nhất</option>
+                    <option value="arrival" selected="@(query.Sort == "arrival")">Ngày đến sớm nhất</option>
+                </select>
+            </label>
+        }
+        <label>
+            Số đơn mỗi trang
+            <select name="pageSize">
+                @foreach (var size in BookingListQuery.PageSizes)
+                {
+                    <option value="@size" selected="@(query.PageSize == size)">@size</option>
+                }
+            </select>
+        </label>
+    </div>
+    <p id="booking-date-hint" class="booking-filter-hint">Hiển thị các kỳ có thời gian lưu trú trong khoảng ngày đã chọn.</p>
+    <div class="booking-filter-actions">
+        <button class="ws-button ws-button-dark booking-button" type="submit">Áp dụng bộ lọc</button>
+        <a class="ws-button" href="@action">Đặt lại bộ lọc</a>
+    </div>
+</form>
+@if (Model.Error is { } error)
+{
+    <p id="booking-results" class="booking-alert" role="alert">@error</p>
+}
+else
+{
+    var first = (query.Page - 1) * query.PageSize + 1;
+    <p id="booking-results" class="booking-result-count" role="status">
+        @if (Model.Items.Count == 0)
+        {
+            <span>0 đơn lưu trú</span>
+        }
+        else
+        {
+            <span>Hiển thị <strong>@(first)–@(first + (Model.Items.Count - 1))</strong> trong <strong>@Model.Total</strong> đơn lưu trú</span>
+        }
+    </p>
+}

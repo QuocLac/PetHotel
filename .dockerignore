@@ -1,0 +1,13 @@
+**
+!src/
+!src/**
+!Dockerfile
+src/**/bin/
+src/**/obj/
+src/**/*.user
+src/**/appsettings.Development.json
+src/**/.env*
+src/**/secrets/
+src/**/*.pfx
+src/**/*.key
+src/PetHotel.Web/App_Data/

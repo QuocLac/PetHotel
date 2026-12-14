@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "Khách sạn & Spa thú cưng";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var destination = signedIn ? PetHotel.Web.Security.Auth.RoleLanding.For(User) : "/Account/Register";
+}
+<div class="brand-home" data-brand-home>
+    <div class="brand-scroll-progress" aria-hidden="true"><span></span></div>
+    <section class="mp-welcome" aria-labelledby="retreat-title">
+        <div class="mp-welcome-copy" data-brand-reveal>
+            <p class="mp-home-kicker">MYPET · PET HOTEL &amp; WELLNESS</p>
+            <h1 id="retreat-title">Chút xa nhau.<br/><em>Thật nhiều<br/>yêu thương.</em></h1>
+            <p>Khách sạn và Spa dành cho chó, mèo. Từ một buổi chăm sóc đến kỳ lưu trú qua đêm, MyPet giúp bạn lựa chọn dịch vụ phù hợp và theo dõi hành trình của bé.</p>
+            <div class="mp-home-actions"><a class="mp-home-primary" href="#home-services">Khám phá dịch vụ <span aria-hidden="true">↘</span></a><a class="mp-home-link" href="/Stay/Search">Đặt kỳ lưu trú <span aria-hidden="true">→</span></a></div>
+        </div>
+        <div class="mp-welcome-visual">
+            <figure class="mp-welcome-main mp-home-image" data-brand-parallax><img src="/images/design-demo/dog-suite.jpg" width="1440" height="2160" alt="Chú chó nằm nghỉ trên giường" fetchpriority="high"/></figure>
+            <figure class="mp-welcome-small mp-home-image"><img src="/images/design-demo/cat-rest.jpg" width="1440" height="2164" alt="Chú mèo đang ngủ" loading="lazy"/></figure>
+            <svg class="mp-welcome-orbit" viewBox="0 0 420 460" fill="none" aria-hidden="true"><path d="M20 390C-22 185 130 5 300 30S445 260 310 400 65 480 20 390Z" stroke="currentColor" stroke-width="1"/></svg>
+        </div>
+        <a class="mp-home-scroll" href="#home-services">KHÁM PHÁ MYPET <span aria-hidden="true">↓</span></a>
+    </section>
+    <nav class="mp-home-quick" aria-label="Khám phá dịch vụ MyPet">
+        <a href="#home-stay"><small>01</small> Lưu trú <span aria-hidden="true">↘</span></a>
+        <a href="#home-spa"><small>02</small> Spa &amp; Grooming <span aria-hidden="true">↘</span></a>
+        <a href="#home-care"><small>03</small> Chăm sóc &amp; hỗ trợ <span aria-hidden="true">↘</span></a>
+        <a href="#home-reviews"><small>04</small> Đánh giá khách hàng <span aria-hidden="true">↘</span></a>
+    </nav>
+    <div id="home-services" class="mp-home-services">
+        <header class="mp-home-intro" data-brand-reveal><p class="mp-home-kicker">DÀNH CHO NHỮNG NGƯỜI BẠN NHỎ</p><h2>Mỗi bé có một cách<br/><em>được yêu thương.</em></h2><p>Hãy bắt đầu từ điều bạn và bé đang cần. Tìm hiểu trải nghiệm trước, chọn phòng hoặc lịch hẹn khi đã sẵn sàng.</p></header>
+        <section id="home-stay" class="mp-service-chapter mp-stay-chapter" aria-labelledby="home-stay-title">
+            <header class="mp-chapter-head" data-brand-reveal><div><p class="mp-home-kicker">01 / LƯU TRÚ</p><h2 id="home-stay-title">Một nơi để bé nghỉ ngơi.</h2></div><div><p>Dành cho những ngày bạn bận rộn, đi công tác hoặc cần một kỳ nghỉ. Lựa chọn thời gian gửi đón và không gian theo nhu cầu của bé.</p><a class="mp-home-link" href="/Rooms">Khám phá không gian lưu trú <span aria-hidden="true">→</span></a></div></header>
+            <div class="mp-editorial-grid">
+                <article class="mp-editorial-card" data-brand-reveal><a href="/Stay/Search" aria-label="Tìm hiểu và kiểm tra lịch lưu trú theo giờ"><figure class="mp-home-image mp-image-arch" data-brand-parallax><img src="/images/design-demo/pet-lounge.jpg" width="1440" height="1920" alt="Chú chó nghỉ bên cửa sổ" loading="lazy"/></figure><div class="mp-card-copy"><small>KHI BẠN CẦN VÀI GIỜ</small><h3>Lưu trú theo giờ</h3><p>Chọn thời gian gửi và đón bé phù hợp với lịch trình trong ngày.</p><span class="mp-home-link">Kiểm tra lịch <span aria-hidden="true">→</span></span></div></a></article>
+                <article class="mp-editorial-card mp-card-offset" data-brand-reveal><a href="/Rooms" aria-label="Khám phá các loại phòng lưu trú qua đêm"><figure class="mp-home-image mp-image-soft" data-brand-parallax><img src="/images/design-demo/cat-rest.jpg" width="1440" height="2164" alt="Chú mèo ngủ trên giường" loading="lazy"/></figure><div class="mp-card-copy"><small>KHI BẠN ĐI XA</small><h3>Kỳ nghỉ qua đêm</h3><p>Tìm không gian phù hợp với loài, cân nặng và nhu cầu nghỉ ngơi của bé.</p><span class="mp-home-link">Khám phá các loại phòng <span aria-hidden="true">→</span></span></div></a></article>
+                <article class="mp-editorial-card" data-brand-reveal><a href="/Rooms" aria-label="Tìm hiểu không gian cho chó và mèo"><figure class="mp-home-image mp-image-leaf" data-brand-parallax><img src="/images/mypet/mypet-photo-dog-companion.jpg" alt="Hai chú chó nhỏ" loading="lazy"/></figure><div class="mp-card-copy"><small>THEO NHU CẦU TỪNG BÉ</small><h3>Không gian riêng</h3><p>Xem sức chứa, tiện nghi và điều kiện tiếp nhận trước khi lựa chọn.</p><span class="mp-home-link">Tìm hiểu không gian <span aria-hidden="true">→</span></span></div></a></article>
+            </div>
+            <div class="mp-chapter-actions"><a class="mp-home-primary" href="/Stay/Search">Kiểm tra phòng &amp; đặt lịch <span aria-hidden="true">→</span></a><a class="mp-home-link" href="/Pricing">Xem bảng giá lưu trú <span aria-hidden="true">→</span></a></div>
+        </section>
+        <section id="home-spa" class="mp-service-chapter mp-spa-chapter" aria-labelledby="home-spa-title">
+            <svg class="mp-chapter-wave" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1200V40C970 95 780 0 570 34S160 90 0 30Z" fill="#faf8f2"/></svg>
+            <header class="mp-chapter-head" data-brand-reveal><div><p class="mp-home-kicker">02 / SPA &amp; GROOMING</p><h2 id="home-spa-title">Để bé sạch sẽ,<br/>thoải mái hơn.</h2></div><div><p>Chăm sóc bộ lông theo đặc điểm của từng bé. Khám phá dịch vụ và gói chăm sóc, xem mức giá rồi chọn lịch hẹn phù hợp.</p><a class="mp-home-link" href="/Grooming">Khám phá Spa <span aria-hidden="true">→</span></a></div></header>
+            <div class="mp-editorial-grid">
+                <article class="mp-editorial-card mp-card-offset" data-brand-reveal><a href="/Grooming"><figure class="mp-home-image mp-image-leaf" data-brand-parallax><img src="/images/mypet/spa/bath.jpg" alt="Chăm sóc thú cưng khi tắm" loading="lazy"/></figure><div class="mp-card-copy"><small>LÀM SẠCH</small><h3>Tắm &amp; sấy</h3><p>Khám phá lựa chọn làm sạch và chăm sóc bộ lông theo nhu cầu của bé.</p><span class="mp-home-link">Xem dịch vụ Spa <span aria-hidden="true">→</span></span></div></a></article>
+                <article class="mp-editorial-card" data-brand-reveal><a href="/Grooming"><figure class="mp-home-image mp-image-arch" data-brand-parallax><img src="/images/mypet/spa/trim.jpg" alt="Chăm sóc và cắt tỉa bộ lông" loading="lazy"/></figure><div class="mp-card-copy"><small>CHĂM SÓC BỘ LÔNG</small><h3>Cắt tỉa &amp; vệ sinh</h3><p>Tìm hiểu các dịch vụ chăm sóc lông, móng và vệ sinh phù hợp.</p><span class="mp-home-link">Xem dịch vụ Spa <span aria-hidden="true">→</span></span></div></a></article>
+                <article class="mp-editorial-card mp-card-offset" data-brand-reveal><a href="/Grooming"><figure class="mp-home-image mp-image-soft" data-brand-parallax><img src="/images/mypet/spa/cat-comfort.jpg" alt="Chăm sóc mèo" loading="lazy"/></figure><div class="mp-card-copy"><small>CHĂM SÓC KẾT HỢP</small><h3>Gói chăm sóc</h3><p>Khám phá các gói kết hợp nhiều dịch vụ và thành phần đi kèm.</p><span class="mp-home-link">Xem các gói Spa <span aria-hidden="true">→</span></span></div></a></article>
+            </div>
+            <div class="mp-chapter-actions"><a class="mp-home-primary" href="/Grooming">Xem dịch vụ &amp; chọn lịch Spa <span aria-hidden="true">→</span></a></div>
+        </section>
+    </div>
+    <section id="home-care" class="mp-home-care" aria-labelledby="home-care-title">
+        <figure class="mp-home-image mp-image-arch" data-brand-parallax><img src="/images/design-demo/cat-window.jpg" width="1440" height="1029" alt="Mèo nhìn ra cửa sổ" loading="lazy"/></figure>
+        <div data-brand-reveal><p class="mp-home-kicker">03 / ĐỒNG HÀNH</p><h2 id="home-care-title">Dù bạn ở đâu,<br/><em>bé vẫn thật gần.</em></h2><p>MyPet giúp bạn chuẩn bị hồ sơ, theo dõi dịch vụ và liên hệ khi cần.</p>
+            <dl class="mp-care-list"><div><dt>Chuẩn bị trước khi đến</dt><dd>Hồ sơ tiêm phòng, chế độ ăn và lưu ý chăm sóc.</dd></div><div><dt>Theo dõi hành trình của bé</dt><dd>Xem trạng thái lịch hẹn và nhật ký được chia sẻ.</dd></div><div><dt>Luôn có kênh kết nối</dt><dd>Hỏi Mây hoặc trao đổi với nhân viên MyPet.</dd></div></dl>
+            <div class="mp-home-actions"><a class="mp-home-primary" href="@destination">@(signedIn ? "Mở không gian của bạn" : "Tạo hồ sơ thú cưng") <span aria-hidden="true">→</span></a><a class="mp-home-link" href="/Contact">Trao đổi với MyPet <span aria-hidden="true">→</span></a></div>
+            <div class="mp-care-mascot"><partial name="~/Views/Shared/Components/MyPet/_PetMascot.cshtml" /></div>
+        </div>
+    </section>
+    <section id="home-reviews" class="brand-reviews" aria-label="Đánh giá trải nghiệm MyPet" data-brand-reveal>
+        @await Component.InvokeAsync("ReviewSummary")
+    </section>
+    <div class="mp-home-faq">
+    <section class="retreat-faq" aria-labelledby="retreat-faq-title"><header><p>TRUNG TÂM TRỢ GIÚP</p><h2 id="retreat-faq-title">Câu hỏi thường gặp</h2><p>Chuẩn bị thông tin trước khi sử dụng dịch vụ.</p><a class="mp-home-primary mp-faq-cta" href="/Help">Xem trung tâm hướng dẫn <svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a></header><div>
+        <details><summary>Đặt lưu trú theo giờ hoặc qua đêm thế nào?<span aria-hidden="true">+</span></summary><p>Chọn giờ gửi và giờ đón bé, kiểm tra phòng phù hợp, chọn thú cưng và xem tổng chi phí trước khi gửi yêu cầu. <a href="/Help?q=đặt+phòng">Xem từng bước đặt lịch</a>.</p></details>
+        <details><summary>Cần chuẩn bị gì trước khi đưa bé đến?<span aria-hidden="true">+</span></summary><p>Chuẩn bị hồ sơ thú cưng, thông tin tiêm phòng, chế độ ăn, dị ứng và lưu ý chăm sóc. Điều kiện tiếp nhận được xác nhận theo quy trình của MyPet. <a href="/Help?q=chuẩn+bị">Xem hướng dẫn</a>.</p></details>
+        <details><summary>Tôi theo dõi chi phí và thanh toán ở đâu?<span aria-hidden="true">+</span></summary><p>Kiểm tra báo giá và khoản thanh toán trong chi tiết đơn hoặc lịch hẹn. Chỉ sử dụng phương thức được cung cấp trong luồng thanh toán. <a href="/Help?q=thanh+toán">Xem hướng dẫn thanh toán</a>.</p></details>
+        <details><summary>Làm sao trao đổi với nhân viên?<span aria-hidden="true">+</span></summary><p>Chọn Trò chuyện với nhân viên trong khung Mây, hoặc gửi yêu cầu từ trang liên hệ. <a href="/Contact" data-open-support>Liên hệ MyPet</a>.</p></details>
+    </div></section>
+
+    </div>
+    <section class="mp-home-final" data-brand-reveal><div><p class="mp-home-kicker">MYPET · CÙNG BÉ MỖI NGÀY</p><h2>Hẹn bé tại MyPet.</h2><p>Chọn một kỳ lưu trú hoặc một buổi chăm sóc dành cho người bạn nhỏ của bạn.</p></div><div class="mp-home-actions"><a class="mp-home-primary" href="/Stay/Search">Đặt kỳ lưu trú <span aria-hidden="true">→</span></a><a class="mp-home-link" href="/Grooming">Khám phá Spa <span aria-hidden="true">→</span></a></div></section>
+</div>

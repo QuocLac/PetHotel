@@ -1,0 +1,36 @@
+@model PetHotel.Web.Models.Account.GoogleConnectionPage
+@{ ViewData["Title"] = "Kết nối tài khoản"; }
+<div class="mp-journey">
+<section class="auth-panel mp-journey-content">
+    <h1>Kết nối Google</h1>
+    <p>@(Model.Linked ? "Tài khoản đã liên kết với Google." : "Bạn có thể dùng Google để đăng nhập vào tài khoản MyPet.")</p>
+    @if (TempData["GoogleConnectionNotice"] is string notice) { <p role="alert">@notice</p> }
+    <div asp-validation-summary="All" role="alert"></div>
+    @if (Model.Linked && Model.HasPassword)
+    {
+        <form method="post" action="/Account/Google/Unlink" class="auth-form" data-auth-form>
+            @Html.AntiForgeryToken()
+            <label>Mật khẩu MyPet <input class="ph-input" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+            <partial name="~/Views/Shared/Components/MyPet/_AuthSubmit.cshtml" model='"Hủy liên kết"' />
+        </form>
+    }
+    else if (Model.Linked)
+    {
+        <p><a href="/Account/ForgotPassword">Tạo mật khẩu MyPet</a> trước khi hủy kết nối Google.</p>
+    }
+    else if (Context.Request.IsHttps && Model.HasPassword)
+    {
+        <form method="post" action="/Account/Google/Start" class="auth-form" data-auth-form>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="link" value="true">
+            <partial name="~/Views/Shared/Components/MyPet/_AuthSubmit.cshtml" model='"Liên kết Google"' />
+        </form>
+    }
+    <form method="post" action="/Account/ResendConfirmation" class="auth-form" data-auth-form>
+        @Html.AntiForgeryToken()
+        <partial name="~/Views/Shared/Components/MyPet/_AuthSubmit.cshtml" model='"Gửi lại email xác thực"' />
+    </form>
+    <p><a href="/Home/Customer">Về không gian khách hàng</a></p>
+</section>
+<partial name="~/Views/Shared/Components/MyPet/_JourneyArtwork.cshtml" model='"account"' />
+</div>

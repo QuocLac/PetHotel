@@ -1,0 +1,46 @@
+@model PetHotel.Web.Models.Payments.PaymentForm
+@using PetHotel.Infrastructure.Application.Payments
+@using PetHotel.Web.Models.Bookings
+@{
+    var cash = Model.Method == ReceiptMethod.Cash;
+    var prefix = cash ? "payment-cash" : "payment-transfer";
+    var limit = Model.DepositOnly ? Model.Balance.AvailableDeposit : Model.Balance.Available;
+    var defaultToDeposit = Model.PreferDeposit && Model.Balance.AvailableDeposit > 0;
+    var suggested = defaultToDeposit ? Model.Balance.AvailableDeposit : limit;
+}
+<details>
+    <summary>@(cash ? "Ghi nhận tiền mặt đã nhận" : "Báo MyPet khoản đã chuyển")</summary>
+    <form method="post" action="@Model.Action" class="booking-form payment-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+        <input type="hidden" name="method" value="@Model.Method" />
+        @if (!cash)
+        {
+            <p class="payment-note">Nhập số tiền thực tế đã chuyển và mã giao dịch trên biên lai ngân hàng. MyPet đối chiếu trước khi ghi nhận đã nhận tiền.</p>
+        }
+        <label for="@($"{prefix}-amount")">Số tiền (₫)</label>
+        <input id="@($"{prefix}-amount")" name="amount" type="number" inputmode="numeric" required min="1" step="1" max="@limit" value="@suggested" />
+        @if (Model.DepositOnly)
+        {
+            <input type="hidden" name="deposit" value="true" />
+        }
+        else if (Model.Balance.AvailableDeposit > 0)
+        {
+            <label for="@($"{prefix}-purpose")">Khoản thanh toán</label>
+            <select id="@($"{prefix}-purpose")" name="deposit">
+                <option value="true" selected="@defaultToDeposit">Đặt cọc · tối đa @BookingDisplay.Money(Model.Balance.AvailableDeposit)</option>
+                <option value="false" selected="@(!defaultToDeposit)">Thanh toán chi phí lưu trú</option>
+            </select>
+        }
+        @if (cash)
+        {
+            <label class="payment-checkbox"><input type="checkbox" name="cashReceived" value="true" required /> Đã nhận đủ tiền mặt tại quầy</label>
+        }
+        else
+        {
+            <label for="payment-transfer-ref">Mã giao dịch ngân hàng</label>
+            <input id="payment-transfer-ref" name="reference" type="text" required minlength="3" maxlength="100" autocomplete="off" />
+        }
+        <button class="ws-button ws-button-dark booking-button" type="submit">@(cash ? "Xác nhận đã thu" : "Gửi để đối soát")</button>
+    </form>
+</details>

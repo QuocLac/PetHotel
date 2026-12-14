@@ -1,0 +1,31 @@
+@model PetHotel.Infrastructure.Application.Workspaces.WorkspaceSnapshot
+@{var culture=System.Globalization.CultureInfo.GetCultureInfo("vi-VN");}
+<section class="ws-assigned-section staff-assigned" id="assigned-work" aria-labelledby="assigned-work-title">
+<header class="ws-section-heading"><div><h2 id="assigned-work-title">@(Model.Preview?"Hồ sơ cần tiếp tục":"Các bé trong phân công")</h2></div><span class="ws-count">@Model.TotalWork bé</span></header>
+@if(Model.Work.Count==0){<div class="ws-empty"><svg class="ph-icon" aria-hidden="true"><use href="#ph-heart"/></svg><h3>Hiện chưa có công việc được giao</h3><p>Khi có phân công đón bé, chăm sóc lưu trú hoặc hỗ trợ, hồ sơ sẽ xuất hiện tại đây.</p><div class="staff-empty-actions"><a class="ws-button" href="/Staff/Rooms">Xem phòng &amp; khu vực</a><a class="ws-button" href="/Account/Profile">Hồ sơ công tác của tôi</a></div></div>}
+else
+{
+ foreach(var kind in new[]{"STAY","BOOKING","SUPPORT"})
+ {
+  var items=Model.Work.Where(work=>work.Kind==kind).ToArray();if(items.Length==0){continue;}
+  var heading=kind=="STAY"?"Đang chăm sóc":kind=="BOOKING"?"Chuẩn bị đón bé":"Hỗ trợ hồ sơ";
+  <section class="staff-work-group" aria-labelledby="work-group-@kind">
+   <header><h3 id="work-group-@kind">@heading</h3><span>@items.Length bé@(Model.Preview||Model.TotalWork>24?" trên trang này":"")</span></header>
+   <div class="staff-work-list">
+   @foreach(var work in items){
+    <article class="staff-work-row" data-pet-id="@work.PetId">
+     <span class="staff-work-portrait mp-list-thumbnail">
+      <span class="mp-list-thumbnail-fallback" aria-hidden="true"><svg class="ph-icon"><use href="#ph-paw" /></svg></span>
+      @if(work.HasPortrait){<img src="/Staff/Pets/@work.PetId/Portrait/@work.Kind/@work.WorkId" alt="" width="256" height="256" loading="lazy" decoding="async" data-list-thumbnail />}
+     </span>
+     <div class="staff-work-identity"><h4 title="@work.PetName">@work.PetName</h4><p>@(work.Species=="DOG"?"Chó":"Mèo")</p><small>@(kind=="STAY"?"Chăm sóc từ":kind=="BOOKING"?"Yêu cầu gửi ngày":"Yêu cầu tạo ngày") <time datetime="@DateTime.SpecifyKind(work.CreatedAtUtc,DateTimeKind.Utc).ToString("O")">@work.CreatedAtUtc.AddHours(7).ToString("dd/MM/yyyy",culture)</time></small></div>
+     <form method="post" action="/Staff/Pets/Lookup">@Html.AntiForgeryToken()<input type="hidden" name="PetCode" value="@work.PetCode"/><input type="hidden" name="WorkKind" value="@work.Kind"/><input type="hidden" name="WorkId" value="@work.WorkId"/><input type="hidden" name="Reason" value="@work.Reason"/><input type="hidden" name="Page" value="@Model.Page"/><button type="submit" class="ws-button" aria-label="Xem hồ sơ @work.PetName">Xem hồ sơ<svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></button></form>
+    </article>
+   }
+   </div>
+  </section>
+ }
+}
+@if(Model.Preview&&Model.TotalWork>0){<p class="ws-preview-footer"><span>Hiển thị @Model.Work.Count trong @Model.TotalWork bé được giao</span><a class="ws-button" href="/Staff/Pets/Assigned">Xem tất cả công việc<svg class="ph-icon" aria-hidden="true"><use href="#ph-arrow-right"/></svg></a></p>}
+else if(Model.TotalWork>24){<nav class="ws-pagination" aria-label="Trang công việc">@if(Model.Page>1){<a class="ws-button" href="/Staff/Pets/Assigned?page=@(Model.Page-1)">Trang trước</a>}<span>Trang @Model.Page / @((Model.TotalWork+23)/24)</span>@if(Model.Page*24<Model.TotalWork){<a class="ws-button" href="/Staff/Pets/Assigned?page=@(Model.Page+1)">Trang tiếp</a>}</nav>}
+</section>

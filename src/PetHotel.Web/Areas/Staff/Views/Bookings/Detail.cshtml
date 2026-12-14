@@ -1,0 +1,33 @@
+@model PetHotel.Infrastructure.Application.Bookings.BookingView
+@using PetHotel.Web.Models.Bookings
+@{ ViewData["Title"] = "Chi tiết ca lưu trú"; }
+<section class="booking-page booking-operations" aria-labelledby="staff-stay-title" data-booking-page>
+    <header class="booking-page-head" data-booking-enter>
+        <a class="booking-back" href="/Staff/Bookings"><span aria-hidden="true">←</span> Ca lưu trú được giao</a>
+        <h1 id="staff-stay-title">@(Model.RoomCode is { } room ? "Phòng " + room : "Ca lưu trú")</h1>
+        <div class="booking-heading-meta"><span class="booking-pill" data-tone="ready">Bạn phụ trách</span><span class="booking-reference">@Model.Code</span></div>
+    </header>
+    <div class="booking-split">
+        <section class="booking-surface booking-detail" data-booking-reveal>
+            <h2>Các bé trong ca này</h2>
+            <partial name="~/Views/Shared/Components/MyPet/_BookingPetList.cshtml" model="Model" />
+        </section>
+        <aside class="booking-itinerary" aria-label="Lịch nhận và trả bé" data-booking-enter>
+            <svg class="ph-icon" aria-hidden="true"><use href="#ph-home" /></svg>
+            <h2>Lịch nhận và trả bé</h2>
+            <dl class="booking-itinerary-facts">
+                <div><dt>Ngày nhận</dt><dd>@BookingDisplay.Date(Model.From) · @BookingChangeDisplay.Clock(Model.DropOff)</dd></div>
+                <div><dt>Ngày trả</dt><dd>@BookingDisplay.Date(Model.To) · @BookingChangeDisplay.Clock(Model.PickUp)</dd></div>
+            </dl>
+            <p>@(Model.Timing?.DurationText ?? $"{Model.To.DayNumber - Model.From.DayNumber} đêm")</p>
+            <a class="booking-back" href="#booking-payment">@(Model.Status is "CHECKED_IN" or "CHECKED_OUT" ? "Xem quyết toán" : "Xem tiền cọc")</a>
+        </aside>
+    </div>
+    @if (ViewData["BookingActions"] is PetHotel.Infrastructure.Application.Bookings.StayChangePanel stay &&
+        (stay.Addons.Count > 0 || stay.Timing.Count > 0))
+    {
+        var panel = new BookingActionPanel(stay, "Staff");
+        <partial name="~/Views/Shared/Components/MyPet/_BookingActions.cshtml" model="panel" />
+    }
+    @await Component.InvokeAsync("BookingPayments", new { bookingId = Model.Id, area = "Staff" })
+</section>

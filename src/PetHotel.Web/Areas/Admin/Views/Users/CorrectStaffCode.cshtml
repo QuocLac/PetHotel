@@ -1,0 +1,51 @@
+@model PetHotel.Web.Areas.Admin.Models.StaffCodeCorrectionPage
+@{
+    ViewData["Title"] = "Hiệu chỉnh mã nhân viên";
+    var succeeded = TempData["AdminCodeCorrectionSuccess"] as string;
+}
+<section class="adm-page adm-correction mp-workspace" aria-labelledby="adm-correction-title">
+    <partial name="~/Areas/Admin/Views/Shared/_Nav.cshtml" />
+    <header class="adm-heading mp-heading"><div>
+        <h1 id="adm-correction-title">Hiệu chỉnh mã nhân viên</h1>
+        <p>Chỉ người quản trị được thay đổi mã nhân viên, với lý do và nhật ký kiểm toán.</p>
+    </div></header>
+    <div class="adm-correction-card mp-surface">
+        @if (!string.IsNullOrEmpty(succeeded))
+        {
+            <p class="adm-correction-success mp-feedback mp-feedback-success" role="status">@succeeded</p>
+        }
+        <dl class="adm-correction-details">
+            <div><dt>Nhân viên</dt><dd>@Model.FullName</dd></div>
+            <div><dt>Mã hiện tại</dt><dd><strong>@Model.CurrentStaffCode</strong></dd></div>
+            <div><dt>Trạng thái tài khoản</dt><dd>@Model.AccountStatus</dd></div>
+        </dl>
+        @if (Model.IsReadOnly)
+        {
+            <p class="adm-correction-error mp-feedback mp-feedback-error" role="alert">Tài khoản đã vô hiệu hóa. Hồ sơ chỉ được xem; không thể thay đổi mã.</p>
+        }
+        else
+        {
+            <form method="post" action="@Url.Action("Edit", "StaffCodeCorrection", new { id = Model.TargetUserId })" class="adm-correction-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ExpectedStaffCode" value="@Model.Form.ExpectedStaffCode" />
+                <div asp-validation-summary="All" class="adm-correction-error mp-feedback mp-feedback-error" role="alert" tabindex="-1" data-adm-errors></div>
+                <div class="adm-correction-field">
+                    <label for="NewStaffCode">Mã nhân viên mới <span aria-hidden="true">*</span></label>
+                    <input class="ph-input" id="NewStaffCode" name="NewStaffCode" maxlength="32" required
+                           autocomplete="off" value="@Model.Form.NewStaffCode" aria-describedby="code-help" />
+                    <p id="code-help">Từ 1 đến 32 ký tự, không trùng mã nhân viên đã có.</p>
+                </div>
+                <div class="adm-correction-field">
+                    <label for="Reason">Lý do hiệu chỉnh <span aria-hidden="true">*</span></label>
+                    <textarea class="ph-input" id="Reason" name="Reason" required minlength="10" maxlength="500" rows="4"
+                              aria-describedby="reason-help">@Model.Form.Reason</textarea>
+                    <p id="reason-help">Từ 10 đến 500 ký tự. Hệ thống lưu lý do vào nhật ký kiểm toán.</p>
+                </div>
+                <p class="adm-correction-warning">Hệ thống giữ nguyên định danh hồ sơ và lịch sử nhân sự. Phiên đăng nhập cũ của tài khoản được sửa sẽ bị thu hồi.</p>
+                <button class="ph-button" type="submit">Xác nhận hiệu chỉnh</button>
+                <p class="adm-submit-status" role="status" aria-live="polite"></p>
+            </form>
+        }
+        <a href="/Admin/Users/@Model.TargetUserId" class="text-link">Về chi tiết tài khoản</a>
+    </div>
+</section>

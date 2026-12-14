@@ -1,0 +1,76 @@
+@model GroomingServiceCard
+@{
+    var service = Model.Service;
+    var dialog = Model.DialogId;
+    var checkbox = "choice-" + service.Id.ToString("N");
+    var rateData = System.Text.Json.JsonSerializer.Serialize(Model.Rates.Select(r => new { species = r.Species, coat = r.Coat, from = r.FromKg, under = r.UnderKg }));
+}
+<article class="groom-service groom-catalog-card" data-groom-service-card data-name="@service.Name" data-package="@(service.IsPackage ? "true" : "false")" data-components="@string.Join(" ", service.Components.Select(c => c.ServiceId.ToString("D")))" data-rates="@rateData">
+    <div class="groom-card-media">
+        <img src="@Model.Cover" alt="Ảnh giới thiệu dịch vụ @service.Name" loading="lazy" decoding="async"
+             width="480" height="358" data-groom-cover data-groom-fallback="@Model.FallbackCover">
+        <span class="groom-card-kind">@(service.IsPackage ? "Gói chăm sóc" : "Dịch vụ lẻ")</span>
+    </div>
+    <div class="groom-service-body groom-catalog-body">
+        <h4 title="@service.Name">@service.Name</h4>
+        <p class="groom-card-description">@Model.Description</p>
+        <div class="groom-card-meta"><span>@Model.Species</span><span>@Model.Duration</span></div>
+        <strong class="groom-card-price">@Model.Price</strong>
+        <div class="groom-card-actions">
+            <button type="button" class="groom-secondary groom-preview-button" data-groom-preview="@dialog" aria-haspopup="dialog" aria-controls="@dialog" aria-label="Xem nhanh @service.Name" hidden>Xem nhanh</button>
+            @if (Model.BookingMode)
+            {
+                <label class="groom-select-service groom-choice" for="@checkbox">
+                    <input id="@checkbox" name="Services" value="@service.Id" type="checkbox" checked="@Model.Selected" data-groom-selection>
+                    <span data-groom-choice-label>@(Model.Selected ? "Đã chọn" : "Chọn dịch vụ")</span>
+                </label>
+            }
+            else
+            {
+                <a class="groom-button groom-card-book" href="@Model.BookingHref" aria-label="Chọn @service.Name">Chọn dịch vụ</a>
+            }
+        </div>
+    </div>
+</article>
+<dialog id="@dialog" class="groom-service-dialog" aria-labelledby="@(dialog + "-title")" data-groom-service-dialog>
+    <div class="groom-dialog-top">
+        <span>Chi tiết dịch vụ</span>
+        <button type="button" class="groom-dialog-close" data-groom-dialog-close aria-label="Đóng chi tiết dịch vụ" autofocus>×</button>
+    </div>
+    <div class="groom-dialog-content">
+        <img class="groom-dialog-image" src="@Model.Cover" alt="Ảnh giới thiệu dịch vụ @service.Name" loading="lazy" decoding="async"
+             width="480" height="358" data-groom-cover data-groom-fallback="@Model.FallbackCover">
+        <div class="groom-dialog-info">
+            <p class="groom-dialog-category">@service.Category.Name</p>
+            <h2 id="@(dialog + "-title")">@service.Name</h2>
+            <p>@Model.Description</p>
+            <dl class="groom-facts">
+                <div><dt>Giá tham khảo</dt><dd>@Model.PriceRange</dd></div>
+                <div><dt>Thời lượng</dt><dd>@Model.Duration</dd></div>
+                <div><dt>Phù hợp</dt><dd>@Model.Species</dd></div>
+            </dl>
+            @if (service.Components.Count > 0)
+            {
+                <h3>Gói bao gồm</h3>
+                <ul class="groom-dialog-components">
+                    @foreach (var component in service.Components)
+                    {
+                        <li>@component.Service.Name</li>
+                    }
+                </ul>
+            }
+            <p class="groom-dialog-note">Giá và thời gian chính xác sẽ được tính theo cân nặng, loại lông và dịch vụ của bé khi xem báo giá.</p>
+        </div>
+    </div>
+    <div class="groom-dialog-actions">
+        <button type="button" class="groom-secondary" data-groom-dialog-close>Đóng</button>
+        @if (Model.BookingMode)
+        {
+            <button type="button" class="groom-button" data-groom-dialog-select="@checkbox">@(Model.Selected ? "Bỏ chọn dịch vụ" : "Chọn dịch vụ")</button>
+        }
+        else
+        {
+            <a class="groom-button" href="@Model.BookingHref">Chọn dịch vụ</a>
+        }
+    </div>
+</dialog>
